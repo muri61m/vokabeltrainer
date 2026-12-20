@@ -1,5 +1,7 @@
 # VokabelTrainer · Englisch A1–C2
 
+von **Murat Demircan**
+
 Englisch lernen von A1 bis C2 mit Uni-Start – auf Deutsch erklärt, auch offline nutzbar.
 
 **App öffnen:** https://muri61m.github.io/vokabeltrainer/
