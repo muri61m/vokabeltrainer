@@ -1,0 +1,64 @@
+name: Prüfung
+
+# Prüft die App automatisch in mehreren Browsern:
+# bei jeder Änderung, jeden Montag früh und auf Knopfdruck (Actions → Prüfung → Run workflow).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruefung-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Chrome (PC)", browser: chromium, profil: pc }
+          - { name: "Samsung-Handy (Chromium)", browser: chromium, profil: samsung }
+          - { name: "Firefox (PC)", browser: firefox, profil: pc }
+          - { name: "Firefox (schmaler Bildschirm)", browser: firefox, profil: schmal }
+          - { name: "iPhone (Safari-Technik WebKit)", browser: webkit, profil: iphone }
+          - { name: "Safari-Technik WebKit (PC)", browser: webkit, profil: pc }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Prüfwerkzeug laden
+        run: npm install --no-save --no-audit --no-fund playwright@1.63.0
+      - name: Browser installieren
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: App prüfen
+        run: node tests/pruefung.mjs ${{ matrix.browser }} ${{ matrix.profil }}
+
+  live:
+    name: Live-Seite als Samsung-Handy
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Prüfwerkzeug laden
+        run: npm install --no-save --no-audit --no-fund playwright@1.63.0
+      - name: Browser installieren
+        run: npx playwright install --with-deps chromium
+      - name: Live-Seite prüfen
+        env:
+          BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: node tests/pruefung.mjs chromium samsung

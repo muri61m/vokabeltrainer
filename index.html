@@ -1309,7 +1309,7 @@ body.beginner-mode .b1plus-only{display:none!important}
 /* The Uni module uses the same toolbar, card and control tokens as the word trainer. */
 #app-nav #unilink{font-size:12px!important;font-weight:650;color:var(--blue-bright);white-space:nowrap;min-height:32px}
 #app-nav #unilink[aria-current=page]{color:var(--success)}
-#app-nav #unilink{position:relative}
+#app-nav #unilink{position:relative}#vt-tts-help{position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9990;max-width:560px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--bg-card);border:2px solid #ffc800;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.35;text-align:left;box-shadow:0 6px 24px rgba(0,0,0,.45);pointer-events:none}#vt-tts-help[hidden]{display:none}#vt-tts-help .vt-tts-msg{flex:1 1 220px}#vt-tts-help .vt-tts-btns{display:flex;gap:6px;pointer-events:auto}
 #app-nav #unilink .ud-due{position:absolute;top:-3px;right:-7px;min-width:15px;padding:0 3px;border-radius:999px;background:var(--green);color:var(--on-accent);font-size:9.5px;line-height:15px;font-weight:800;text-align:center;pointer-events:none}
 body.ud-open #ctrl-panel,body.ud-open #app-nav :is(#btn-beginner,#btn-w-mix,#btn-w-all){display:none!important}
 body.ud-open #studio{padding-top:10px}
@@ -2185,6 +2185,10 @@ const TimerManager = {
 
       unlock() {
         this.unlocked = true;
+        if (!this.primed && /iPhone|iPad|iPod/.test(navigator.userAgent || "") && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
+          this.primed = true;
+          try { const p = new SpeechSynthesisUtterance(" "); p.volume = 0; window.speechSynthesis.speak(p); } catch (_) {}
+        }
         this.sfx.ensureCtx();
         this.loadVoices();
         try {
@@ -2264,7 +2268,7 @@ const TimerManager = {
 
       playOnlineAudioFallback(cleanWord, langCode, rate, seq, onDone) {
         if (seq !== this.speakSeq) return;
-        if (this.onlineFallback === false) { this.sfx.playConfirmBeep(); if (typeof onDone === "function") setTimeout(onDone, 300); return; }
+        if (this.onlineFallback === false) { vtTtsTrouble(langCode === "de" ? "de" : "en", ("speechSynthesis" in window) ? "Stimme hat nicht gesprochen" : "keine Sprachausgabe im Browser"); this.sfx.playConfirmBeep(); if (typeof onDone === "function") setTimeout(onDone, 300); return; }
         const tl = langCode === "de" ? "de" : "en";
         const tag = langCode === "de" ? "DE" : "EN";
         const chunks = this.chunkTextForTts(cleanWord, 170);
@@ -2302,6 +2306,7 @@ const TimerManager = {
 
             audio.onerror = () => {
               if (seq !== this.speakSeq) return;
+              vtTtsTrouble(langCode === "de" ? "de" : "en", "Google-Stimme nicht erreichbar");
               this.setSpeakingVisual(false);
               this.sfx.playConfirmBeep();
               this.setStatus(`🔔 Ton-Signal (${tag})`, "warn", "Fallback-Ton");
@@ -2394,9 +2399,9 @@ const TimerManager = {
             }
             this.loadVoices();
 
-            const chosenVoice = isDe ? this.selectedVoiceDe : this.selectedVoiceEn;
+            const chosenVoice = vtUsableVoice(isDe ? this.selectedVoiceDe : this.selectedVoiceEn, isDe ? "de" : "en", options.accent);
             const utter = new SpeechSynthesisUtterance(cleanWord);
-            utter.lang = chosenVoice ? chosenVoice.lang : isDe ? "de-DE" : this.accent;
+            utter.lang = chosenVoice ? String(chosenVoice.lang || "").replace("_", "-") : isDe ? "de-DE" : (options.accent || this.accent);
             if (chosenVoice) utter.voice = chosenVoice;
             utter.rate = effectiveRate;
             utter.pitch = 1.0;
@@ -2439,17 +2444,8 @@ const TimerManager = {
               this.playOnlineAudioFallback(cleanWord, isDe ? "de" : "en", effectiveRate, seq, onDone);
             };
 
-            window.speechSynthesis.speak(utter);
-
-            setTimeout(() => {
-              if (seq !== this.speakSeq) return;
-              if (!started && !finished && !window.speechSynthesis.speaking) {
-                try {
-                  window.speechSynthesis.cancel();
-                } catch (_) {}
-                this.playOnlineAudioFallback(cleanWord, isDe ? "de" : "en", effectiveRate, seq, onDone);
-              }
-            }, 460);
+            /* robuster Weg: erkennt Fehler und stumme Ausfaelle, versucht es ohne feste Stimme erneut */
+            vtSpeakUtter(utter);
           } catch (_) {
             this.playOnlineAudioFallback(cleanWord, isDe ? "de" : "en", effectiveRate, seq, onDone);
           }
@@ -3049,6 +3045,251 @@ function grParse(src) {
 /* ---------- Zustand ---------- */
 const sfx = new SoundFX();
 const speech = new SpeechController(sfx);
+
+/* ---------- Sprachausgabe absichern (alle Geraete) ---------- */
+const vtTts = {
+  seq: 0, okCount: 0, fails: 0, suspect: 0, warned: false, cur: null, lastProblem: null, log: [],
+  noVoice(tag) { try { return localStorage.getItem("vt_tts_novoice_" + tag) === "1"; } catch (_) { return false; } },
+  setNoVoice(tag, v) { try { if (v) localStorage.setItem("vt_tts_novoice_" + tag, "1"); else localStorage.removeItem("vt_tts_novoice_" + tag); } catch (_) {} }
+};
+window.vtTts = vtTts;
+const vtVoiceLang = (v) => String((v && v.lang) || "").replace("_", "-").toLowerCase();
+/* passende Stimme: Akzent des Uni-Starts beachten, offline keine Online-Stimme */
+function vtUsableVoice(v, tag, accent) {
+  try {
+    const all = ("speechSynthesis" in window ? window.speechSynthesis.getVoices() : []) || [];
+    if (tag === "en" && accent && (!v || vtVoiceLang(v) !== String(accent).toLowerCase())) { const b = bestEnglishVoice(all, accent); if (b && vtVoiceLang(b) === String(accent).toLowerCase()) v = b; }
+    if (v && navigator.onLine === false && v.localService === false) {
+      const want = tag === "de" ? "de-de" : String(accent || speech.accent || "en-GB").toLowerCase();
+      const local = all.filter((x) => x.localService !== false && vtVoiceLang(x).startsWith(tag));
+      v = local.find((x) => vtVoiceLang(x) === want) || local[0] || null;
+    }
+    return v || null;
+  } catch (_) { return v || null; }
+}
+function vtSpeakUtter(u, opt = {}) {
+  const ss = window.speechSynthesis;
+  const tag = /^de/i.test(String(u.lang || "")) ? "de" : "en";
+  const prev = vtTts.cur;
+  if (prev && !prev.started && !prev.done && Date.now() - prev.t0 > 2000) {
+    prev.done = true; prev.rec.result = "keine Rückmeldung";
+    vtTts.suspect += 1; if (vtTts.suspect >= 2) vtTtsTrouble(prev.rec.tag, "keine Rückmeldung der Stimme");
+  }
+  if (!ss) { vtTtsTrouble(tag, "keine Sprachausgabe im Browser"); return; }
+  if (u.voice && !opt.retry && vtTts.noVoice(tag)) u.voice = null;
+  const my = ++vtTts.seq;
+  const st = { started: false, done: false, t0: Date.now(), rec: { t: Date.now(), tag, voice: u.voice ? u.voice.name : "Standardstimme", result: "gesendet", ms: null } };
+  vtTts.cur = st; vtTts.log.push(st.rec); if (vtTts.log.length > 12) vtTts.log.shift();
+  const onS = u.onstart, onE = u.onend, onR = u.onerror;
+  const fail = (code) => {
+    if (st.done) return; st.done = true; st.rec.result = "Fehler: " + code;
+    if (!opt.retry && u.voice) {
+      try { ss.cancel(); } catch (_) {}
+      const u2 = new SpeechSynthesisUtterance(u.text);
+      u2.lang = String((u.voice && u.voice.lang) || u.lang || "").replace("_", "-"); u2.rate = u.rate; u2.pitch = u.pitch; u2.volume = u.volume;
+      u2.onstart = onS; u2.onend = onE; u2.onerror = onR;
+      vtSpeakUtter(u2, { ...opt, retry: true, failedVoice: u.voice.name });
+      return;
+    }
+    vtTts.fails += 1;
+    vtTtsTrouble(tag, code);
+    if (typeof onR === "function") { try { onR.call(u, { error: code, vtFinal: true }); } catch (_) {} }
+  };
+  const good = () => { vtTts.suspect = 0; if (opt.retry && opt.failedVoice) vtTts.setNoVoice(tag, true); };
+  u.onstart = (e) => {
+    st.started = true; st.rec.result = "spricht"; st.rec.ms = Date.now() - st.t0; good();
+    if (typeof onS === "function") onS.call(u, e);
+  };
+  u.onend = (e) => {
+    if (st.done) return; st.done = true;
+    st.rec.result = st.started ? "fertig" : "fertig (ohne Startsignal)";
+    if (st.rec.ms === null) st.rec.ms = Date.now() - st.t0;
+    vtTts.okCount += 1; good();
+    try { localStorage.removeItem("vt_tts_help_off"); } catch (_) {}
+    if (typeof onE === "function") onE.call(u, e);
+  };
+  u.onerror = (e) => {
+    const code = (e && e.error) || "unbekannt";
+    if (code === "interrupted" || code === "canceled") {
+      if (st.done) return; st.done = true; st.rec.result = "abgebrochen";
+      try { speech.setSpeakingVisual(false); } catch (_) {}
+      return;
+    }
+    if (my !== vtTts.seq) { st.done = true; st.rec.result = "Fehler: " + code; return; }
+    fail(code);
+  };
+  try { ss.speak(u); } catch (err) { fail("speak: " + ((err && err.message) || err)); return; }
+  setTimeout(() => {
+    if (st.done || st.started || my !== vtTts.seq) return;
+    if (!ss.speaking && !ss.pending) { fail("nicht gestartet"); return; }
+    setTimeout(() => { if (!st.done && !st.started && my === vtTts.seq) { try { ss.cancel(); } catch (_) {} fail("keine Rückmeldung"); } }, 2500);
+  }, vtTts.okCount ? 2000 : 3500);
+}
+window.vtSpeakUtter = vtSpeakUtter;
+window.vtSpeak = (text, o = {}) => speech.speak(text, { lang: o.lang || "en", rate: o.rate != null ? o.rate : null, accent: o.accent, force: true, fromUserGesture: true });
+function vtTtsTrouble(tag, code) {
+  vtTts.lastProblem = { tag, code, t: Date.now() };
+  try { speech.setStatus("🔇 " + (tag === "de" ? "DE" : "EN") + ": kein Ton – 🩺 Ton-Check unter 🔊 Stimmen", "warn", "Kein Ton"); } catch (_) {}
+  if (vtTts.warned) return; vtTts.warned = true;
+  try { if (localStorage.getItem("vt_tts_help_off") === "1") return; } catch (_) {}
+  let el = document.getElementById("vt-tts-help");
+  if (!el) { el = document.createElement("div"); el.id = "vt-tts-help"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.innerHTML = '<div class="vt-tts-msg">🔇 <b>Die Vorlesestimme ist stumm geblieben</b> (' + (tag === "de" ? "Deutsch" : "Englisch") + '). Meist fehlt auf dem Gerät eine Stimme oder die Medienlautstärke ist leise.</div><div class="vt-tts-btns"><button type="button" class="chip" data-tts="check">🩺 Ton-Check</button><button type="button" class="chip" data-tts="close" aria-label="Hinweis schließen">✕</button></div>';
+  el.hidden = false;
+  clearTimeout(vtTts.hideT); vtTts.hideT = setTimeout(() => { el.hidden = true; }, 15000);
+  el.onclick = (e) => { const b = e.target.closest && e.target.closest("[data-tts]"); if (!b) return; el.hidden = true; if (b.dataset.tts === "check") openTtsCheck(); else { try { localStorage.setItem("vt_tts_help_off", "1"); } catch (_) {} } };
+}
+window.vtTtsTrouble = vtTtsTrouble;
+function vtDevice() {
+  const ua = navigator.userAgent || "";
+  const m = (re) => { const r = re.exec(ua); return r ? r[1] : ""; };
+  const os = /SamsungBrowser|SM-[A-Z0-9]/.test(ua) ? "Samsung (Android)" : /Android/i.test(ua) ? "Android" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iPhone/iPad" : /Windows/.test(ua) ? "Windows" : /Mac OS X|Macintosh/.test(ua) ? "Mac" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "unbekannt";
+  const inApp = /; wv\)|FBAN|FBAV|Instagram|WhatsApp|Line\/|GSA\//.test(ua);
+  let br = "unbekannt";
+  if (m(/SamsungBrowser\/([\d.]+)/)) br = "Samsung Internet " + m(/SamsungBrowser\/([\d.]+)/);
+  else if (m(/EdgA?\/([\d.]+)/)) br = "Edge " + m(/EdgA?\/([\d.]+)/);
+  else if (m(/(?:Firefox|FxiOS)\/([\d.]+)/)) br = "Firefox " + m(/(?:Firefox|FxiOS)\/([\d.]+)/);
+  else if (m(/CriOS\/([\d.]+)/)) br = "Chrome (iOS) " + m(/CriOS\/([\d.]+)/);
+  else if (inApp) br = "Vorschau in einer anderen App";
+  else if (m(/Chrome\/([\d.]+)/)) br = "Chrome " + m(/Chrome\/([\d.]+)/);
+  else if (m(/Version\/([\d.]+).*Safari/)) br = "Safari " + m(/Version\/([\d.]+).*Safari/);
+  let app = "im Browser";
+  try { if ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone) app = "als App installiert"; } catch (_) {}
+  return { os, br, app, inApp };
+}
+function vtTtsTips(d) {
+  if (/Android|Samsung/.test(d.os)) return { title: "Android / Samsung", steps: [
+    "Eine Lautstärketaste drücken und den Regler <b>Medien</b> hochziehen – die Vorlesestimme nutzt die Medienlautstärke, nicht den Klingelton.",
+    "Die <b>Einstellungen</b> des Handys öffnen und oben nach <b>„Text-zu-Sprache“</b> suchen (bei Samsung meist unter „Allgemeine Verwaltung“). Als bevorzugtes Modul <b>Google</b> (Speech Services by Google) oder <b>Samsung</b> wählen.",
+    "Beim gewählten Modul auf das Zahnrad tippen und die Sprachdaten für <b>Englisch (Vereinigtes Königreich)</b> und <b>Deutsch</b> installieren. Mit „Anhören“ prüfen, ob das Handy selbst spricht.",
+    "Den Browser danach ganz schließen (in „Zuletzt verwendet“ wegwischen) und die App neu öffnen.",
+    "Den Link direkt in <b>Samsung Internet</b> oder <b>Chrome</b> öffnen – nicht in der Vorschau von WhatsApp, Instagram usw."] };
+  if (/iPhone/.test(d.os)) return { title: "iPhone / iPad", steps: [
+    "Den <b>Stummschalter</b> (bzw. den Lautlos-Modus) ausschalten und die Lautstärke hochdrehen – im Lautlos-Modus bleibt die Vorlesestimme oft stumm.",
+    "<b>Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen</b>: eine englische und eine deutsche Stimme laden.",
+    "Die Seite direkt in <b>Safari</b> öffnen – nicht in der Vorschau einer anderen App.",
+    "Wenn es dann noch nicht klappt: Safari ganz schließen und neu öffnen."] };
+  if (/Windows/.test(d.os)) return { title: "Windows", steps: [
+    "Lautstärke und Ausgabegerät (Lautsprecher oder Kopfhörer) in der Taskleiste prüfen.",
+    "<b>Einstellungen → Zeit und Sprache → Sprache und Region</b>: Englisch (Vereinigtes Königreich) und Deutsch mit der Funktion <b>Sprachausgabe</b> (Text-zu-Sprache) installieren.",
+    "Microsoft Edge bringt zusätzlich natürliche Online-Stimmen mit."] };
+  if (/Mac/.test(d.os)) return { title: "Mac", steps: [
+    "Lautstärke und Ausgabegerät prüfen.",
+    "<b>Systemeinstellungen → Bedienungshilfen → Gesprochene Inhalte → Systemstimme → Stimmen verwalten</b>: eine englische und eine deutsche Stimme laden."] };
+  return { title: "allgemein", steps: [
+    "Lautstärke und Ausgabegerät prüfen.",
+    "Im System eine Text-zu-Sprache-Stimme für Englisch und Deutsch installieren (Linux: zum Beispiel speech-dispatcher mit espeak-ng).",
+    "Einen aktuellen Browser verwenden (Chrome, Edge, Safari, Firefox, Samsung Internet)."] };
+}
+function vtTtsReport() {
+  const d = vtDevice();
+  const has = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+  const vs = has ? (window.speechSynthesis.getVoices() || []) : [];
+  const en = vs.filter((v) => vtVoiceLang(v).startsWith("en")), de = vs.filter((v) => vtVoiceLang(v).startsWith("de"));
+  const vn = (v) => v ? v.name + " (" + vtVoiceLang(v) + (v.localService === false ? ", online" : "") + ")" : "Standard";
+  return [
+    "VokabelTrainer – Ton-Check",
+    "Zeit: " + new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC",
+    "Gerät: " + d.os + " · Browser: " + d.br + " · " + d.app + (d.inApp ? " · Vorschau in anderer App" : ""),
+    "Internet: " + (navigator.onLine ? "ja" : "nein") + " · Ton in der App: " + (window.vtMuted ? "AUS" : "an") + " · Google-Ersatz: " + (fallbackOn() ? "an" : "aus"),
+    "Sprachausgabe: " + (has ? "ja" : "nein") + " · Stimmen gesamt " + vs.length + " · EN " + en.length + " · DE " + de.length,
+    "Gewählt EN: " + vn(speech.selectedVoiceEn) + " · DE: " + vn(speech.selectedVoiceDe),
+    "Feste Stimme übersprungen: EN " + (vtTts.noVoice("en") ? "ja" : "nein") + " · DE " + (vtTts.noVoice("de") ? "ja" : "nein"),
+    "Gesprochen: " + vtTts.okCount + " · ohne Ton: " + vtTts.fails + (vtTts.lastProblem ? " · zuletzt: " + vtTts.lastProblem.tag + " – " + vtTts.lastProblem.code : ""),
+    "Letzte Versuche:",
+    ...vtTts.log.slice(-6).map((r) => "  " + r.tag + " | " + r.voice + " | " + r.result + (r.ms !== null ? " | " + r.ms + " ms" : "")),
+    "EN-Stimmen: " + (en.slice(0, 8).map(vn).join("; ") || "keine"),
+    "DE-Stimmen: " + (de.slice(0, 8).map(vn).join("; ") || "keine"),
+    "Kennung: " + navigator.userAgent
+  ].join("\n");
+}
+function openTtsCheck(again) {
+  const hint = document.getElementById("vt-tts-help"); if (hint) hint.hidden = true;
+  const d = vtDevice();
+  const has = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+  const vs = has ? (window.speechSynthesis.getVoices() || []) : [];
+  const en = vs.filter((v) => vtVoiceLang(v).startsWith("en")), de = vs.filter((v) => vtVoiceLang(v).startsWith("de"));
+  const list = (a) => a.length ? a.slice(0, 6).map((v) => esc(v.name) + ' <span class="muted">(' + esc(vtVoiceLang(v)) + (v.localService === false ? ", online" : "") + ")</span>").join("<br>") + (a.length > 6 ? '<br><span class="muted">… und ' + (a.length - 6) + " weitere</span>" : "") : (has && !vs.length ? '<span class="muted">Liste noch leer – manche Geräte melden Stimmen erst nach dem ersten Test.</span>' : '<span class="text-[#ffc800]">keine gefunden</span>');
+  const tips = vtTtsTips(d);
+  const skipped = [vtTts.noVoice("en") ? "Englisch" : "", vtTts.noVoice("de") ? "Deutsch" : ""].filter(Boolean);
+  openModal("🩺 Ton-Check", `
+    <div class="panel space-y-1 text-left" style="padding:12px">
+      <div><b>Gerät:</b> ${esc(d.os)} · <b>Browser:</b> ${esc(d.br)} · ${esc(d.app)}</div>
+      <div><b>Sprachausgabe im Browser:</b> ${has ? "✅ vorhanden" : "❌ fehlt"}${window.vtMuted ? ' · <span class="text-[#ffc800]">🔇 Ton in der App ist aus</span>' : ""}</div>
+      ${d.inApp ? '<div class="text-[#ffc800]">⚠️ Die Seite läuft in der Vorschau einer anderen App. Öffne den Link direkt im Browser.</div>' : ""}
+    </div>
+    <div class="panel space-y-2 text-left" style="padding:12px">
+      <div class="muted">1. Tippe nacheinander auf die drei Tests</div>
+      <div class="flex gap-2 flex-wrap"><button id="ttc-beep-b" type="button" class="chip">🔔 Signalton</button><button id="ttc-en-b" type="button" class="chip">🇬🇧 Englisch</button><button id="ttc-de-b" type="button" class="chip">🇩🇪 Deutsch</button></div>
+      <div id="ttc-beep" class="text-sm"></div><div id="ttc-en" class="text-sm"></div><div id="ttc-de" class="text-sm"></div>
+    </div>
+    <div class="panel space-y-1 text-left" style="padding:12px">
+      <div class="muted">2. Gefundene Stimmen</div>
+      <div class="text-sm"><b>🇬🇧 Englisch (${en.length}):</b><br>${list(en)}</div>
+      <div class="text-sm"><b>🇩🇪 Deutsch (${de.length}):</b><br>${list(de)}</div>
+      ${skipped.length ? '<div class="text-sm">ℹ️ Für ' + skipped.join(" und ") + ' nutzt die App die Standardstimme des Geräts, weil die ausgewählte Stimme nicht gesprochen hat. <button id="ttc-reset" type="button" class="chip">Zurücksetzen</button></div>' : ""}
+    </div>
+    <div class="panel space-y-1 text-left" style="padding:12px">
+      <div class="muted">3. Wenn du nichts hörst – ${esc(tips.title)}</div>
+      <ol class="text-sm space-y-1" style="padding-left:1.3em;list-style:decimal">${tips.steps.map((s) => "<li>" + s + "</li>").join("")}</ol>
+    </div>
+    <div class="panel space-y-1 text-left" style="padding:12px">
+      <label class="row"><span>🌐 Notlösung: Google-Stimme verwenden, wenn das Gerät nicht spricht (der vorgelesene Text wird dann an Google gesendet; braucht Internet)</span><input id="ttc-fb" type="checkbox"${fallbackOn() ? " checked" : ""}></label>
+    </div>
+    <div class="panel space-y-1 text-left" style="padding:12px">
+      <button id="ttc-copy" type="button" class="chip">📋 Bericht kopieren</button>
+      <div class="muted text-xs">Der Bericht enthält nur Geräte- und Browserangaben und die Testergebnisse – keine Lerndaten.</div>
+      <textarea id="ttc-text" class="select w-full text-xs" rows="7" readonly hidden></textarea>
+    </div>`);
+  let tested = false;
+  const beep = () => {
+    tested = true;
+    const out = $("ttc-beep");
+    if (window.vtMuted) { out.innerHTML = "🔇 Der Ton ist in der App ausgeschaltet – oben auf 🔇 tippen."; return; }
+    const ok = sfx.ensureCtx(); const was = sfx.enabled; sfx.enabled = true; sfx.playConfirmBeep(); sfx.enabled = was;
+    setTimeout(() => { out.innerHTML = ok ? "🔔 Signalton wurde abgespielt" + (sfx.ctx ? " (Audio: " + esc(sfx.ctx.state) + ")" : "") + ". Hörst du ihn nicht, ist das Gerät leise oder stumm geschaltet." : "❌ Dieser Browser kann keine Töne erzeugen."; }, 300);
+  };
+  const run = (tag) => {
+    tested = true;
+    const out = $("ttc-" + tag);
+    if (window.vtMuted) { out.innerHTML = "🔇 Der Ton ist in der App ausgeschaltet – oben auf 🔇 tippen."; return; }
+    const from = Date.now() - 5;
+    out.textContent = "⏳ spricht …";
+    speech.unlock();
+    speech.speak(tag === "de" ? "Hallo! Das ist ein Tontest." : "Hello! This is a sound test.", { lang: tag, force: true, fromUserGesture: true, _noHuman: true });
+    let n = 0;
+    const tick = setInterval(() => {
+      n += 1;
+      if (!document.body.contains(out)) { clearInterval(tick); return; }
+      const recs = vtTts.log.filter((r) => r.t >= from && r.tag === tag);
+      const lines = recs.map((r, i) => "Versuch " + (i + 1) + " (" + esc(r.voice) + "): " + esc(r.result) + (r.ms !== null ? " nach " + r.ms + " ms" : ""));
+      const ok = recs.some((r) => /^fertig/.test(r.result));
+      const busy = recs.some((r) => /^(gesendet|spricht)$/.test(r.result));
+      const prob = vtTts.lastProblem && vtTts.lastProblem.t >= from ? vtTts.lastProblem : null;
+      let head = "⏳ spricht …", end = false;
+      if (ok) { head = "✅ Die Stimme hat gesprochen. Hörst du trotzdem nichts, liegt es an Lautstärke oder Stummschaltung (siehe 3.)."; end = true; }
+      else if (prob && !busy) { head = "❌ Kein Ton: " + esc(prob.code) + (fallbackOn() ? " – die Google-Stimme wurde versucht." : " – siehe 3. oder die Notlösung unten."); end = true; }
+      else if (n > 60) { head = "⚠️ Nach 15 Sekunden keine Rückmeldung der Stimme – siehe 3."; end = true; }
+      out.innerHTML = head + (lines.length ? '<br><span class="muted">' + lines.join("<br>") + "</span>" : "");
+      if (end) clearInterval(tick);
+    }, 250);
+  };
+  $("ttc-beep-b").addEventListener("click", beep);
+  $("ttc-en-b").addEventListener("click", () => run("en"));
+  $("ttc-de-b").addEventListener("click", () => run("de"));
+  const rs = document.getElementById("ttc-reset");
+  if (rs) rs.addEventListener("click", () => { vtTts.setNoVoice("en", false); vtTts.setNoVoice("de", false); toast("Stimmenwahl zurückgesetzt"); openTtsCheck(); });
+  $("ttc-fb").addEventListener("change", (e) => { userStats.onlineFallback = e.target.checked; speech.onlineFallback = e.target.checked; try { localStorage.setItem("vt_fb_set", "1"); } catch (_) {} save.stats(); toast(e.target.checked ? "Google-Stimme als Ersatz an" : "Google-Stimme als Ersatz aus"); });
+  $("ttc-copy").addEventListener("click", async () => {
+    const txt = vtTtsReport(); const ta = $("ttc-text"); ta.hidden = false; ta.value = txt;
+    let ok = false;
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(txt); ok = true; } } catch (_) {}
+    if (!ok) { try { ta.focus(); ta.select(); ok = document.execCommand("copy"); } catch (_) {} }
+    toast(ok ? "Bericht kopiert – du kannst ihn jetzt einfügen" : "Bitte den Text unten markieren und kopieren");
+  });
+  if (has && !vs.length && !again) setTimeout(() => { if (!tested && document.getElementById("ttc-copy") && (window.speechSynthesis.getVoices() || []).length) openTtsCheck(true); }, 1500);
+}
+window.openTtsCheck = openTtsCheck;
 let customPairs = [], srsMap = {}, favoriteIds = new Set(), userNotes = {};
 const fallbackOn = () => userStats.onlineFallback === true && SafeStorage.getItem('vt_fb_set')==='1';
 const defaultStats = () => ({ xpTotal: 0, dailyGoal: 30, dailyCount: 0, streakDays: 0, lastActiveDay: "", countDay: "", sprintHighscore: 0, history: {}, size: 20, dir: "de-en", examBest: 0, memoryDone: 0, jokers: 1, jokerDays: 0, confusions: {}, lastBackup: 0, voiceEn: "", voiceDe: "", onlineFallback: false, beginnerMode: false, pathDone: {}, onboarded: false });
@@ -7508,6 +7749,9 @@ function runDiagnostics(opts = {}) {
   { const n = window.vtStorageUse ? window.vtStorageUse() : null, lim = window.VT_STORAGE_LIMIT || 5000000, pct = n === null ? null : Math.round((n / lim) * 100);
     add("Technik", "Browserspeicher: genug Platz für den Lernstand", n === null ? "info" : window.vtStorageFailed || pct >= 90 ? "fail" : pct >= 70 ? "warn" : "ok", n === null ? "Speicher nicht lesbar" : "etwa " + pct + " % belegt (" + (n / 1e6).toFixed(2).replace(".", ",") + " von geschätzt " + (lim / 1e6).toLocaleString("de-DE") + " Mio. Zeichen)" + (window.vtStorageFailed ? " · Speichern ist in dieser Sitzung fehlgeschlagen" : "")); }
   add("Technik", "Sprachausgabe verfügbar", "speechSynthesis" in window ? "ok" : "info", "speechSynthesis" in window ? "ja" : "nein (Gerät/Browser unterstützt sie nicht)");
+  { const has = "speechSynthesis" in window; const vs = (has ? window.speechSynthesis.getVoices() : []) || []; const en = vs.filter((v) => vtVoiceLang(v).startsWith("en")).length, de = vs.filter((v) => vtVoiceLang(v).startsWith("de")).length;
+    add("Technik", "Stimmen für Englisch und Deutsch gefunden", !has || !vs.length ? "info" : en && de ? "ok" : "warn", !has ? "keine Sprachausgabe – 🩺 Ton-Check unter 🔊 Stimmen" : !vs.length ? "Liste noch leer (manche Geräte melden Stimmen erst beim ersten Vorlesen)" : "EN " + en + " · DE " + de + (en && de ? "" : " – fehlende Stimme installieren, siehe 🩺 Ton-Check")); }
+  add("Technik", "Vorlesen hat in dieser Sitzung geklappt", vtTts.fails && !vtTts.okCount ? "warn" : vtTts.okCount ? "ok" : "info", vtTts.okCount ? vtTts.okCount + "× gesprochen" + (vtTts.fails ? ", " + vtTts.fails + "× ohne Ton" : "") : vtTts.fails ? vtTts.fails + "× ohne Ton – 🩺 Ton-Check unter 🔊 Stimmen" : "noch nichts vorgelesen");
   const nav = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
   const dcl = nav ? Math.round(nav.domContentLoadedEventEnd) : null;
   add("Technik", "Startzeit bis DOM bereit", dcl === null ? "info" : (dcl < 1000 ? "ok" : "warn"), dcl === null ? "nicht messbar" : dcl + " ms (Ziel unter 1000 ms)");
@@ -7880,6 +8124,7 @@ function openVoicesModal() {
   try { const s = Number(localStorage.getItem("vt_splash_ms")); if (s >= 5000 && s <= 6000) splashMs = s; } catch (_) {}
   openModal("⚙️ Stimmen, Audio & App-Optionen", `
     <div class="panel space-y-2 text-left">
+      <button id="v-check" type="button" class="chip w-full">🩺 Ton-Check – wenn nichts zu hören ist</button>
       <div class="muted">🇬🇧 Englische Stimme (${enV.length} im System gefunden)</div>
       <div class="flex gap-2"><select id="v-en" class="select flex-1"><option value="">Automatisch (beste Stimme)</option>${enV.map((v) => `<option value="${esc(v.name)}"${userStats.voiceEn === v.name ? " selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select><button id="v-en-test" type="button" class="chip">🔊 Test</button></div>
       <div class="muted mt-2">🇩🇪 Deutsche Stimme (${deV.length} im System gefunden)</div>
@@ -7903,6 +8148,7 @@ function openVoicesModal() {
     </div>`);
   $("v-en").addEventListener("change", (e) => { userStats.voiceEn = e.target.value; speech.preferredVoiceEn = e.target.value; speech.loadVoices(); save.stats(); toast("Englische Stimme gespeichert"); });
   $("v-de").addEventListener("change", (e) => { userStats.voiceDe = e.target.value; speech.preferredVoiceDe = e.target.value; speech.loadVoices(); save.stats(); toast("Deutsche Stimme gespeichert"); });
+  $("v-check").addEventListener("click", () => openTtsCheck());
   $("v-en-test").addEventListener("click", () => { speech.unlock(); say("Welcome to VokabelTrainer Pro!", "en", true); });
   $("v-de-test").addEventListener("click", () => { speech.unlock(); say("Willkommen beim VokabelTrainer Pro!", "de", true); });
   $("v-ha").addEventListener("change", (e) => { userStats.humanAudio = e.target.checked; save.stats(); });
@@ -8874,7 +9120,7 @@ const act=f=>{actions.push(f);return actions.length-1},B=(label,f,c='')=>'<butto
 root.onclick=e=>{let b=e.target.closest('[data-do]');if(b)actions[b.dataset.do]?.()}
 root.onchange=e=>{if(e.target.dataset.change)actions[e.target.dataset.change](e.target.value)}
 let studioRec=null;function halt(){window.speechSynthesis?.cancel();try{if(studioRec){studioRec.abort();studioRec=null}}catch(_){}}
-function listen(s,rate=D.rate){halt();if(window.vtMuted)return;if(!window.speechSynthesis)return alert('Dieser Browser bietet keine Sprachausgabe.');let u=new SpeechSynthesisUtterance(s);u.lang=D.accent;u.rate=rate;u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))alert('Bitte installiere eine englische Systemstimme oder prüfe die Audiofreigabe.')};speechSynthesis.speak(u)}
+function listen(s,rate=D.rate){halt();if(window.vtMuted)return;if(window.vtSpeak)return window.vtSpeak(s,{lang:'en',accent:D.accent,rate});if(!window.speechSynthesis)return alert('Dieser Browser bietet keine Sprachausgabe.');let u=new SpeechSynthesisUtterance(s);u.lang=D.accent;u.rate=rate;u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))alert('Bitte installiere eine englische Systemstimme oder prüfe die Audiofreigabe.')};speechSynthesis.speak(u)}
 const audio=s=>row(B('▷ Anhören',()=>listen(s))+B('Langsam',()=>listen(s,.62))+B('Stopp',halt))
 const names=['Heute','Wortschatz','Lesen','Hören','Sprechen','Schreiben','Grammatik','Spiele','Tests','Fortschritt','Import','Einstellungen']
 const mainArea=document.querySelector('main')
@@ -11997,7 +12243,7 @@ SOFTWARE.
   function we(e, t = l.rate) {
     if (window.vtMuted) return H('Der Ton ist aus. Schalte ihn im Fokusmodus oder im Worttrainer ein.')
     let n = window.speechSynthesis
-    if (!n) return H('Keine Sprachausgabe. Nutze das Transkript.')
+    if (!n) return (window.vtTtsTrouble && window.vtTtsTrouble('en', 'keine Sprachausgabe im Browser'), H('Keine Sprachausgabe. Nutze das Transkript.'))
     n.cancel()
     let i = new SpeechSynthesisUtterance(e)
     ;((i.lang = l.accent), (i.rate = t))
@@ -12013,7 +12259,7 @@ SOFTWARE.
         ((i.onerror = (s) => {
           ;['interrupted', 'canceled'].includes(s.error) || H('Englische Stimme fehlt. Nutze das Transkript.')
         }),
-        n.speak(i)))
+        (window.vtSpeakUtter ? window.vtSpeakUtter(i) : n.speak(i))))
   }
   var $ = (e) =>
     E(
