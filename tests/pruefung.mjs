@@ -7,6 +7,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { modiTest } from "./modi.mjs";
 const require = createRequire(import.meta.url);
 const pw = require("playwright");
 
@@ -220,7 +221,86 @@ await step("Speichern", async () => {
   await ctx.close();
 });
 
-// 9) Offline (nur Chromium: Service Worker lässt sich hier zuverlässig prüfen)
+// 9) Alle Übungsmodi durchspielen (richtige/falsche Antwort, dann Zufallsklicks)
+await step("Übungsmodi", async () => {
+  const { ctx, page, errors } = await openApp("normal");
+  const seed = Number(process.env.MODI_SEED || 7), schritte = Number(process.env.MODI_SCHRITTE || 12);
+  note("INFO", "Übungsmodi: Startwert der Zufallsklicks", `Startwert ${seed}, ${schritte} Aktionen je Modus (MODI_SEED / MODI_SCHRITTE)`);
+  await modiTest(page, { check, note, errors, seed, schritte });
+  await ctx.close();
+});
+
+// 10) Fehler melden: speichern, Liste, Datei, löschen
+await step("Fehler melden", async () => {
+  const { ctx, page, errors } = await openApp("normal", { acceptDownloads: true });
+  await page.evaluate(() => { const a = [...document.querySelectorAll("button.mode-cat")].find((b) => b.innerText.trim() === "Alle"); if (a) a.click(); });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { const b = [...document.querySelectorAll("button.mode-pill")].find((x) => /Schreiben/.test(x.innerText)); if (b) b.click(); });
+  await page.waitForTimeout(600);
+  await page.fill("#answer", "qqqq"); await page.press("#answer", "Enter"); await page.waitForTimeout(300);
+  const karte = await page.evaluate(() => current().en);
+  const knopf = await page.evaluate(() => { const b = [...document.querySelectorAll("#vt-fix-aud button")].find((x) => /Fehler\?/.test(x.textContent)); if (b) b.click(); return !!b; });
+  check(knopf, "Nach einem Fehler gibt es „⚑ Fehler?“");
+  await page.waitForTimeout(300);
+  await page.click("#rep-save"); await page.waitForTimeout(200);
+  check(await page.evaluate(() => window.vtReports().length === 0), "Leere Meldung wird nicht gespeichert");
+  await page.check('.rep-k[value="graded"]'); await page.fill("#rep-note", "Prüfung 1 2 3"); await page.click("#rep-save"); await page.waitForTimeout(300);
+  const r = await page.evaluate(() => window.vtReports());
+  check(r.length === 1 && r[0].en === karte && r[0].typed === "qqqq" && r[0].kinds[0] === "graded", "Meldung mit Karte und Eingabe gespeichert", r[0] ? r[0].de + " – " + r[0].en : "keine");
+  await page.click("#btn-report"); await page.waitForTimeout(300);
+  check(await page.evaluate(() => /Fehler melden/.test(document.getElementById("modal-title").textContent)), "„⚑ Melden“ oben in der Übung öffnet das Meldefenster");
+  await page.click("#rep-cancel"); await page.waitForTimeout(300);
+  await page.evaluate(() => openReportList()); await page.waitForTimeout(300);
+  check(await page.evaluate(() => document.querySelectorAll("#rep-list .panel").length === 1), "Liste der Meldungen");
+  const dl = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
+  await page.click("#rep-file"); const d = await dl;
+  let txt = ""; if (d) { try { txt = fs.readFileSync(await d.path(), "utf8"); } catch (_) {} }
+  check(/gemeldete Fehler \(1\)/.test(txt) && txt.includes(karte), "Meldungen als Datei speichern", d ? d.suggestedFilename() : "kein Download");
+  await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2000);
+  check(await page.evaluate(() => window.vtReports().length === 1), "Meldung bleibt nach dem Neuladen erhalten");
+  check(errors.length === 0 && !(await errorBanner(page)), "Keine Skriptfehler", errors.join(" | ").slice(0, 300));
+  await ctx.close();
+});
+
+// 11) Heute fällig: fällige Lernkarten (Lernpfad) und Sätze (Uni-Start) erscheinen im Tagesplan
+await step("Heute fällig", async () => {
+  const ctx = await browser.newContext(contextOptions());
+  await ctx.addInitScript(mockSpeech, "normal");
+  await ctx.addInitScript((past) => {
+    if (sessionStorage.getItem("vt_test_due")) return;
+    sessionStorage.setItem("vt_test_due", "1");
+    const card = { due: past, stability: 1, difficulty: 5, elapsed_days: 0, scheduled_days: 0, reps: 1, lapses: 0, learning_steps: 0, state: 2, last_review: past };
+    localStorage.setItem("academy.v1", JSON.stringify({ cards: { hello: { de: "hallo", card }, house: { de: "Haus", card } }, uniDesk: { review: { 0: { rank: 0, on: "2000-01-01" } } } }));
+  }, new Date(Date.now() - 3 * 86400000).toISOString());
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(URL_APP, { waitUntil: "load" });
+  await page.waitForTimeout(800);
+  const vp = page.viewportSize() || { width: 400, height: 800 };
+  await page.mouse.click(Math.round(vp.width / 2), Math.round(vp.height / 2));
+  await page.waitForTimeout(2200);
+  const knopf = (id) => page.evaluate((i) => { const b = document.getElementById(i); return b && !b.hidden && b.offsetWidth > 0 ? b.textContent : ""; }, id);
+  const offen = () => page.evaluate(() => ({ kurs: document.body.classList.contains("course-open"), uni: document.body.classList.contains("ud-open") }));
+  const ueben = async () => { await page.evaluate(() => document.querySelector('#app-nav [data-nav="practice"]').click()); await page.waitForTimeout(700); };
+  check((await knopf("btn-quick-pathdue")) === "🗺️ Lernpfad (2)", "Tagesplan zeigt fällige Lernpfad-Karten", await knopf("btn-quick-pathdue"));
+  check((await knopf("btn-quick-unidue")) === "🏫 Uni-Start (1)", "Tagesplan zeigt fällige Uni-Start-Sätze", await knopf("btn-quick-unidue"));
+  check(!(await offen()).kurs && await noHScroll(page), "App startet im Üben, ohne seitliches Wischen");
+  await page.click("#btn-quick-pathdue"); await page.waitForTimeout(900);
+  const kurs = await page.evaluate(() => (document.getElementById("vp") || {}).innerText || "");
+  check((await offen()).kurs && /FSRS/.test(kurs), "Knopf startet die Lernkarten-Runde im Lernpfad", kurs.replace(/\s+/g, " ").slice(0, 80));
+  await ueben();
+  await page.click("#btn-quick-unidue"); await page.waitForTimeout(900);
+  check((await offen()).uni, "Knopf öffnet die Wiederholung im Uni-Start");
+  const gewaehlt = await page.evaluate(() => { const b = [...document.querySelectorAll("#vp button")].find((x) => x.textContent.trim() === "Hello."); if (b) b.click(); return !!b; });
+  await page.waitForTimeout(800);
+  await ueben();
+  check(gewaehlt && !(await knopf("btn-quick-unidue")) && !!(await knopf("btn-quick-pathdue")), "Nach richtiger Antwort zählt der Tagesplan neu", "Uni-Start: " + ((await knopf("btn-quick-unidue")) || "erledigt"));
+  check(errors.length === 0 && !(await errorBanner(page)), "Keine Skriptfehler", errors.join(" | ").slice(0, 300));
+  await ctx.close();
+});
+
+// 12) Offline (nur Chromium: Service Worker lässt sich hier zuverlässig prüfen)
 if (BROWSER === "chromium") await step("Offline", async () => {
   const { ctx, page, errors } = await openApp("normal");
   const sw = await page.evaluate(async () => { if (!("serviceWorker" in navigator)) return "fehlt"; const r = await Promise.race([navigator.serviceWorker.ready.then(() => "bereit"), new Promise((res) => setTimeout(() => res("zeitüberschreitung"), 15000))]); return r; });
