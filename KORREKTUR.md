@@ -1,14 +1,16 @@
 # Automatische Korrektur von Inhaltsfehlern
 
-Diese Datei ist die feste Arbeitsanweisung für die tägliche automatische Korrektur, eine geplante Claude-Aufgabe von Murat Demircan.
-Sie läuft jeden Tag nach der GitHub-Prüfung. Sie korrigiert Fehler im **Lerninhalt** und veröffentlicht direkt, aber nur nach **doppelter Kontrolle**.
+Diese Datei ist die feste Arbeitsanweisung für die automatische Korrektur, eine geplante Claude-Aufgabe von Murat Demircan.
+Sie läuft zweimal am Tag (früh und abends), jeweils nach der geplanten GitHub-Prüfung. Sie korrigiert Fehler im **Lerninhalt** und veröffentlicht direkt, aber nur nach **doppelter Kontrolle**.
 Danach greifen zwei Sicherheitsnetze:
 - Wird die Prüfung auf GitHub rot, nimmt die Korrektur ihre Änderung sofort selbst zurück.
 - Ist sie grün, prüft die Korrektur zusätzlich die Live-Seite.
 
 Murat hat diesen Ablauf am 21.12.2026 so beauftragt („direkt veröffentlichen, aber doppelt kontrolliert“).
 
-Zusätzlich liest jeder Lauf ein Stück des Lerninhalts gegen (**Schritt L, tägliches Stichproben-Lektorat**). Die Regeln der Prüfung finden Rechtschreibung und typische Grammatikmuster, aber keine falsch gewählten Wörter und keine schiefe Bedeutung. Dafür liest der Lauf jeden Tag 150 Satzpaare und 150 Wortpaare, reihum, bis alles einmal dran war. Beauftragt von Murat am 21.12.2026.
+Zusätzlich liest jeder Lauf ein Stück des Lerninhalts gegen (**Schritt L, Stichproben-Lektorat**). Die Regeln der Prüfung finden Rechtschreibung und typische Grammatikmuster, aber keine falsch gewählten Wörter und keine schiefe Bedeutung. Dafür liest jeder Lauf 150 Satzpaare und 150 Wortpaare, reihum, bis alles einmal dran war. Beauftragt von Murat am 21.12.2026; zwei Läufe am Tag seit 22.12.2026.
+
+**Nie wieder:** Jede Korrektur trägt den alten, falschen Text in die Liste `VT_NIE_WIEDER` in `index.html` ein (Schritt 2). Der Selbsttest meldet rot, sobald einer dieser Texte wieder auftaucht, zum Beispiel durch eine ältere Kopie der Datei.
 
 **Reihenfolge jedes Laufs:** zuerst offene Meldungen (Schritte 0–6), danach immer Schritt L.
 
@@ -18,9 +20,9 @@ Es gibt drei Arten von Meldungen unter „Issues“:
 
 | Kennzeichnung | Wer legt sie an | Inhalt |
 |---|---|---|
-| `pruefung` | die GitHub-Prüfung (`github-actions[bot]`) | Funde der automatischen Inhaltsprüfung |
+| `pruefung` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „Automatische Prüfung …“: Funde der Prüfung in sechs Browsern samt Selbsttest. Titel „Sprachprüfung (LanguageTool) …“: Hinweise der zweiten, unabhängigen Grammatikprüfung |
 | `meldung` | Murat über „⚑ Melden“ in der App (`muri61m`) | eine Stelle, die ihm beim Lernen falsch vorkam |
-| `lektorat` | diese Korrektur selbst in Schritt L (läuft unter `muri61m`) | Funde des täglichen Lektorats, die noch offen sind |
+| `lektorat` | diese Korrektur selbst in Schritt L (läuft unter `muri61m`) | Funde des Lektorats, die noch offen sind |
 
 - **Nur Meldungen dieser beiden Absender bearbeiten:**
   - `pruefung` nur von `github-actions[bot]`
@@ -33,10 +35,11 @@ Es gibt drei Arten von Meldungen unter „Issues“:
 
 ## Grenzen (immer)
 
-- **Nur Lerninhalt in `index.html` ändern.** Dazu gehören Beispielsätze und ihre Übersetzungen, Wortpaare, Lektions- und Übungstexte, die Liste „VON HAND GEPRÜFT“ (siehe unten) und eine neue Zeile in der Liste `VT_NEU` (Neuigkeiten, siehe Schritt 2).
+- **Nur Lerninhalt in `index.html` ändern.** Dazu gehören Beispielsätze und ihre Übersetzungen, Wortpaare, Lektions- und Übungstexte, die Listen „VON HAND GEPRÜFT“ und „NIE WIEDER“ (siehe Schritt 2) und eine neue Zeile in der Liste `VT_NEU` (Neuigkeiten, siehe Schritt 2).
+- **Einzige Ausnahme außerhalb von `index.html`:** neue Einträge unter `bekannt` in `tests/sprachpruefung_bekannt.json` (geprüfte Fehlalarme der Sprachprüfung, siehe Schritt 2). Sonst nichts in dieser Datei ändern, vor allem keine Regeln oder Kategorien abschalten.
 - **Nie ändern:**
   - Programmlogik und Prüfregeln
-  - `tests/`, `tools/`, `.github/`, `sw.js`, `manifest.webmanifest`, `README.md` und diese Datei
+  - `tests/` (außer der genannten Ausnahme), `tools/`, `.github/`, `sw.js`, `manifest.webmanifest`, `README.md` und diese Datei
 - **Höchstens 20 Korrekturen je Lauf**, über alle Meldungen und das Lektorat zusammen.
   - Gezählt werden die Textstellen, die geändert werden müssten.
   - Viele Funde, die auf dieselbe Stelle zurückgehen (zum Beispiel ein Campus-Baustein in Hunderten Campus-Texten), zählen als eine Korrektur.
@@ -68,9 +71,9 @@ gh api "repos/muri61m/vokabeltrainer/issues?labels=meldung&state=open" --jq '.[]
 gh api "repos/muri61m/vokabeltrainer/issues?labels=lektorat&state=open" --jq '.[] | select(.pull_request | not) | select(.user.login == "muri61m") | {number, title}'
 ```
 
-- Läuft die tägliche Prüfung noch, bis zu 30 Minuten warten und dann erst nach Meldungen sehen. GitHub startet geplante Läufe manchmal verspätet.
+- Läuft die geplante Prüfung oder die Sprachprüfung noch, bis zu 30 Minuten warten und dann erst nach Meldungen sehen. GitHub startet geplante Läufe manchmal verspätet.
   ```bash
-  gh api "repos/muri61m/vokabeltrainer/actions/runs?branch=main&per_page=5" --jq '.workflow_runs[] | select(.name=="Prüfung") | {id, event, status, conclusion, created_at}'
+  gh api "repos/muri61m/vokabeltrainer/actions/runs?branch=main&per_page=8" --jq '.workflow_runs[] | select(.name=="Prüfung" or (.name|startswith("Sprachprüfung"))) | {id, name, event, status, conclusion, created_at}'
   ```
 - Keine offene Meldung mit der Kennzeichnung `pruefung`, `meldung` oder `lektorat` (von den richtigen Absendern): Schritte 1–6 entfallen, weiter mit **Schritt L**.
 - Offene `lektorat`-Meldung: Darin stehen Funde aus einem früheren Lektorat, die noch nicht geändert wurden (mehr als 20 an einem Tag). Sie wie eine `meldung` bearbeiten, die Begründungen stehen schon darin; jede Stelle trotzdem neu prüfen.
@@ -88,7 +91,11 @@ node tests/inhalt.mjs            # Liste aller Funde (Rückgabe 1 = Funde)
 node tests/inhalt.mjs --json     # dieselben Daten als JSON
 ```
 
-- Für `pruefung`: Ist die Liste leer, die Meldung aber offen, war der Fehler technisch (siehe Grenzen).
+- Für `pruefung` mit Titel „Automatische Prüfung …“: Ist die Liste leer, die Meldung aber offen, war der Fehler technisch (siehe Grenzen).
+- Für `pruefung` mit Titel „Sprachprüfung (LanguageTool) …“: Die Hinweise stehen in der Meldung selbst (Sprache, Regel, Text, Stelle, Hinweis, Vorschlag, Quelle), `tests/inhalt.mjs` kennt sie nicht. LanguageTool läuft nur auf GitHub, nicht hier.
+  - Jeden Hinweis wie einen Fund behandeln (Schritt 2). LanguageTool ist eine zweite Meinung und irrt oft, besonders bei Eigennamen, Lückensätzen und Wortpaaren ohne Satz.
+  - Steht „lief nicht“ im Titel: technisch (siehe Grenzen).
+  - Mehr Hinweise als in der Meldung stehen (sie nennt die Gesamtzahl): nur die genannten bearbeiten; die übrigen meldet der nächste Lauf.
 - Für `meldung`: Die Meldung nennt Übung, Karte (Deutsch – Englisch), Beispielsatz, das Problem und oft eine Notiz. Die Stelle in `index.html` suchen (zum Beispiel nach dem englischen Wort oder Satz).
   - „Meine Antwort war richtig, wurde aber als falsch gewertet“: Nur wenn die Antwort wirklich dieselbe Bedeutung hat, als weitere Übersetzung in den Daten ergänzen (Lerninhalt). Braucht es dafür eine Änderung der Bewertungslogik: nicht ändern, in der Meldung erklären.
   - „Aussprache / Ton“: technisch, nicht korrigieren (siehe Grenzen).
@@ -123,6 +130,23 @@ Lässt sich kein konkreter Grund nennen, ist es **kein** echter Fehler: Fehlalar
   "Der genaue Satz.", // Fehlalarm Verbform: „Wir“ gehört zum vorigen Satz (geprüft am TT.MM.JJJJ)
   ```
 
+**Fehlalarm der Sprachprüfung (LanguageTool):**
+- Den Satz unverändert lassen. Den „Fehlalarm-Eintrag“ aus der Meldung unverändert übernehmen, nur `grund` ausfüllen, und ihn in `tests/sprachpruefung_bekannt.json` am Ende der Liste `bekannt` anfügen:
+  ```json
+  {"sprache": "en", "regel": "REGEL_ID", "text": "Der genaue Text.", "stelle": "Wort", "grund": "Eigenname, kein Tippfehler (geprüft am TT.MM.JJJJ)"}
+  ```
+- Die Datei muss gültiges JSON bleiben (`node -e 'JSON.parse(require("fs").readFileSync("tests/sprachpruefung_bekannt.json","utf8"))'`).
+- Ändert sich der Text später, gilt der Eintrag nicht mehr und der Hinweis kommt neu.
+
+**Nie wieder (bei jeder Textkorrektur):**
+- Den alten, falschen Text in `index.html` in die Liste `const VT_NIE_WIEDER = [` (unter „NIE WIEDER“) eintragen, eine Zeile je Korrektur:
+  ```js
+  ["kürzester eindeutig falscher Ausschnitt", "TT.MM.JJJJ, Meldung #NR"],
+  ```
+- Der Ausschnitt muss mindestens 8 Zeichen haben, darf in keinem richtigen Text vorkommen und muss im neuen Text fehlen. Lieber den ganzen alten Satz nehmen als ein zu kurzes Stück.
+- Bei Wortpaaren nicht nötig: Dort sorgt die Umbenennungsliste `renamed` dafür, dass das alte Paar nicht wieder aktiv wird (siehe unten).
+- Nie einen Eintrag löschen. Der Selbsttest („Behobene Fehler kommen nicht zurück“) wird rot, wenn ein Ausschnitt wieder vorkommt.
+
 **App-Meldung ohne echten Fehler** (der Text ist richtig): nichts ändern. In Schritt 6 erklären, warum der Text stimmt.
 
 Für jeden Fund festhalten: Quelle, alter Text, neuer Text bzw. Eintrag, **Begründung**.
@@ -141,7 +165,7 @@ Alle drei müssen bestehen:
 node tests/inhalt.mjs                      # muss „keine Funde“ melden (Rückgabe 0)
 node tests/pruefung.mjs chromium pc        # muss „0 FEHL“ melden
 node tests/pruefung.mjs chromium samsung   # muss „0 FEHL“ melden
-git diff --stat                            # nur index.html darf geändert sein
+git diff --stat                            # nur index.html (und ggf. tests/sprachpruefung_bekannt.json) darf geändert sein
 ```
 
 ### 4. Kontrolle 2: unabhängiger Zweitprüfer
@@ -168,7 +192,7 @@ git diff --stat                            # nur index.html darf geändert sein
 ### 5. Veröffentlichen
 
 ```bash
-git add index.html
+git add index.html tests/sprachpruefung_bekannt.json
 git commit -m "Automatische Korrektur: N Inhaltsfehler (Meldung #NR, #NR2)" -m "<Liste: Quelle – alt → neu>"
 git push origin main
 ```
@@ -186,6 +210,7 @@ gh api "repos/muri61m/vokabeltrainer/actions/runs?head_sha=SHA" --jq '.workflow_
   - In der Meldung beschreiben, was passiert ist. Die Meldung bleibt offen.
 - **Keine Antwort nach 40 Minuten:** In der Meldung vermerken, dass das Ergebnis offen ist. Nicht zurücknehmen.
 - **Grün:** weiter mit b).
+- **Sprachprüfung:** Nach einer Änderung an `index.html` läuft auf GitHub auch „Sprachprüfung (LanguageTool)“. Ebenfalls abwarten (höchstens 40 Minuten). Meldet sie einen neuen Hinweis in einem Text, den diese Korrektur gerade geändert hat, gilt das wie Rot: zurücknehmen. Hinweise zu anderen, älteren Texten sind kein Grund zum Zurücknehmen; sie bearbeitet der nächste Lauf.
 
 **b) Live-Seite abgleichen.** GitHub Pages braucht nach dem Push einige Minuten. Bis zu 15 Minuten lang jede Minute vergleichen, ob die Live-Seite genau den neuen Stand hat:
 
@@ -200,7 +225,7 @@ BASE_URL=https://muri61m.github.io/vokabeltrainer/ node tests/pruefung.mjs chrom
 ```
 
 - Live-Seite aktuell und Live-Test „0 FEHL“: alles erledigt.
-- Live-Seite nach 15 Minuten noch alt: im Kommentar vermerken („Live-Seite noch nicht aktualisiert“). Nicht zurücknehmen; die nächste tägliche Prüfung testet die Live-Seite erneut.
+- Live-Seite nach 15 Minuten noch alt: im Kommentar vermerken („Live-Seite noch nicht aktualisiert“). Nicht zurücknehmen; die nächste geplante Prüfung testet die Live-Seite erneut.
 - Live-Test mit FEHL, obwohl GitHub grün war: nicht zurücknehmen (der Inhalt wurde zweimal geprüft, eher ein technisches Problem). Die Meldung wieder öffnen und beschreiben, was fehlschlug:
   ```bash
   gh api -X PATCH repos/muri61m/vokabeltrainer/issues/NR -f state=open
@@ -222,15 +247,15 @@ gh api -X POST repos/muri61m/vokabeltrainer/issues/NR/comments -F body=@kommenta
 - `meldung`, bei der unklar ist, was gemeint ist: im Kommentar konkret nachfragen und offen lassen.
 - `lektorat`: nach dem Kommentar mit `state_reason=completed` schließen. Sind noch Stellen übrig (mehr als 20), die übrigen im Kommentar nennen und offen lassen.
 
-### L. Tägliches Stichproben-Lektorat (jeder Lauf)
+### L. Stichproben-Lektorat (jeder Lauf)
 
 **L1. Block des Tages holen:**
 
 ```bash
-node tools/lektorat.mjs            # heutiger Block: 150 Satzpaare (Englisch + Deutsch) und 150 Wortpaare, mit Quelle
+node tools/lektorat.mjs            # Block dieses Laufs: 150 Satzpaare (Englisch + Deutsch) und 150 Wortpaare, mit Quelle
 ```
 
-- Welcher Block dran ist, folgt aus dem Datum. Nach 38 Tagen beginnt es von vorn.
+- Welcher Block dran ist, folgt aus Datum und Tageszeit (Berlin): vor 12 Uhr „morgens“, ab 12 Uhr „abends“, je Lauf ein Block. Nach 19 Tagen beginnt es von vorn. Mit `--lauf morgens` oder `--lauf abends` lässt sich ein Lauf gezielt wiederholen.
 - Das Werkzeug liest nur. Die erste Zeile („Lektorat TT.MM.JJJJ · … Block x von y …“) gehört in den Bericht.
 
 **L2. Jedes Paar lesen und beurteilen.** Gesucht sind Fehler, die die Prüfregeln nicht finden:

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lädt LanguageTool (feste Version, mit allen Sprachpaketen, die seine Spracherkennung braucht) von Maven Central, nur für die Sprachprüfung auf GitHub.
+     Wird nicht gebaut, nur die Bibliotheken werden geholt:
+     mvn -B -q -f tools/sprachpruefung/pom.xml dependency:copy-dependencies -DoutputDirectory=<ordner> -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>vokabeltrainer</groupId>
+  <artifactId>sprachpruefung</artifactId>
+  <version>1</version>
+  <packaging>pom</packaging>
+  <properties>
+    <lt.version>6.8</lt.version>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.languagetool</groupId>
+      <artifactId>languagetool-server</artifactId>
+      <version>${lt.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.languagetool</groupId>
+      <artifactId>language-en</artifactId>
+      <version>${lt.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.languagetool</groupId>
+      <artifactId>language-de</artifactId>
+      <version>${lt.version}</version>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.8.1</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>

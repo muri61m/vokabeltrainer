@@ -37,7 +37,8 @@ try {
         "Rechtschreibung Deutsch": [...(r.de ? r.de.unknown : [])].map(([wort, quelle]) => ({ regel: "unbekanntes Wort", quelle, hinweis: wort, text: "" })),
         "Grammatik Englisch": L(r.grammar),
         "Grammatik Deutsch": L(r.deGrammar),
-        "Übersetzung": L(r.trans)
+        "Übersetzung": L(r.trans),
+        "Nie wieder (behobene Fehler wieder da)": (r.never || []).map(([alt, quelle, anlass]) => ({ regel: "früher behoben: " + anlass, quelle, hinweis: alt, text: alt }))
       },
       geprueft: { texte: r.texts, deutsch: r.deN, satzpaare: r.transN, ms: r.ms }
     };

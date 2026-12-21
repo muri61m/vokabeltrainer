@@ -1,0 +1,1070 @@
+{
+ "hinweis": "Einstellungen und geprüfte Fehlalarme für tests/sprachpruefung.mjs (LanguageTool). Unter „bekannt“ stehen Funde, die von Hand geprüft wurden und kein Fehler sind, jeweils mit Grund. Ändert sich der Text, gilt der Eintrag nicht mehr und der Fund wird neu gemeldet.",
+ "languagetool": "6.8",
+ "abgeschaltet": {
+  "kategorien": {
+   "en": [
+    "STYLE",
+    "TYPOGRAPHY",
+    "REDUNDANCY",
+    "PLAIN_ENGLISH",
+    "CREATIVE_WRITING",
+    "WIKIPEDIA",
+    "TEXT_ANALYSIS",
+    "REPETITIONS_STYLE",
+    "BRE_STYLE_OXFORD_SPELLING"
+   ],
+   "de": [
+    "STYLE",
+    "TYPOGRAPHY",
+    "REDUNDANCY",
+    "COLLOQUIALISMS",
+    "EMPFOHLENE_RECHTSCHREIBUNG",
+    "GENDER_NEUTRALITY",
+    "WIKIPEDIA",
+    "TEXT_ANALYSIS",
+    "CREATIVE_WRITING",
+    "REPETITIONS_STYLE"
+   ]
+  },
+  "regeln": {
+   "en": [
+    "EN_WORD_COHERENCY"
+   ],
+   "de": [
+    "DE_WORD_COHERENCY"
+   ]
+  },
+  "nurSaetze": [
+   "UPPERCASE_SENTENCE_START",
+   "PUNCTUATION_PARAGRAPH_END",
+   "ENGLISH_WORD_REPEAT_RULE",
+   "GERMAN_WORD_REPEAT_RULE"
+  ],
+  "nurSaetzeKategorien": [
+   "GRAMMAR",
+   "PUNCTUATION",
+   "CASING",
+   "MISC",
+   "CONFUSED_WORDS",
+   "COLLOCATIONS",
+   "SEMANTICS",
+   "HILFESTELLUNG_KOMMASETZUNG",
+   "CORRESPONDENCE"
+  ],
+  "lueckenKategorien": [
+   "GRAMMAR"
+  ],
+  "warum": "Abgeschaltet nach dem ersten Lauf am 21.12.2026 (35.954 Hinweise, fast alle Stil): Wiederholungen am Satzanfang und Einheitlichkeit (die Texte werden gebündelt geprüft, daher Fehlalarme über Textgrenzen), Oxford-Schreibung mit -ize (die App schreibt britisch mit -ise). Satzregeln (Grammatik, Zeichensetzung, Großschreibung) gelten nicht für Wortpaare, Tabellen und Wortlisten; Grammatik in Lückensätzen (___) erst mit der Lösung prüfbar."
+ },
+ "bekannt": [
+  {
+   "sprache": "de",
+   "regel": "DE_CASE",
+   "text": "Ihre Frage betrifft das Austauschprogramm, bitte wenden Sie sich deshalb an das Global Office.",
+   "stelle": "Global",
+   "grund": "Eigenname (Global Office der Hochschule) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "DE_SUBJECT_VERB_AGREEMENT",
+   "text": "Romeo und Julia ist eine berühmte Tragödie.",
+   "stelle": "ist",
+   "grund": "Werktitel „Romeo und Julia“, daher Singular „ist“ (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "DOPPELTE_SATZZEICHEN",
+   "text": "Stummes : , , , .",
+   "stelle": " , ,",
+   "grund": "Aussprachehinweis: Die Lautschrift in ‚…‘ wird vor der Prüfung entfernt; im Original korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "DOPPELTE_SATZZEICHEN",
+   "text": "Stummes : , , .",
+   "stelle": " , .",
+   "grund": "Aussprachehinweis: Die Lautschrift in ‚…‘ wird vor der Prüfung entfernt; im Original korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "DOPPELTE_SATZZEICHEN",
+   "text": "Stummes am Anfang: klingt wie , , .",
+   "stelle": " , .",
+   "grund": "Aussprachehinweis: Die Lautschrift in ‚…‘ wird vor der Prüfung entfernt; im Original korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "DOPPELTE_SATZZEICHEN",
+   "text": "Stummes am Ende: , , .",
+   "stelle": " , .",
+   "grund": "Aussprachehinweis: Die Lautschrift in ‚…‘ wird vor der Prüfung entfernt; im Original korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "(auf-)bewahren, behalten",
+   "stelle": "auf-",
+   "grund": "Schreibweise für eine wahlweise Vorsilbe, z. B. „(auf-)bewahren“ (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "(aus-)wählen",
+   "stelle": "aus-",
+   "grund": "Schreibweise für eine wahlweise Vorsilbe, z. B. „(auf-)bewahren“ (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "(be-)zahlen",
+   "stelle": "be-",
+   "grund": "Schreibweise für eine wahlweise Vorsilbe, z. B. „(auf-)bewahren“ (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "(ver-)lassen",
+   "stelle": "ver-",
+   "grund": "Schreibweise für eine wahlweise Vorsilbe, z. B. „(auf-)bewahren“ (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "(zer-)brechen, kaputt machen",
+   "stelle": "zer-",
+   "grund": "Schreibweise für eine wahlweise Vorsilbe, z. B. „(auf-)bewahren“ (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Bei „hotel“ liegt die Betonung auf der zweiten Silbe.",
+   "stelle": "hotel",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Bei Fragen zu Ihrer VPD wenden Sie sich bitte an uni-assist.",
+   "stelle": "uni-assist",
+   "grund": "Eigenname (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Bitte bringen Sie dieses Dokument zum Infopoint der Mensa – er ist im Erdgeschoss.",
+   "stelle": "Infopoint",
+   "grund": "Bezeichnung der Auskunftsstelle (Infopoint), kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Bitte bringen Sie dieses Dokument zum Infopoint der Mensa.",
+   "stelle": "Infopoint",
+   "grund": "Bezeichnung der Auskunftsstelle (Infopoint), kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Bitte hinterlass eine Nachricht auf meiner Mailbox.",
+   "stelle": "hinterlass",
+   "grund": "Imperativ ohne Endung -e, korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Bitte schimpf nicht mit ihm – es war ein Versehen.",
+   "stelle": "schimpf",
+   "grund": "Imperativ ohne Endung -e, korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Bitte wenden Sie sich an uni-assist.",
+   "stelle": "uni-assist",
+   "grund": "Eigenname (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Der Spiegel hat die Form eines Ovals.",
+   "stelle": "Ovals",
+   "grund": "Genitiv von „das Oval“, korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Der Titel dieser Geschichte ist 'Problems on Springfield Farm'.",
+   "stelle": "on",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Der Titel dieser Geschichte ist 'Problems on Springfield Farm'.",
+   "stelle": "Springfield",
+   "grund": "Eigenname (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Generationenkluft ist kleiner, als man denkt.",
+   "stelle": "Generationenkluft",
+   "grund": "korrekt gebildetes Wort, fehlt nur im Wörterbuch von LanguageTool (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Nachreichfrist endet am 15. Oktober.",
+   "stelle": "Nachreichfrist",
+   "grund": "korrekt gebildetes Wort, fehlt nur im Wörterbuch von LanguageTool (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Vorprüfungsdokumentation zeigt, wie uni-assist Ihre ausländischen Abschlüsse bewertet.",
+   "stelle": "uni-assist",
+   "grund": "Eigenname (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Wörter 'to win' und 'winner' sind verwandt.",
+   "stelle": "winner",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "ein / eine (vor Vokal-Laut: an apple, an hour)",
+   "stelle": "apple",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "ein / eine (vor Vokal-Laut: an apple, an hour)",
+   "stelle": "hour",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Emma ist in der Gruppe am beschäftigtsten.",
+   "stelle": "beschäftigtsten",
+   "grund": "Superlativ „am beschäftigtsten“, korrekt (unbetonte Endsilbe, daher -st) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Er wacht um sieben Uhr auf (seven o'clock).",
+   "stelle": "seven",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Er wacht um sieben Uhr auf (seven o'clock).",
+   "stelle": "clock",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Es kostet 6,50 € (six euros fifty).",
+   "stelle": "six",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Es kostet 6,50 € (six euros fifty).",
+   "stelle": "euros",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Es kostet 6,50 € (six euros fifty).",
+   "stelle": "fifty",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Feg den Küchenboden.",
+   "stelle": "Feg",
+   "grund": "Imperativ ohne Endung -e, korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Formuliere zwei Vertragsklauseln, die mit Should beginnen.",
+   "stelle": "Should",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Generationenkluft",
+   "stelle": "Generationenkluft",
+   "grund": "korrekt gebildetes Wort, fehlt nur im Wörterbuch von LanguageTool (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "hallo / hi",
+   "stelle": "hi",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "In diesem Satz ist „she“ das Subjekt.",
+   "stelle": "she",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Kino (amerik.)",
+   "stelle": "amerik",
+   "grund": "Abkürzung (Pl. = Plural, amerik. = amerikanisch) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Leben → Leben (Pl.)",
+   "stelle": "Pl",
+   "grund": "Abkürzung (Pl. = Plural, amerik. = amerikanisch) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Leo ist in der Mannschaft am beschäftigtsten.",
+   "stelle": "beschäftigtsten",
+   "grund": "Superlativ „am beschäftigtsten“, korrekt (unbetonte Endsilbe, daher -st) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "live = kurzes i ( ) · leave = langes i ( )!",
+   "stelle": "leave",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Lösch bitte die alten Fotos.",
+   "stelle": "Lösch",
+   "grund": "Imperativ ohne Endung -e, korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Mein Nachname ist Reed.",
+   "stelle": "Reed",
+   "grund": "Eigenname (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Mein Spitzname ist Sunny.",
+   "stelle": "Sunny",
+   "grund": "Eigenname (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Meine Heimatstadt ist ein kleiner Ort bei Leeds.",
+   "stelle": "Leeds",
+   "grund": "Eigenname (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Messer → Messer (Pl.)",
+   "stelle": "Pl",
+   "grund": "Abkürzung (Pl. = Plural, amerik. = amerikanisch) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Mia ist in der Klasse am beschäftigtsten.",
+   "stelle": "beschäftigtsten",
+   "grund": "Superlativ „am beschäftigtsten“, korrekt (unbetonte Endsilbe, daher -st) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Nachreichfrist",
+   "stelle": "Nachreichfrist",
+   "grund": "korrekt gebildetes Wort, fehlt nur im Wörterbuch von LanguageTool (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Nenne ein Pro- und ein Contra-Argument zur Nutzung von KI.",
+   "stelle": "Pro-",
+   "grund": "Ergänzungsstrich in „ein Pro- und ein Contra-Argument“, korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "nicht (he/she/it)",
+   "stelle": "he",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "nicht (he/she/it)",
+   "stelle": "she",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "nicht (he/she/it)",
+   "stelle": "it",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "nicht (I/you/we/they)",
+   "stelle": "you",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "nicht (I/you/we/they)",
+   "stelle": "we",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "nicht (I/you/we/they)",
+   "stelle": "they",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Rusty und Scarlet sind beide gut im Fassrennen.",
+   "stelle": "Rusty",
+   "grund": "Eigenname (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Rusty und Scarlet sind beide gut im Fassrennen.",
+   "stelle": "Scarlet",
+   "grund": "Eigenname (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Schäl zuerst die Kartoffeln.",
+   "stelle": "Schäl",
+   "grund": "Imperativ ohne Endung -e, korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "schräg (oblique light = Streiflicht)",
+   "stelle": "oblique",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "ship = kurzes i · sheep = langes ii!",
+   "stelle": "ship",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "ship = kurzes i · sheep = langes ii!",
+   "stelle": "sheep",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "ship = kurzes i · sheep = langes ii!",
+   "stelle": "ii",
+   "grund": "Lautschrift „ii“ (langes i) im Aussprachehinweis (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Sie trinkt Tee (drink tea).",
+   "stelle": "drink",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Sie trinkt Tee (drink tea).",
+   "stelle": "tea",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "stimmhaftes th: Zunge zwischen die Zähne + Stimme brummt – kein und kein !",
+   "stelle": "th",
+   "grund": "Lautbezeichnung „th“ im Aussprachehinweis (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "stimmloses th: Zungenspitze leicht zwischen die Zähne, sanft pusten – kein und kein !",
+   "stelle": "th",
+   "grund": "Lautbezeichnung „th“ im Aussprachehinweis (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Stummes am Anfang: , (deshalb: an hour!).",
+   "stelle": "hour",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "tragend (bearing fruit = Früchte tragen)",
+   "stelle": "bearing",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "tragend (bearing fruit = Früchte tragen)",
+   "stelle": "fruit",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "tut / macht (he/she/it)",
+   "stelle": "he",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "tut / macht (he/she/it)",
+   "stelle": "she",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "tut / macht (he/she/it)",
+   "stelle": "it",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "uni-assist benötigt vier bis sechs Wochen, um Ihre Bewerbung zu bearbeiten, also bewerben Sie sich bitte früh.",
+   "stelle": "uni-assist",
+   "grund": "Eigenname (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "uni-assist benötigt vier bis sechs Wochen, um Ihre Bewerbung zu bearbeiten.",
+   "stelle": "uni-assist",
+   "grund": "Eigenname (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "war (bei I, he, she, it im Simple Past)",
+   "stelle": "he",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "war (bei I, he, she, it im Simple Past)",
+   "stelle": "she",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "war (bei I, he, she, it im Simple Past)",
+   "stelle": "it",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "warst, wart oder waren (bei you, we, they im Simple Past)",
+   "stelle": "you",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "warst, wart oder waren (bei you, we, they im Simple Past)",
+   "stelle": "we",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "warst, wart oder waren (bei you, we, they im Simple Past)",
+   "stelle": "they",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wenn du einverstanden bist, nick einfach.",
+   "stelle": "nick",
+   "grund": "Imperativ ohne Endung -e, korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wer spricht, bitte? – Hier ist Mark Davies von der Bank.",
+   "stelle": "Davies",
+   "grund": "Eigenname (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Widerspruch (at odds)",
+   "stelle": "at",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Widerspruch (at odds)",
+   "stelle": "odds",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "wünschend (anyone wishing to = wer … möchte)",
+   "stelle": "to",
+   "grund": "englisches Wort im deutschen Erklärtext, kein Tippfehler (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Zum Hieressen oder zum Mitnehmen?",
+   "stelle": "Hieressen",
+   "grund": "korrekt gebildetes Wort, fehlt nur im Wörterbuch von LanguageTool (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GESTERN_MIT_PRAESENS",
+   "text": "Nach dem Training gestern tut mir jeder Muskel weh.",
+   "stelle": "tut",
+   "grund": "Training gestern, Schmerz jetzt: Präsens korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "HIGH_SCHOOL",
+   "text": "Mein Cousin geht auf die High School.",
+   "stelle": "High School",
+   "grund": "Duden: „Highschool“, auch „High School“ (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "UPPERCASE_SENTENCE_START",
+   "text": "live = kurzes i ( ) · leave = langes i ( )!",
+   "stelle": "live",
+   "grund": "Aussprachehinweis: Die Lautschrift in ‚…‘ wird vor der Prüfung entfernt; im Original korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "UPPERCASE_SENTENCE_START",
+   "text": "stimmhaftes th: Zunge zwischen die Zähne + Stimme brummt – kein und kein !",
+   "stelle": "stimmhaftes",
+   "grund": "Aussprachehinweis: Die Lautschrift in ‚…‘ wird vor der Prüfung entfernt; im Original korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "UPPERCASE_SENTENCE_START",
+   "text": "stimmloses th: Zungenspitze leicht zwischen die Zähne, sanft pusten – kein und kein !",
+   "stelle": "stimmloses",
+   "grund": "Aussprachehinweis: Die Lautschrift in ‚…‘ wird vor der Prüfung entfernt; im Original korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "AGREEMENT_SENT_START_2",
+   "text": "Religious studies is on Friday.",
+   "stelle": "is",
+   "grund": "Schulfach als Einheit, Singular üblich (wie „Maths is“) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "ANYMORE",
+   "text": "Do you still play the piano? – Not anymore.",
+   "stelle": "anymore",
+   "grund": "Beispielsatz zu einer als amerikanisch (AE) gekennzeichneten Karte (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "ANYMORE",
+   "text": "They ___ work here anymore.",
+   "stelle": "anymore",
+   "grund": "„anymore“ ist auch im britischen Englisch gebräuchlich (Cambridge: anymore, UK auch any more) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "BEEN_PART_AGREEMENT",
+   "text": "It's only drizzle – you don't need an umbrella.",
+   "stelle": "drizzle",
+   "grund": "„drizzle“ ist hier ein Nomen (Nieselregen) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "BEING_BEGIN",
+   "text": "begin began begun",
+   "stelle": "begin",
+   "grund": "Verbtabelle „begin – began – begun“ (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "COMMA_COMPOUND_SENTENCE_2",
+   "text": "Tighten the screws so the shelf doesn't wobble.",
+   "stelle": " so",
+   "grund": "„so“ bedeutet hier „damit“ (Zweck), daher ohne Komma (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "COMMA_COMPOUND_SENTENCE_2",
+   "text": "Use the hashtag so people can find your post.",
+   "stelle": " so",
+   "grund": "„so“ bedeutet hier „damit“ (Zweck), daher ohne Komma (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "COMMA_COMPOUND_SENTENCE_2",
+   "text": "Yesterday we were in the park. It was very warm and the children were happy. My dog was hungry, so we went home early.",
+   "stelle": " and",
+   "grund": "Komma vor „and“ bei kurzen Hauptsätzen freiwillig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "COMMA_COMPOUND_SENTENCE",
+   "text": "I usually wake up at eight. I always drink tea and then I meet my friend at the café at ten.",
+   "stelle": " and",
+   "grund": "Komma vor „and“ bei kurzen Hauptsätzen freiwillig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "COMMA_THANKS",
+   "text": "No thanks, I have my own bag.",
+   "stelle": "No",
+   "grund": "„No thanks“ ohne Komma ist gebräuchlich (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "EN_COMPOUNDS_REAR_VIEW",
+   "text": "Check the rear-view mirror before you pull out.",
+   "stelle": "rear-view",
+   "grund": "britisches Englisch: „rear-view mirror“ (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "EN_COMPOUNDS_SCHOOL_LEAVING",
+   "text": "She got her school leaving certificate in June.",
+   "stelle": "school leaving",
+   "grund": "„school leaving certificate“ und „school-leaving certificate“ sind beide gebräuchlich (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "EN_DIACRITICS_REPLACE_ORTHOGRAPHY_GATEAU",
+   "text": "gateau",
+   "stelle": "gateau",
+   "grund": "im britischen Englisch üblich ohne Akzent („gateau“) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "EN_DIACRITICS_REPLACE_ORTHOGRAPHY_GATEAU",
+   "text": "She makes a chocolate gateau.",
+   "stelle": "gateau",
+   "grund": "im britischen Englisch üblich ohne Akzent („gateau“) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "EN_UNPAIRED_QUOTES",
+   "text": "The words 'to win' and 'winner' are related.",
+   "stelle": "'",
+   "grund": "Anführungszeichen sind gepaart: 'to win' und 'winner' (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "GOT_GOTTEN",
+   "text": "get – got – got/gotten",
+   "stelle": "gotten",
+   "grund": "Tabelle nennt bewusst auch die amerikanische Form „gotten“ (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "GOT_GOTTEN",
+   "text": "get got got/gotten",
+   "stelle": "gotten",
+   "grund": "Tabelle nennt bewusst auch die amerikanische Form „gotten“ (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "LATER_LATTER",
+   "text": "In a fictional field study, two teams counted birds near a busy road. The early team recorded twice as many calls as the later group. A newspaper reported that birds had fled the morning traffic. The researchers were less certain. Engines might simply have drowned out the quieter calls.",
+   "stelle": "later",
+   "grund": "„the later group“ = die spätere Gruppe (Gegensatz zu „the early team“), gewollt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_ARTICLE",
+   "text": "His argument is clever, but it is pure sophistry.",
+   "stelle": "is pure",
+   "grund": "„sophistry“ ist unzählbar, kein Artikel nötig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "After lunch we go for a walk in the park.",
+   "stelle": "lunch",
+   "grund": "Komma nach kurzer Einleitung ist im britischen Englisch freiwillig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "At eighteen you can vote.",
+   "stelle": "eighteen",
+   "grund": "Komma nach kurzer Einleitung ist im britischen Englisch freiwillig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "At weekends I just want to relax.",
+   "stelle": "weekends",
+   "grund": "Komma nach kurzer Einleitung ist im britischen Englisch freiwillig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "By Friday we will have finished the first draft.",
+   "stelle": "Friday",
+   "grund": "Komma nach kurzer Einleitung ist im britischen Englisch freiwillig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "I have lived in Munich for five years. Before that, I lived in Istanbul. I moved here in 2021. Since then I have learned a lot of German. Last year I started to learn English.",
+   "stelle": "then",
+   "grund": "Komma nach kurzer Einleitung ist im britischen Englisch freiwillig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "In English we write a decimal point: 2.5.",
+   "stelle": "English",
+   "grund": "Komma nach kurzer Einleitung ist im britischen Englisch freiwillig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "In summer I wear shorts.",
+   "stelle": "summer",
+   "grund": "Komma nach kurzer Einleitung ist im britischen Englisch freiwillig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "In summer we have breakfast on the balcony.",
+   "stelle": "summer",
+   "grund": "Komma nach kurzer Einleitung ist im britischen Englisch freiwillig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "In summer we sit in the beer garden.",
+   "stelle": "summer",
+   "grund": "Komma nach kurzer Einleitung ist im britischen Englisch freiwillig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "My school bag is blue. Ben has a blue bag too. At home I open my bag. There is a football inside. I do not play football! I call Ben. He laughs. He has my books and my lunch. We meet at the bus stop and swap bags.",
+   "stelle": "home",
+   "grund": "Komma nach kurzer Einleitung ist im britischen Englisch freiwillig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "Of course you can come.",
+   "stelle": "course",
+   "grund": "Komma nach kurzer Einleitung ist im britischen Englisch freiwillig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MORFOLOGIK_RULE_EN_GB",
+   "text": "apple spritzer",
+   "stelle": "spritzer",
+   "grund": "britisches Englisch: „apple spritzer“ (Apfelschorle), korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MORFOLOGIK_RULE_EN_GB",
+   "text": "ben",
+   "stelle": "ben",
+   "grund": "Nachschlage-Schlüssel des Kurs-Wörterbuchs, immer klein geschrieben (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MORFOLOGIK_RULE_EN_GB",
+   "text": "Dear Ms Yilmaz, Thank you for your patience. I am forwarding your application to my colleague, who will review it. She will contact you as soon as possible. Best regards",
+   "stelle": "Yilmaz",
+   "grund": "Eigenname (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MORFOLOGIK_RULE_EN_GB",
+   "text": "flexitime",
+   "stelle": "flexitime",
+   "grund": "britisches Englisch: „flexitime“ (Gleitzeit), korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MORFOLOGIK_RULE_EN_GB",
+   "text": "I'd like an apple spritzer.",
+   "stelle": "spritzer",
+   "grund": "britisches Englisch: „apple spritzer“ (Apfelschorle), korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MORFOLOGIK_RULE_EN_GB",
+   "text": "news (sg)",
+   "stelle": "sg",
+   "grund": "Abkürzung (sg = singular, sb = somebody) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MORFOLOGIK_RULE_EN_GB",
+   "text": "sundays",
+   "stelle": "sundays",
+   "grund": "Nachschlage-Schlüssel des Kurs-Wörterbuchs, immer klein geschrieben (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MORFOLOGIK_RULE_EN_GB",
+   "text": "sweetcorn",
+   "stelle": "sweetcorn",
+   "grund": "britisches Englisch: „sweetcorn“ (Mais), korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MORFOLOGIK_RULE_EN_GB",
+   "text": "Thanks to flexitime, I can start work at seven.",
+   "stelle": "flexitime",
+   "grund": "britisches Englisch: „flexitime“ (Gleitzeit), korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MORFOLOGIK_RULE_EN_GB",
+   "text": "The children love sweetcorn.",
+   "stelle": "sweetcorn",
+   "grund": "britisches Englisch: „sweetcorn“ (Mais), korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MORFOLOGIK_RULE_EN_GB",
+   "text": "to tease sb",
+   "stelle": "sb",
+   "grund": "Abkürzung (sg = singular, sb = somebody) (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "NO_COMMA_BEFORE_SO",
+   "text": "I cooked, so you can do the washing-up.",
+   "stelle": ",",
+   "grund": "„so“ bedeutet hier „deshalb“ (Folge), Komma korrekt (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "OPEN_TO_PAGE",
+   "text": "Open your books at page ten.",
+   "stelle": "at",
+   "grund": "britisches Englisch: „open your books at page ten“ (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "POSSESSIVE_APOSTROPHE",
+   "text": "I need a new textbook on materials science.",
+   "stelle": "materials",
+   "grund": "Zusammensetzung (z. B. „materials science“, „skills shortage“, „drafts folder“), kein Genitiv (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "POSSESSIVE_APOSTROPHE",
+   "text": "Many firms report a skills shortage.",
+   "stelle": "skills",
+   "grund": "Zusammensetzung (z. B. „materials science“, „skills shortage“, „drafts folder“), kein Genitiv (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "POSSESSIVE_APOSTROPHE",
+   "text": "The lecture on materials science starts at nine o'clock.",
+   "stelle": "materials",
+   "grund": "Zusammensetzung (z. B. „materials science“, „skills shortage“, „drafts folder“), kein Genitiv (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "POSSESSIVE_APOSTROPHE",
+   "text": "The unfinished email is still in my drafts folder.",
+   "stelle": "drafts",
+   "grund": "Zusammensetzung (z. B. „materials science“, „skills shortage“, „drafts folder“), kein Genitiv (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "POSSESSIVE_APOSTROPHE",
+   "text": "This term we are taking a seminar on materials science.",
+   "stelle": "materials",
+   "grund": "Zusammensetzung (z. B. „materials science“, „skills shortage“, „drafts folder“), kein Genitiv (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "SECOND_LARGEST_HYPHEN",
+   "text": "Africa is the second largest continent.",
+   "stelle": "second largest",
+   "grund": "Bindestrich freiwillig, beide Schreibungen gebräuchlich (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "SENT_START_CONJUNCTIVE_LINKING_ADVERB_COMMA",
+   "text": "Finally it's the weekend!",
+   "stelle": "Finally",
+   "grund": "„Finally“ = endlich (Ausruf), kein Komma nötig (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "UPPERCASE_SENTENCE_START",
+   "text": "for two weeks",
+   "stelle": "for",
+   "grund": "Antwortbaustein bzw. Wortfolge zum Ordnen, kein ganzer Satz (geprüft am 21.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "UPPERCASE_SENTENCE_START",
+   "text": "the cat eats fish",
+   "stelle": "the",
+   "grund": "Antwortbaustein bzw. Wortfolge zum Ordnen, kein ganzer Satz (geprüft am 21.12.2026)"
+  }
+ ]
+}

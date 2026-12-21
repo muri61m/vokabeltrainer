@@ -3755,7 +3755,7 @@ function openProblemWords() {
       if (answered) return;
       if (!inp.value.trim()) return toast("Bitte tippe zuerst eine Antwort ein.");
       answered = true; inp.readOnly = true; speech.unlock();
-      const ok = isCorrectAnswer(inp.value, p, "de-en");
+      const ok = vtRejectNote(isCorrectAnswer(inp.value, p, "de-en"), p, inp.value, "de-en");
       S.credit = "recall";
       const pid = makePairId(p), hadWrong = S.wrong && S.wrong.has(pid);
       if (ok) { okN++; sfx.playCorrect(); success(p, 10); } else { sfx.playWrong(); mistake(p); if (!hadWrong && S.wrong) S.wrong.delete(pid); }
@@ -4219,6 +4219,24 @@ function answerCheck(input, p, dir, fuzzy) {
   }
   return 0;
 }
+/* Dieselbe eingetippte Antwort wurde bei derselben Karte zum zweiten Mal nicht anerkannt: Vielleicht ist die Karte falsch
+   oder zu streng. Dann einmal „⚑ Melden“ anbieten. Gezählt wird nur im Speicher dieser Sitzung, nichts wird gespeichert. */
+const VT_REJ = new Map();
+function vtRejectNote(ok, p, input, dir) {
+  try {
+    const a = String(input || "").replace(/\s+/g, " ").trim();
+    if (ok || !p || typeof p.en !== "string" || a.length < 2 || a === "?") return ok;
+    const k = makePairId(p) + "|" + (dir || "") + "|" + a.toLowerCase();
+    const n = (VT_REJ.get(k) || 0) + 1;
+    VT_REJ.set(k, n);
+    if (n === 2 && document.body) setTimeout(() => {
+      const b = vtBar("vt-rej", `🤔 Deine Antwort <b>„${esc(a)}“</b> wurde bei dieser Karte schon zweimal nicht anerkannt. Hältst du sie für richtig? Dann melde es kurz, damit die Karte geprüft wird.`,
+        [["⚑ Melden", () => openReport(p), true], ["Nein, danke", null]]);
+      setTimeout(() => { if (b && b.isConnected) b.remove(); }, 20000);
+    }, 400);
+  } catch (_) {}
+  return ok;
+}
 function isCorrectAnswer(input, p, dir) {
   window.__lastTyped = { input, p, dir };
   window.__vtLastInput = { input: String(input || ""), p };
@@ -4576,7 +4594,7 @@ function renderWrite() {
     if (S.locked) return;
     if (!input.value.trim()) return toast("Bitte tippe zuerst eine Antwort ein.");
     S.locked = true; speech.unlock(); input.readOnly = true;
-    const ok = isCorrectAnswer(input.value, p, s.dir);
+    const ok = vtRejectNote(isCorrectAnswer(input.value, p, s.dir), p, input.value, s.dir);
     const msg = ok ? (lastAnswerWasFuzzy ? "✅ Fast perfekt (kleiner Tippfehler ok)!" : "✅ Richtig!") : "❌ Richtig wäre:";
     $("fb").innerHTML = `<div class="${ok ? "ok" : "bad"}">${msg} „${esc(s.a)}“</div>`;
     $("acts").innerHTML = "";
@@ -4805,7 +4823,7 @@ function renderExam() {
   };
   if (typed) {
     const input = $("answer");
-    const send = () => (input.value.trim() ? submit(isCorrectAnswer(input.value, p, s.dir)) : toast("Bitte eine Antwort eintippen."));
+    const send = () => (input.value.trim() ? submit(vtRejectNote(isCorrectAnswer(input.value, p, s.dir), p, input.value, s.dir)) : toast("Bitte eine Antwort eintippen."));
     onEnter(input, send); $("ok").addEventListener("click", send); input.focus({ preventScroll: true });
   } else {
     choices(p, s.t).forEach((o) => $("opts").appendChild(btn(o[s.t], () => submit(o === p))));
@@ -5387,7 +5405,7 @@ function renderDictate() {
     if (S.locked) return;
     if (!inp.value.trim()) return toast("Bitte tippe zuerst deine Antwort ein.");
     S.locked = true;
-    const ok = isCorrectAnswer(inp.value, p, "de-en");
+    const ok = vtRejectNote(isCorrectAnswer(inp.value, p, "de-en"), p, inp.value, "de-en");
     inp.readOnly = true; inp.parentNode.className = "irr-slot " + (ok ? "right" : "wrong");
     judge(p, ok, 8);
     $("d-act").remove();
@@ -7656,6 +7674,35 @@ const VT_REVIEWED = {
   ]
 };
 // ===== VON HAND GEPRÜFT – Ende =====
+// ===== NIE WIEDER (schon behobene Fehler) – Anfang =====
+// Jede Korrektur trägt hier die alte, falsche Stelle ein: ["alter Text oder Ausschnitt", "behoben am / Anlass"].
+// Der Selbsttest meldet rot, sobald einer dieser Ausschnitte wieder in einem Lerntext steht.
+// Ausschnitt: mindestens 8 Zeichen, so kurz wie möglich, aber eindeutig falsch (kommt in keinem richtigen Text vor).
+// Wortpaare brauchen keinen Eintrag: Für sie prüft die Umbenennungsliste, dass das alte Paar nicht wieder aktiv ist.
+const VT_NIE_WIEDER = [
+  ["Wann öffnet der Infoschalter morgen.", "21.12.2026, Meldung #1 (Fragezeichen fehlte)"],
+  ["Ich habe ein Frage zu meiner Bewerbung.", "21.12.2026, Meldung #1 (eine Frage)"],
+  ["Das allein muss die Bewerbung noch nicht abschicken.", "21.12.2026, Lektorat Nr. 1"],
+  ["Zur Begrüßung sagst du einfach „Welcome“.", "21.12.2026, Lektorat Nr. 2"],
+  ["Fotos macht man im Englischen mit take.", "21.12.2026, Lektorat Nr. 3"],
+  ["So leitet die Folge ein.", "21.12.2026, Lektorat Nr. 4"],
+  ["benutzt du seit mit since für den Anfang", "21.12.2026, Lektorat Nr. 5"],
+  ["die Folge betrifft jetzt.", "21.12.2026, Lektorat Nr. 6"],
+  ["Obwohl der Zug spät war", "21.12.2026, Lektorat Nr. 7"],
+  ["His bleibt gleich.", "21.12.2026, Lektorat Nr. 8"],
+  ["We ist für beide Handlungen zuständig.", "21.12.2026, Lektorat Nr. 9"],
+  ["Falsch: die Unterlagen fehlen laut Angabe", "21.12.2026, Lektorat Nr. 13"],
+  ["I forward your application to my colleague", "21.12.2026, Lektorat Nr. 14"],
+  ["dass der Park entlang der Strecke nachts abgeschlossen wurde", "21.12.2026, Lektorat Nr. 15"],
+  ["Liebes Team, Ich", "21.12.2026, Lektorat Nr. 17 (nach der Anrede klein weiter)"],
+  ["arrange a link to the instructions", "21.12.2026, Lektorat Nr. 18"],
+  ["arrange a list of the next steps", "21.12.2026, Lektorat Nr. 18"],
+  ["Ich habe bereits Ihre Website geprüft", "21.12.2026, Lektorat Nr. 20"],
+  ["Meine Zahlung fehlt im System", "21.12.2026, Lektorat Nr. 21"],
+  ["Der Upload bricht auf halbem Weg ab", "21.12.2026, Lektorat Nr. 22"],
+  ["Falsch: die Vollmacht bleibt Voraussetzung.", "21.12.2026, Lektorat Nr. 26"],
+];
+// ===== NIE WIEDER – Ende =====
 // Deutsche Grammatik und Übersetzungsabgleich: eigene Regeln, ohne Netz. Das Geschlecht der Nomen lernt die Prüfung aus dem
 // Lerninhalt selbst (mindestens 3 einheitliche Belege) und aus den Wortpaaren „der/die/das …“. Jeder Treffer ist ein Hinweis zur Prüfung.
 const VT_DE = {
@@ -7869,6 +7916,14 @@ function* vtLangSteps(cc, done) {
     if (lang === "en" && sent && !revT.has(txt)) vtGrammarCheck(rules, vtPlain(txt).replace(/’/g, "'")).forEach(([name, h]) => res.grammar.push([name, src, h, txt]));
     if (i % 2000 === 1999) { act += performance.now() - t; yield; t = performance.now(); }
   }
+  // „Nie wieder“: schon behobene Fehler dürfen in keinem Lerntext wieder auftauchen
+  {
+    const flat = (x) => String(x).replace(/\s+/g, " "), big = texts.map((x) => flat(x[2])).join("\n");
+    res.never = VT_NIE_WIEDER.filter((e) => Array.isArray(e) && typeof e[0] === "string" && e[0].length >= 8 && big.includes(e[0]))
+      .map((e) => { const hit = texts.find((x) => flat(x[2]).includes(e[0])); return [e[0], hit ? hit[0] : "", String(e[1] || "")]; });
+    res.neverBad = VT_NIE_WIEDER.filter((e) => !Array.isArray(e) || typeof e[0] !== "string" || e[0].trim().length < 8).length;
+    act += performance.now() - t; yield; t = performance.now();
+  }
   // Deutsche Grammatik: erst Belege sammeln, dann jeden Text prüfen; danach Satz und Übersetzung vergleichen
   const M = vtDeModelNew();
   for (let i = 0; i < deU.length; i++) { vtDeLearn(M, deU[i][1]); if (i % 3000 === 2999) { act += performance.now() - t; yield; t = performance.now(); } }
@@ -7988,6 +8043,8 @@ function vtLangRows(add, cc, mode) {
     const show = (l) => l.slice(0, 3).map(([k, s, h]) => k + ": " + h + " (" + s + ")").join("; ");
     add("Sprache", "Grammatikmuster in deutschen Sätzen", r.deGrammar.length ? "warn" : "ok", r.deGrammar.length ? r.deGrammar.length + " zu prüfen: " + show(r.deGrammar) : "keine Auffälligkeiten in " + fmt(r.deN) + " deutschen Texten (Artikel und Geschlecht, Fall, Verbform, Komma vor dass/weil/obwohl …, das/dass, Großschreibung) · " + fmt(r.deModel.strong.size) + " Nomen mit sicherem Geschlecht");
     add("Sprache", "Übersetzung passt zum Satz (Zahlen, Zahlwörter, Frage, Verneinung)", r.trans.length ? "warn" : "ok", r.trans.length ? r.trans.length + " zu prüfen: " + show(r.trans) : fmt(r.transN) + " Satzpaare verglichen, keine Abweichung");
+    const nw = r.never || [];
+    add("Sprache", "Behobene Fehler kommen nicht zurück („Nie wieder“-Liste)", nw.length || r.neverBad ? "fail" : "ok", nw.length ? nw.length + (nw.length === 1 ? " schon behobene Stelle ist" : " schon behobene Stellen sind") + " wieder da: " + nw.slice(0, 3).map(([a, s, q]) => "„" + a + "“ in " + s + " (behoben " + q + ")").join("; ") : r.neverBad ? r.neverBad + " Einträge der Liste sind beschädigt (Text fehlt oder kürzer als 8 Zeichen)" : VT_NIE_WIEDER.length + " früher behobene Textstellen geprüft, keine ist zurück (Wortpaare: siehe Umbenennungen)");
     const caseDe = VT_DE_CASES.filter(([s, want]) => (vtDeCheck(r.deModel, s, "", []).length > 0) !== !!want).map(([s, want]) => (want ? "nicht erkannt: " : "Fehlalarm: ") + s);
     const caseTr = VT_TRANS_CASES.filter(([e, d, want]) => (vtTransCheck(e, d, "", []).length > 0) !== !!want).map(([e, d, want]) => (want ? "nicht erkannt: " : "Fehlalarm: ") + e + " / " + d);
     const caseAll = caseDe.concat(caseTr);
@@ -8446,6 +8503,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-21", "Mehr Schutz vor Fehlern: Behobene Fehler kommen nicht zurück, zweite Sprachprüfung auf GitHub, Melden-Hinweis bei zweimal abgelehnter Antwort."],
   ["2026-12-21", "Version steht jetzt auch unten auf der Übungsseite; täglich werden 150 Sätze und 150 Wörter gegengelesen."],
   ["2026-12-21", "Selbsttest: kein falscher „1 Fehler“ mehr auf langsamen Handys; Auffälliges steht oben."],
   ["2026-12-21", "Neu: „🆕 Neuigkeiten“ im Menü und dieser Hinweis nach jedem Update. Geprüft mit vollem oder gesperrtem Speicher, beschädigten Daten, falscher Uhrzeit und sehr großem Lernstand."],
@@ -8981,7 +9039,7 @@ a list of the next steps|eine Liste der nächsten Schritte`)
 const frames=rows(`Hello! # @ Can you help me? I would like %. Thank you!|Hallo! # @ Können Sie mir helfen? Ich hätte gerne %. Vielen Dank!
 Good morning. # @ I have a class soon, so I cannot stay here for long. Can I ask for % instead?|Guten Morgen. # @ Ich habe gleich Unterricht und kann daher nicht lange hierbleiben. Kann ich stattdessen um % bitten?
 Dear support team, # @ I have already checked your website, but I am still unsure what to do. I would appreciate % before Friday.|Liebes Serviceteam, # @ Ich habe bereits auf Ihrer Website nachgesehen, bin aber noch unsicher, was ich tun soll. Ich würde mich vor Freitag über % freuen.
-Dear team, # @ Although I reported this last week, I have yet to receive an update. Given the approaching deadline, I would like to request % at your earliest convenience.|Liebes Team, # @ Obwohl ich dies letzte Woche gemeldet habe, steht eine Rückmeldung noch aus. Angesichts der nahenden Frist bitte ich möglichst bald um %.
+Dear team, # @ Although I reported this last week, I have yet to receive an update. Given the approaching deadline, I would like to request % at your earliest convenience.|Liebes Team, # @ Obwohl ich es letzte Woche gemeldet habe, steht eine Rückmeldung noch aus. Angesichts der nahenden Frist bitte ich möglichst bald um %.
 Dear colleagues, # @ Having been referred to several departments, I am reluctant to submit a duplicate request. I would therefore welcome %. Could you clarify who is responsible for resolving the matter?|Liebe Kolleginnen und Kollegen, # @ Da ich bereits an mehrere Abteilungen verwiesen wurde, möchte ich ungern eine doppelte Anfrage stellen. Ich würde mich daher über % freuen. Könnten Sie mir sagen, wer für die Klärung zuständig ist?
 Dear colleagues, # @ Far be it from me to presume that the matter falls within your remit. Should my enquiry have been misdirected, I would nonetheless appreciate %. Could you also direct me to the appropriate department?|Liebe Kolleginnen und Kollegen, # @ Ich möchte mir keineswegs anmaßen, Ihre Zuständigkeit vorauszusetzen. Sollte meine Anfrage fehlgeleitet worden sein, wäre ich Ihnen dennoch für % dankbar. Könnten Sie mir auch die zuständige Abteilung nennen?`)
 const root=$('studio'),page=$('page'),pop=$('pop'),key=profileKey+'english.studio.v1',D=Object.assign({level:'A1',rate:.9,accent:'en-GB',skills:{},done:{},notes:{},own:[],log:{},size:16,goal:15},readJson(key)||{})

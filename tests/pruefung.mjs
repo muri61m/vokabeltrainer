@@ -133,7 +133,7 @@ await step("Selbsttest", async () => {
   // gelb bei Technik (z. B. Startzeit auf langsamen Geräten) nur als Hinweis.
   const INHALT = new Set(["Daten", "Sätze", "Grammatik", "Antworten", "Kurs", "Tutor", "Uni-Start", "Sprache"]);
   const gelbInhalt = rows.filter((r) => r.status === "warn" && INHALT.has(r.grp)).map((r) => r.grp + ": " + r.name + " (" + r.detail + ")");
-  const neu = ["Grammatikmuster in englischen Sätzen", "Grammatikmuster in deutschen Sätzen", "Übersetzung passt zum Satz (Zahlen, Zahlwörter, Frage, Verneinung)", "Deutsche Grammatik- und Übersetzungsregeln: Testsätze richtig bewertet"];
+  const neu = ["Grammatikmuster in englischen Sätzen", "Grammatikmuster in deutschen Sätzen", "Übersetzung passt zum Satz (Zahlen, Zahlwörter, Frage, Verneinung)", "Deutsche Grammatik- und Übersetzungsregeln: Testsätze richtig bewertet", "Behobene Fehler kommen nicht zurück („Nie wieder“-Liste)"];
   const fehlt = neu.filter((n) => !rows.some((r) => r.name === n));
   check(fehlt.length === 0, "Sprachprüfung vollständig gelaufen (Grammatik Englisch und Deutsch, Übersetzung, Testsätze)", fehlt.length ? "fehlt: " + fehlt.join("; ") : rows.filter((r) => r.grp === "Sprache").length + " Zeilen der Gruppe Sprache");
   check(gelbInhalt.length === 0, "Lerninhalt ohne Auffälligkeiten (Rechtschreibung, Grammatik, Übersetzung, Beispielsätze)", gelbInhalt.length ? gelbInhalt.join("; ").slice(0, 3000) : rows.filter((r) => INHALT.has(r.grp)).length + " Inhaltsprüfungen grün");
@@ -145,6 +145,17 @@ await step("Selbsttest", async () => {
   check(dg.v > 0 && dg.ver.includes("Version " + dg.v + " · Stand"), "Selbsttest zeigt oben die Version der App", dg.ver);
   const menuOk = !!dg.n && (dg.n.fail ? dg.menu.includes(dg.n.fail + " Fehler") : dg.n.warn ? dg.menu.includes(dg.n.warn + " Hinweis") : /✅/.test(dg.menu));
   check(menuOk && /Zuerst ansehen|Keine roten oder gelben/.test(dg.top), "Selbsttest: Auffälliges steht oben, Anzeige am Menü stimmt mit dem Fenster überein", (dg.menu + " · " + dg.top.replace(/\s+/g, " ")).slice(0, 140));
+  // „Nie wieder“: Ein schon behobener Fehler wird (nur im Speicher dieses Tests) wieder eingesetzt, der Selbsttest muss rot melden
+  const nie = await page.evaluate(() => {
+    if (typeof VT_NIE_WIEDER === "undefined" || !VT_NIE_WIEDER.length) return { n: 0 };
+    const k = Object.keys(DB.examples)[0], alt = DB.examples[k][1], fehl = VT_NIE_WIEDER[0][0];
+    DB.examples[k][1] = "Test: " + fehl;
+    const row = runDiagnostics({ lang: "fresh" }).rows.find((r) => /Nie wieder/.test(r.name));
+    DB.examples[k][1] = alt;
+    const back = runDiagnostics({ lang: "fresh" }).rows.find((r) => /Nie wieder/.test(r.name));
+    return { n: VT_NIE_WIEDER.length, fehl, st: row && row.status, detail: row ? row.detail : "", back: back && back.status };
+  });
+  check(nie.n >= 20 && nie.st === "fail" && nie.detail.includes(nie.fehl) && nie.back === "ok", "„Nie wieder“-Liste: ein schon behobener Fehler wird sofort rot gemeldet", nie.n ? nie.n + " Einträge · " + String(nie.detail).slice(0, 140) : "Liste fehlt");
   check(errors.length === 0, "Keine Skriptfehler beim Selbsttest", errors.join(" | ").slice(0, 300));
   await ctx.close();
 });
@@ -282,6 +293,24 @@ await step("Fehler melden", async () => {
   check(/gemeldete Fehler \(1\)/.test(txt) && txt.includes(karte), "Meldungen als Datei speichern", d ? d.suggestedFilename() : "kein Download");
   await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2000);
   check(await page.evaluate(() => window.vtReports().length === 1), "Meldung bleibt nach dem Neuladen erhalten");
+  // Dieselbe Antwort zweimal bei derselben Karte nicht anerkannt: einmal „⚑ Melden“ anbieten, mit dieser Karte
+  { const vp = page.viewportSize() || { width: 400, height: 800 }; await page.mouse.click(Math.round(vp.width / 2), Math.round(vp.height / 2)); await page.waitForTimeout(1800); } // Startbild antippen
+  await page.evaluate(() => { const a = [...document.querySelectorAll("button.mode-cat")].find((b) => b.innerText.trim() === "Alle"); if (a) a.click(); });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { const b = [...document.querySelectorAll("button.mode-pill")].find((x) => /Schreiben/.test(x.innerText)); if (b) b.click(); });
+  await page.waitForTimeout(600);
+  const k2 = await page.evaluate(() => current().en);
+  await page.fill("#answer", "Blumenkohl xyz"); await page.press("#answer", "Enter"); await page.waitForTimeout(700);
+  const nach1 = await page.evaluate(() => !!document.getElementById("vt-rej"));
+  await page.evaluate(() => { S.locked = false; renderWrite(); }); await page.waitForTimeout(400);
+  const gleich = await page.evaluate((k) => current().en === k, k2);
+  await page.fill("#answer", "blumenkohl  xyz"); await page.press("#answer", "Enter"); await page.waitForTimeout(800);
+  const leiste = await page.evaluate(() => (document.getElementById("vt-rej") || {}).innerText || "");
+  check(!nach1 && gleich && /zweimal nicht anerkannt/.test(leiste) && /blumenkohl xyz/i.test(leiste), "Zweimal dieselbe Antwort abgelehnt: Hinweis „⚑ Melden“ erscheint (nach dem ersten Mal noch nicht)", leiste.replace(/\s+/g, " ").slice(0, 120));
+  await page.evaluate(() => { const b = [...document.querySelectorAll("#vt-rej button")].find((x) => /Melden/.test(x.textContent)); if (b) b.click(); }); await page.waitForTimeout(400);
+  const mf = await page.evaluate(() => ({ t: (document.getElementById("modal-title") || {}).textContent || "", s: (document.getElementById("rep-show") || {}).innerText || "" }));
+  check(/Fehler melden/.test(mf.t) && mf.s.includes(k2), "Hinweis öffnet das Meldefenster mit dieser Karte", mf.s.replace(/\s+/g, " ").slice(0, 100));
+  await page.click("#rep-cancel"); await page.waitForTimeout(200);
   check(errors.length === 0 && !(await errorBanner(page)), "Keine Skriptfehler", errors.join(" | ").slice(0, 300));
   await ctx.close();
 });
