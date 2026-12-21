@@ -257,9 +257,19 @@ await step("Fehler melden", async () => {
   check(r.length === 1 && r[0].en === karte && r[0].typed === "qqqq" && r[0].kinds[0] === "graded", "Meldung mit Karte und Eingabe gespeichert", r[0] ? r[0].de + " – " + r[0].en : "keine");
   await page.click("#btn-report"); await page.waitForTimeout(300);
   check(await page.evaluate(() => /Fehler melden/.test(document.getElementById("modal-title").textContent)), "„⚑ Melden“ oben in der Übung öffnet das Meldefenster");
+  check(await page.evaluate(() => !!document.getElementById("rep-gh")), "Meldefenster bietet „Speichern und auf GitHub melden“");
   await page.click("#rep-cancel"); await page.waitForTimeout(300);
   await page.evaluate(() => openReportList()); await page.waitForTimeout(300);
   check(await page.evaluate(() => document.querySelectorAll("#rep-list .panel").length === 1), "Liste der Meldungen");
+  // „Auf GitHub melden“: Link wird nur gebaut und abgefangen, github.com wird im Test nicht aufgerufen
+  const gh = await page.evaluate(() => {
+    window.__vtOpened = ""; window.vtOpenExternal = (u) => { window.__vtOpened = u; };
+    const b = [...document.querySelectorAll("#rep-list button")].find((x) => /GitHub/.test(x.textContent)); if (b) b.click();
+    return { has: !!b, url: window.__vtOpened, want: typeof vtIssueUrl === "function" ? vtIssueUrl(window.vtReports()[0]) : "" };
+  });
+  const ghText = (() => { try { return decodeURIComponent(gh.url); } catch (_) { return ""; } })();
+  check(gh.has && gh.url === gh.want && gh.url.startsWith("https://github.com/muri61m/vokabeltrainer/issues/new?") && /[?&]labels=meldung$/.test(gh.url) && ghText.includes(karte) && ghText.includes("qqqq"),
+    "„Auf GitHub melden“ öffnet eine vorausgefüllte Meldung mit Kennzeichnung „meldung“", gh.url.slice(0, 100));
   const dl = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
   await page.click("#rep-file"); const d = await dl;
   let txt = ""; if (d) { try { txt = fs.readFileSync(await d.path(), "utf8"); } catch (_) {} }

@@ -82,6 +82,41 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Nach jeder geprüften Änderung: beide Pakete zum Herunterladen (Actions → Lauf → „Artifacts“).
+  # Nur wenn alle Browser grün sind. Die Fassung ohne Namen wird vorher selbst noch einmal geprüft.
+  pakete:
+    name: Pakete zum Herunterladen
+    needs: [browser]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Pakete bauen
+        run: |
+          mkdir -p paket/mit_namen
+          cp index.html sw.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png paket/mit_namen/
+          python3 -I tools/ohne_namen.py paket/mit_namen paket/ohne_namen
+      - name: Prüfwerkzeug laden
+        run: npm install --no-save --no-audit --no-fund playwright@1.63.0
+      - name: Browser installieren
+        run: npx playwright install --with-deps chromium
+      - name: Fassung ohne Namen prüfen
+        run: node tests/inhalt.mjs paket/ohne_namen/index.html
+      - uses: actions/upload-artifact@v7
+        with:
+          name: VokabelTrainer_Online
+          path: paket/mit_namen/
+          retention-days: 90
+      - uses: actions/upload-artifact@v7
+        with:
+          name: VokabelTrainer_Online_ohne_Namen
+          path: paket/ohne_namen/
+          retention-days: 90
+
   meldung:
     name: Meldung unter „Issues“
     needs: [browser, live]
