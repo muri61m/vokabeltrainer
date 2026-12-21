@@ -2,7 +2,7 @@ name: Prüfung
 
 # Prüft die App automatisch in mehreren Browsern, samt Selbsttest der Lerninhalte
 # (Rechtschreibung, Grammatik Deutsch/Englisch, Übersetzung, Beispielsätze):
-# bei jeder Änderung, jeden Tag früh und auf Knopfdruck (Actions → Prüfung → Run workflow).
+# bei jeder Änderung, zweimal täglich (früh und nachmittags, jeweils vor der automatischen Korrektur) und auf Knopfdruck (Actions → Prüfung → Run workflow).
 # Findet die Prüfung etwas, legt sie unter „Issues“ eine Meldung mit der Fehlerliste an
 # (oder ergänzt die offene); ist alles wieder grün, schließt sie die Meldung.
 on:
@@ -11,14 +11,16 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    - cron: "23 4 * * *"
+    - cron: "23 4,16 * * *"
 
 permissions:
   contents: read
 
+# Läuft schon eine Prüfung, wartet die nächste (kein Abbruch): So bricht auch ein erneut gestarteter
+# alter Lauf („Re-run“) nie die Prüfung des aktuellen Stands ab.
 concurrency:
   group: pruefung-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   browser:
@@ -152,6 +154,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
       issues: write
     steps:
       - name: Fehlerlisten holen
@@ -172,9 +175,13 @@ jobs:
           LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           ANLASS: ${{ github.event_name }}
         run: |
+          # Nur für den aktuellen Stand von main melden: Ein erneut gestarteter alter Lauf („Re-run“) prüft einen alten Stand
+          aktuell=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [ "$aktuell" != "$GITHUB_SHA" ]; then echo "Geprüft wurde ein älterer Stand ($GITHUB_SHA), aktuell ist $aktuell: keine Meldung."; exit 0; fi
           gh label create pruefung --color d73a4a --description "Automatische Prüfung hat einen Fehler gefunden" 2>/dev/null || true
-          nr=$(gh issue list --label pruefung --state open --limit 1 --json number --jq '.[0].number // empty')
-          case "$ANLASS" in schedule) wann="tägliche Prüfung";; push) wann="Prüfung nach einer Änderung";; *) wann="Prüfung auf Knopfdruck";; esac
+          # Nur die eigene Meldung („Automatische Prüfung …“); die der Sprachprüfung verwaltet sprachpruefung.yml
+          nr=$(gh issue list --label pruefung --state open --limit 50 --json number,title --jq 'map(select(.title | startswith("Automatische Prüfung"))) | .[0].number // empty')
+          case "$ANLASS" in schedule) wann="geplante Prüfung";; push) wann="Prüfung nach einer Änderung";; *) wann="Prüfung auf Knopfdruck";; esac
           if [ "$FEHLER" = "true" ]; then
             {
               echo "Die $wann vom $(TZ=Europe/Berlin date +'%d.%m.%Y, %H:%M') Uhr hat Fehler gefunden."
