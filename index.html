@@ -8446,6 +8446,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-21", "Version steht jetzt auch unten auf der Übungsseite; täglich werden 150 Sätze und 150 Wörter gegengelesen."],
   ["2026-12-21", "Selbsttest: kein falscher „1 Fehler“ mehr auf langsamen Handys; Auffälliges steht oben."],
   ["2026-12-21", "Neu: „🆕 Neuigkeiten“ im Menü und dieser Hinweis nach jedem Update. Geprüft mit vollem oder gesperrtem Speicher, beschädigten Daten, falscher Uhrzeit und sehr großem Lernstand."],
   ["2026-12-21", "26 Textstellen sprachlich verbessert (Uni-Start, Grammatik, Lesebibliothek, Gesprächssimulator, E-Mail-Bausteine)."],
@@ -8911,7 +8912,8 @@ function bind() {
 function selfTest() {
   const ids = new Set(ALL.map(makePairId));
   const ok = ids.size === ALL.length && isCorrectAnswer("need", { de: "x1", en: "to need" }, "de-en") && isCorrectAnswer("neighbour", { de: "Nachbar", en: "neighbor" }, "de-en") && buildWaves(ALL.slice(0, 20), 5).flat().length === 20;
-  $("diag").textContent = ok ? `✅ Selbsttest OK · ${ALL.length} Wortpaare · ${RUBRICS.length} Rubriken · ${Object.keys(MODES).length} Modi` : "⚠️ Selbsttest fehlgeschlagen";
+  let ver = ""; try { ver = "Version " + vtNeuVersion() + " vom " + vtNeuStand() + " · "; } catch (_) {}
+  $("diag").textContent = ok ? `✅ ${ver}Selbsttest OK · ${ALL.length} Wortpaare · ${RUBRICS.length} Rubriken · ${Object.keys(MODES).length} Modi` : `⚠️ ${ver}Selbsttest fehlgeschlagen`;
 }
 try {
   loadState();

@@ -46,6 +46,9 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: App prüfen
         run: node tests/pruefung.mjs ${{ matrix.browser }} ${{ matrix.profil }}
+      - name: Lektorat-Liste erzeugen (Probe für die tägliche Korrektur)
+        if: matrix.browser == 'chromium' && matrix.profil == 'pc'
+        run: node tools/lektorat.mjs --uebersicht
       - name: Fehlerliste aufheben
         if: failure()
         uses: actions/upload-artifact@v7

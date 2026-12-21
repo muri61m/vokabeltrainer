@@ -13,7 +13,7 @@ Englisch lernen von A1 bis C2 mit Uni-Start – auf Deutsch erklärt, auch offli
 - **Fehler gefunden?** In jeder Übung oben „⚑ Melden“ oder nach einer falschen Antwort „⚑ Fehler?“: Die Meldung speichert Karte, Übung und deine Eingabe auf dem Gerät. ☰ Menü → „Gemeldete Fehler“ zeigt die Liste zum Kopieren oder als Datei. Es wird nichts automatisch verschickt.
   - **Auf GitHub melden:** „🌐 Speichern und auf GitHub melden“ (im Meldefenster) oder „🌐 Auf GitHub melden“ (in der Liste) öffnet github.com mit einer vorausgefüllten Meldung (Kennzeichnung `meldung`). Veröffentlicht wird erst, wenn du sie dort absendest. Sie ist dann öffentlich sichtbar. Die automatische Korrektur bearbeitet nur Meldungen von `muri61m`.
 - **Beispielsätze:** 5.465 von 5.718 Karten haben einen eigenen Beispielsatz (Englisch und Deutsch), 5.395 davon auch als Lückensatz.
-- **Updates erkennen:** ☰ Menü → „🆕 Neuigkeiten · Version N · Stand TT.MM.JJJJ“ zeigt, welche Version du hast und was neu ist. Jedes Update erhöht die Versionsnummer um mindestens 1; dieselbe Angabe steht oben im 🩺 Selbsttest. Lädt die App im Hintergrund eine neue Version, erscheint oben „Neue Version geladen“ mit „Jetzt neu laden“. Nach dem Neuladen steht einmal „✓ App aktualisiert“ mit dem Neuesten.
+- **Updates erkennen:** ☰ Menü → „🆕 Neuigkeiten · Version N · Stand TT.MM.JJJJ“ zeigt, welche Version du hast und was neu ist. Jedes Update erhöht die Versionsnummer um mindestens 1; dieselbe Angabe steht oben im 🩺 Selbsttest und unten auf der Übungsseite („✅ Version N vom TT.MM.JJJJ · Selbsttest OK …“). Lädt die App im Hintergrund eine neue Version, erscheint oben „Neue Version geladen“ mit „Jetzt neu laden“. Nach dem Neuladen steht einmal „✓ App aktualisiert“ mit dem Neuesten.
 - **Kein Ton?** 🔊 Stimmen → „🩺 Ton-Check“: testet Signalton, englische und deutsche Stimme, zeigt die Hilfe für dein Gerät (Samsung/Android, iPhone, Windows, Mac) und erstellt einen Bericht zum Kopieren. Klappt eine ausgewählte Stimme nicht, nimmt die App automatisch die Standardstimme des Geräts.
 
 ## Automatische Prüfung
@@ -35,6 +35,8 @@ Bei jeder Änderung, jeden Tag früh und auf Knopfdruck (Reiter **Actions** → 
 - Ist sie grün, wartet die Aufgabe, bis die Live-Seite genau den neuen Stand hat, und prüft sie als Samsung-Handy.
 - Jede Änderung steht mit alt → neu in der Meldung, und oben in den Neuigkeiten der App kommt eine Zeile dazu.
 
+**Tägliches Stichproben-Lektorat:** Die Regeln finden Rechtschreibung und typische Grammatikmuster, aber keine falsch gewählten Wörter und keine schiefe Bedeutung. Deshalb liest dieselbe Aufgabe jeden Tag zusätzlich 150 Satzpaare und 150 Wortpaare gegen (`tools/lektorat.mjs`, reihum; nach 38 Tagen war alles einmal dran, dann beginnt es von vorn). Geändert wird nur bei einem konkreten Fehler, unsicher heißt nicht ändern. Funde bekommen eine Meldung mit der Kennzeichnung `lektorat` und laufen über dieselbe Begründung, Kontrolle 1, Kontrolle 2 und den Live-Abgleich.
+
 **Pakete zum Herunterladen:** Nach jeder Änderung, bei der alle Browser und die Robustheit grün sind, baut GitHub beide Pakete selbst (Actions → Lauf → „Artifacts“, 90 Tage aufbewahrt): `VokabelTrainer_Online` (wie die Live-Seite) und `VokabelTrainer_Online_ohne_Namen` (ohne Namen und ohne Link zum GitHub-Konto). Herunterladen kann sie jede angemeldete GitHub-Person, weil das Repository öffentlich ist.
 
 Die App prüft zusätzlich bei jedem Start im Hintergrund: Der Punkt am Selbsttest (☰ Menü) wird gelb oder rot, wenn etwas auffällt.
@@ -52,5 +54,6 @@ Die Sprachausgabe wird dabei simuliert: geprüft wird, was die App an das Gerät
 | `tests/robust.mjs` | Störfälle: Speicher, kaputte Daten, Uhrzeit, großer Lernstand (läuft auf GitHub) |
 | `tests/inhalt.mjs` | listet alle Funde der Inhaltsprüfung vollständig auf (für die Korrektur) |
 | `tools/ohne_namen.py` | baut die Fassung ohne Namen (läuft auf GitHub) |
+| `tools/lektorat.mjs` | liefert den Block des Tages für das Stichproben-Lektorat (150 Satz- und 150 Wortpaare) |
 | `KORREKTUR.md` | feste Arbeitsanweisung der automatischen Korrektur |
 | `.github/workflows/pruefung.yml` | Zeitplan und Browser der Prüfung |

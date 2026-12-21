@@ -292,6 +292,8 @@ await step("Neuigkeiten", async () => {
   const st = await page.evaluate(() => ({ err: typeof vtNeuOk === "function" ? vtNeuOk() : "Funktion fehlt", stand: typeof vtNeuStand === "function" ? vtNeuStand() : "", menu: (document.getElementById("btn-news") || {}).textContent || "", first: typeof VT_NEU !== "undefined" && VT_NEU[0] ? VT_NEU[0][1] : "", v: typeof VT_NEU !== "undefined" ? VT_NEU.length : 0 }));
   check(!st.err, "Neuigkeiten-Liste ist gültig (Datum, Text, neueste oben)", st.err || "Stand " + st.stand);
   check(!!st.stand && st.menu.includes("Version " + st.v + " · Stand " + st.stand), "Menü zeigt Version und Stand der App", st.menu);
+  const zeile = await page.evaluate(() => (document.getElementById("diag") || {}).textContent || "");
+  check(zeile.includes("Version " + st.v + " vom " + st.stand), "Übungsseite zeigt unten die Version", zeile);
   check(!(await page.evaluate(() => !!document.querySelector(".vt-bar"))), "Beim ersten Start keine Update-Leiste");
   await page.evaluate(() => document.getElementById("btn-news").click()); await page.waitForTimeout(300);
   check(await page.evaluate((t) => /Neuigkeiten/.test(document.getElementById("modal-title").textContent) && document.getElementById("modal-body").textContent.includes(t), st.first), "„🆕 Neuigkeiten“ zeigt die Liste");
