@@ -12,7 +12,7 @@ Murat hat diesen Ablauf am 21.12.2026 so beauftragt („direkt veröffentlichen,
 - **Nie ändern:**
   - Programmlogik und Prüfregeln
   - `tests/`, `.github/`, `sw.js`, `manifest.webmanifest`, `README.md` und diese Datei
-- **Höchstens 20 Korrekturen je Lauf.** Bei mehr Funden nichts ändern. Das deutet auf ein Grundproblem hin, etwa eine kaputte Regel. In der Meldung um eine Prüfung durch einen Menschen bitten.
+- **Höchstens 20 Korrekturen je Lauf.** Gezählt werden die Textstellen, die geändert werden müssten. Viele Funde, die auf dieselbe Stelle zurückgehen (zum Beispiel ein Campus-Baustein in Hunderten Campus-Texten), zählen als eine Korrektur. Wären es mehr als 20 Stellen, nichts ändern. Das deutet auf ein Grundproblem hin, etwa eine kaputte Regel. In der Meldung um eine Prüfung durch einen Menschen bitten.
 - **Technische Fehler nicht korrigieren.** Gemeint sind Fehler, die nicht den Lerninhalt betreffen: Bedienung, Ton, Browser, Zeitüberschreitung. Stattdessen:
   - Sieht es nach einem einmaligen Aussetzer aus, die fehlgeschlagenen Jobs einmal neu starten: `POST /repos/muri61m/vokabeltrainer/actions/runs/{id}/rerun-failed-jobs`.
   - Sonst in der Meldung beschreiben, was kaputt ist.
@@ -66,6 +66,12 @@ Jeden Fund einzeln prüfen und entscheiden, ob es ein echter Fehler ist oder ein
 **Echter Fehler:**
 - Den Text in `index.html` genau an dieser Stelle ersetzen. Dazu den alten Text suchen; er muss genau einmal vorkommen.
 - Englischen Satz und deutsche Übersetzung gemeinsam ansehen.
+- Kommt der alte Text mehrmals vor, so viel Nachbartext mitnehmen, bis die Stelle eindeutig ist.
+
+**Wo der Text steht (Quelle im Fund):**
+- „Lesebibliothek Campus-Text N“: Diese Texte setzt die App aus Bausteinen zusammen (Zeilen in `roles`, `issues`, `needs` und `frames`, je „Englisch|Deutsch“). Den ganzen Text gibt es in `index.html` nicht. Den fehlerhaften Baustein einmal korrigieren.
+- „Grammatik-Lektion …“: Der Text steht als HTML in einer Zeichenkette. Nur den Wortlaut ändern, Auszeichnungen und Zeichen wie `’` oder `„“` stehen lassen.
+- „Gesprächssimulator …“ und „E-Mail-Baustein …“: Die Texte stehen in den Listen `SCEN` und `MAILS`.
 
 **Fehlalarm:**
 - Gemeint ist: Der Satz ist nachweislich richtig, die Regel irrt.
