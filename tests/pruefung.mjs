@@ -280,6 +280,35 @@ await step("Fehler melden", async () => {
   await ctx.close();
 });
 
+// 10b) Neuigkeiten und Update-Hinweis: Stand im Menü, Liste, Leiste bei neuer Version, Hinweis nach dem Update
+await step("Neuigkeiten", async () => {
+  const { ctx, page, errors } = await openApp("normal");
+  const st = await page.evaluate(() => ({ err: typeof vtNeuOk === "function" ? vtNeuOk() : "Funktion fehlt", stand: typeof vtNeuStand === "function" ? vtNeuStand() : "", menu: (document.getElementById("btn-news") || {}).textContent || "", first: typeof VT_NEU !== "undefined" && VT_NEU[0] ? VT_NEU[0][1] : "" }));
+  check(!st.err, "Neuigkeiten-Liste ist gültig (Datum, Text, neueste oben)", st.err || "Stand " + st.stand);
+  check(!!st.stand && st.menu.includes("Stand " + st.stand), "Menü zeigt den Stand der App", st.menu);
+  check(!(await page.evaluate(() => !!document.querySelector(".vt-bar"))), "Beim ersten Start keine Update-Leiste");
+  await page.evaluate(() => document.getElementById("btn-news").click()); await page.waitForTimeout(300);
+  check(await page.evaluate((t) => /Neuigkeiten/.test(document.getElementById("modal-title").textContent) && document.getElementById("modal-body").textContent.includes(t), st.first), "„🆕 Neuigkeiten“ zeigt die Liste");
+  await page.evaluate(() => document.getElementById("modal-close").click()); await page.waitForTimeout(200);
+  // Der Offline-Dienst meldet: neue Version im Hintergrund geladen
+  const viaSw = await page.evaluate(() => { if (!("serviceWorker" in navigator)) { vtShowUpdate(); return false; } navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "vt-update" } })); return true; });
+  await page.waitForTimeout(300);
+  const bar = await page.evaluate(() => { const b = document.getElementById("vt-upd"); return b ? b.innerText.replace(/\s+/g, " ") : ""; });
+  check(/Neue Version/.test(bar) && /Jetzt neu laden/.test(bar) && /Später/.test(bar), "Neue Version: Leiste mit „Jetzt neu laden“" + (viaSw ? "" : " (ohne Offline-Dienst direkt aufgerufen)"), bar.slice(0, 90));
+  check(await noHScroll(page), "Leiste passt in die Breite");
+  await page.evaluate(() => { const b = [...document.querySelectorAll("#vt-upd button")].find((x) => /Später/.test(x.textContent)); if (b) b.click(); });
+  check(!(await page.evaluate(() => !!document.getElementById("vt-upd"))), "„Später“ schließt die Leiste");
+  // Nach dem Update: ein früherer Stand ist gespeichert → einmal „App aktualisiert“
+  await page.evaluate(() => localStorage.setItem("vt_news_seen_v1", JSON.stringify(["2000-01-01", "alter Stand"])));
+  await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2200);
+  const done = await page.evaluate(() => { const b = document.getElementById("vt-upd-done"); return b ? b.innerText.replace(/\s+/g, " ") : ""; });
+  check(/App aktualisiert/.test(done) && done.includes(st.stand), "Nach dem Update: Hinweis „App aktualisiert“ mit Stand", done.slice(0, 120));
+  await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2000);
+  check(!(await page.evaluate(() => !!document.getElementById("vt-upd-done"))), "Der Hinweis erscheint nur einmal");
+  check(errors.length === 0 && !(await errorBanner(page)), "Keine Skriptfehler", errors.join(" | ").slice(0, 300));
+  await ctx.close();
+});
+
 // 11) Heute fällig: fällige Lernkarten (Lernpfad) und Sätze (Uni-Start) erscheinen im Tagesplan
 await step("Heute fällig", async () => {
   const ctx = await browser.newContext(contextOptions());

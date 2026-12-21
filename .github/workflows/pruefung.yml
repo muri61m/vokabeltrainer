@@ -55,6 +55,31 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Robustheit: Speicher voll oder gesperrt, beschädigte Daten, falsche Uhrzeit, lange Pause, sehr großer Lernstand
+  robust:
+    name: Robustheit (Speicher, Daten, Uhrzeit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Prüfwerkzeug laden
+        run: npm install --no-save --no-audit --no-fund playwright@1.63.0
+      - name: Browser installieren
+        run: npx playwright install --with-deps chromium
+      - name: Störfälle durchspielen
+        run: node tests/robust.mjs chromium
+      - name: Fehlerliste aufheben
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ergebnis-robust
+          path: ergebnis/
+          if-no-files-found: ignore
+          retention-days: 14
+
   live:
     name: Live-Seite als Samsung-Handy
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -83,10 +108,10 @@ jobs:
           retention-days: 14
 
   # Nach jeder geprüften Änderung: beide Pakete zum Herunterladen (Actions → Lauf → „Artifacts“).
-  # Nur wenn alle Browser grün sind. Die Fassung ohne Namen wird vorher selbst noch einmal geprüft.
+  # Nur wenn alle Browser und die Robustheit grün sind. Die Fassung ohne Namen wird vorher selbst noch einmal geprüft.
   pakete:
     name: Pakete zum Herunterladen
-    needs: [browser]
+    needs: [browser, robust]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -119,7 +144,7 @@ jobs:
 
   meldung:
     name: Meldung unter „Issues“
-    needs: [browser, live]
+    needs: [browser, robust, live]
     if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -139,7 +164,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           FEHLER: ${{ contains(needs.*.result, 'failure') }}
-          BROWSER_OK: ${{ needs.browser.result == 'success' }}
+          BROWSER_OK: ${{ needs.browser.result == 'success' && needs.robust.result == 'success' }}
           LIVE_OK: ${{ needs.live.result != 'failure' }}
           LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           ANLASS: ${{ github.event_name }}

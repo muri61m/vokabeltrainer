@@ -13,11 +13,14 @@ Englisch lernen von A1 bis C2 mit Uni-Start – auf Deutsch erklärt, auch offli
 - **Fehler gefunden?** In jeder Übung oben „⚑ Melden“ oder nach einer falschen Antwort „⚑ Fehler?“: Die Meldung speichert Karte, Übung und deine Eingabe auf dem Gerät. ☰ Menü → „Gemeldete Fehler“ zeigt die Liste zum Kopieren oder als Datei. Es wird nichts automatisch verschickt.
   - **Auf GitHub melden:** „🌐 Speichern und auf GitHub melden“ (im Meldefenster) oder „🌐 Auf GitHub melden“ (in der Liste) öffnet github.com mit einer vorausgefüllten Meldung (Kennzeichnung `meldung`). Veröffentlicht wird erst, wenn du sie dort absendest. Sie ist dann öffentlich sichtbar. Die automatische Korrektur bearbeitet nur Meldungen von `muri61m`.
 - **Beispielsätze:** 5.465 von 5.718 Karten haben einen eigenen Beispielsatz (Englisch und Deutsch), 5.395 davon auch als Lückensatz.
+- **Updates erkennen:** ☰ Menü → „🆕 Neuigkeiten · Stand TT.MM.JJJJ“ zeigt, welche Version du hast und was neu ist. Lädt die App im Hintergrund eine neue Version, erscheint oben „Neue Version geladen“ mit „Jetzt neu laden“. Nach dem Neuladen steht einmal „✓ App aktualisiert“ mit dem Neuesten.
 - **Kein Ton?** 🔊 Stimmen → „🩺 Ton-Check“: testet Signalton, englische und deutsche Stimme, zeigt die Hilfe für dein Gerät (Samsung/Android, iPhone, Windows, Mac) und erstellt einen Bericht zum Kopieren. Klappt eine ausgewählte Stimme nicht, nimmt die App automatisch die Standardstimme des Geräts.
 
 ## Automatische Prüfung
 
-Bei jeder Änderung, jeden Tag früh und auf Knopfdruck (Reiter **Actions** → **Prüfung** → **Run workflow**) prüft GitHub die App in Chrome, als Samsung-Handy, in Firefox und mit der Safari-Technik (WebKit, auch als iPhone): Start, Uni-Start, Lernpfad, Bildschirmbreite, Selbsttest, Sprachausgabe (Englisch, Deutsch, Ausfälle der Stimme), Ton-Check, Speichern, alle Übungsmodi (je eine richtige und eine falsche Antwort, danach Zufallsklicks mit festem Startwert), Fehler melden, „Heute fällig“ und Offline-Betrieb. Die Ergebnisse stehen in der Übersicht jedes Durchlaufs. Bei der täglichen Prüfung und auf Knopfdruck wird zusätzlich die Live-Seite geprüft.
+Bei jeder Änderung, jeden Tag früh und auf Knopfdruck (Reiter **Actions** → **Prüfung** → **Run workflow**) prüft GitHub die App in Chrome, als Samsung-Handy, in Firefox und mit der Safari-Technik (WebKit, auch als iPhone): Start, Uni-Start, Lernpfad, Bildschirmbreite, Selbsttest, Sprachausgabe (Englisch, Deutsch, Ausfälle der Stimme), Ton-Check, Speichern, alle Übungsmodi (je eine richtige und eine falsche Antwort, danach Zufallsklicks mit festem Startwert), Fehler melden, Neuigkeiten und Update-Hinweis, „Heute fällig“ und Offline-Betrieb.
+
+**Robustheit:** Ein eigener Durchlauf startet und bedient die App außerdem unter Störungen: Speicher voll oder gesperrt (die App muss davor warnen), beschädigte oder fremde Daten in jedem Speicherplatz, 400 Tage Pause, falsch gestellte Uhr, Lernen über Mitternacht, Zeitumstellung, andere Zeitzone und sehr großer Lernstand (jede Karte gelernt). Dabei darf kein Skriptfehler auftreten und nirgends „NaN“, „undefined“ oder „Invalid Date“ zu sehen sein. Die Ergebnisse stehen in der Übersicht jedes Durchlaufs. Bei der täglichen Prüfung und auf Knopfdruck wird zusätzlich die Live-Seite geprüft.
 
 **Lerninhalt:** Der Selbsttest der App prüft dabei alle Texte: Rechtschreibung Englisch (britisch) und Deutsch, Grammatik Englisch (z. B. „has went“, „a apple“, „He go“), Grammatik Deutsch (Artikel und Geschlecht wie „ein Frage“ oder „zur Bahnhof“, Fall wie „im Gartens“, Verbform wie „Wir ist“, Komma vor dass/weil/obwohl …, das/dass, kleingeschriebene Nomen, großes „Ich“ nach einem Komma) und ob Beispielsatz und Übersetzung zusammenpassen (Zahlen, Zahlwörter, Frage/Aussage, Verneinung). Absichtlich falsche Testsätze stellen sicher, dass die Regeln anschlagen. Jede gelbe Inhaltszeile gilt hier als Fehler.
 
@@ -30,9 +33,9 @@ Bei jeder Änderung, jeden Tag früh und auf Knopfdruck (Reiter **Actions** → 
 - **Kontrolle 2:** Ein unabhängiger zweiter Prüfer muss jede Änderung einzeln bestätigen. Er wird ausdrücklich gefragt, ob die Regel irrt und ob ein richtiger Text verschlimmbessert wurde.
 - Erst dann wird veröffentlicht. Wird die GitHub-Prüfung danach rot, nimmt die Aufgabe ihre Änderung sofort selbst zurück.
 - Ist sie grün, wartet die Aufgabe, bis die Live-Seite genau den neuen Stand hat, und prüft sie als Samsung-Handy.
-- Jede Änderung steht mit alt → neu in der Meldung.
+- Jede Änderung steht mit alt → neu in der Meldung, und oben in den Neuigkeiten der App kommt eine Zeile dazu.
 
-**Pakete zum Herunterladen:** Nach jeder Änderung, bei der alle Browser grün sind, baut GitHub beide Pakete selbst (Actions → Lauf → „Artifacts“, 90 Tage aufbewahrt): `VokabelTrainer_Online` (wie die Live-Seite) und `VokabelTrainer_Online_ohne_Namen` (ohne Namen und ohne Link zum GitHub-Konto). Herunterladen kann sie jede angemeldete GitHub-Person, weil das Repository öffentlich ist.
+**Pakete zum Herunterladen:** Nach jeder Änderung, bei der alle Browser und die Robustheit grün sind, baut GitHub beide Pakete selbst (Actions → Lauf → „Artifacts“, 90 Tage aufbewahrt): `VokabelTrainer_Online` (wie die Live-Seite) und `VokabelTrainer_Online_ohne_Namen` (ohne Namen und ohne Link zum GitHub-Konto). Herunterladen kann sie jede angemeldete GitHub-Person, weil das Repository öffentlich ist.
 
 Die App prüft zusätzlich bei jedem Start im Hintergrund: Der Punkt am Selbsttest (☰ Menü) wird gelb oder rot, wenn etwas auffällt.
 
@@ -46,6 +49,7 @@ Die Sprachausgabe wird dabei simuliert: geprüft wird, was die App an das Gerät
 | `icon-*.png` | App-Symbole |
 | `tests/pruefung.mjs` | automatische Prüfung (läuft auf GitHub) |
 | `tests/modi.mjs` | spielt alle Übungsmodi durch (Teil der Prüfung) |
+| `tests/robust.mjs` | Störfälle: Speicher, kaputte Daten, Uhrzeit, großer Lernstand (läuft auf GitHub) |
 | `tests/inhalt.mjs` | listet alle Funde der Inhaltsprüfung vollständig auf (für die Korrektur) |
 | `tools/ohne_namen.py` | baut die Fassung ohne Namen (läuft auf GitHub) |
 | `KORREKTUR.md` | feste Arbeitsanweisung der automatischen Korrektur |

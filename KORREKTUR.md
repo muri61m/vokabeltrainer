@@ -27,7 +27,7 @@ Es gibt zwei Arten von Meldungen unter „Issues“:
 
 ## Grenzen (immer)
 
-- **Nur Lerninhalt in `index.html` ändern.** Dazu gehören Beispielsätze und ihre Übersetzungen, Wortpaare, Lektions- und Übungstexte und die Liste „VON HAND GEPRÜFT“ (siehe unten).
+- **Nur Lerninhalt in `index.html` ändern.** Dazu gehören Beispielsätze und ihre Übersetzungen, Wortpaare, Lektions- und Übungstexte, die Liste „VON HAND GEPRÜFT“ (siehe unten) und eine neue Zeile in der Liste `VT_NEU` (Neuigkeiten, siehe Schritt 2).
 - **Nie ändern:**
   - Programmlogik und Prüfregeln
   - `tests/`, `tools/`, `.github/`, `sw.js`, `manifest.webmanifest`, `README.md` und diese Datei
@@ -119,6 +119,12 @@ Lässt sich kein konkreter Grund nennen, ist es **kein** echter Fehler: Fehlalar
 
 Für jeden Fund festhalten: Quelle, alter Text, neuer Text bzw. Eintrag, **Begründung**.
 
+**Neuigkeiten-Zeile** (nur wenn Text geändert wird, nicht bei reinen Fehlalarm-Einträgen und nicht bei App-Meldungen ohne Fehler):
+- In `index.html` in der Liste `const VT_NEU = [` ganz oben eine Zeile einfügen. Der Nutzer sieht sie nach dem Update in der App („✓ App aktualisiert“ und ☰ Menü → 🆕 Neuigkeiten).
+- Form: `["JJJJ-MM-TT", "Automatische Korrektur: N Textstellen verbessert (z. B. Uni-Start, Beispielsätze)."],`
+- Datum = heute. Kurz und sachlich, höchstens 240 Zeichen, keine Namen, keine Links.
+- Sonst nichts an der Liste ändern. Der Selbsttest prüft die Form; eine falsche Zeile macht die Prüfung rot.
+
 ### 3. Kontrolle 1: automatische Prüfungen
 
 Alle drei müssen bestehen:
@@ -137,7 +143,7 @@ git diff --stat                            # nur index.html darf geändert sein
   - die Liste aller Änderungen (Quelle, alter Text, neuer Text, englischer Satz und deutsche Übersetzung, **Begründung aus Schritt 2**)
   - bei App-Meldungen den Text der Meldung
   - die Ausgabe von `git diff`
-- Er prüft jede Änderung einzeln und antwortet je Änderung mit **OK** oder **NICHT OK** samt Grund. Seine Fragen:
+- Er prüft jede Änderung einzeln (auch die Neuigkeiten-Zeile) und antwortet je Änderung mit **OK** oder **NICHT OK** samt Grund. Seine Fragen:
   - **Irrt die Regel?** Ist der alte Text vielleicht richtig gewesen (Fehlalarm)?
   - **Wurde ein richtiger Text verschlimmbessert?**
   - Ist der neue Text richtig: Grammatik, Rechtschreibung, Englisch britisch?
