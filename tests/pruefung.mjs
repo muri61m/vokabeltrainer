@@ -139,6 +139,12 @@ await step("Selbsttest", async () => {
   check(gelbInhalt.length === 0, "Lerninhalt ohne Auffälligkeiten (Rechtschreibung, Grammatik, Übersetzung, Beispielsätze)", gelbInhalt.length ? gelbInhalt.join("; ").slice(0, 3000) : rows.filter((r) => INHALT.has(r.grp)).length + " Inhaltsprüfungen grün");
   const warn = rows.filter((r) => r.status === "warn" && !INHALT.has(r.grp)).map((r) => r.name + " (" + r.detail + ")");
   if (warn.length) note("INFO", "Gelbe Zeilen im Selbsttest (Technik)", warn.join("; ").slice(0, 400));
+  // Geöffneter Selbsttest: Version oben, rote und gelbe Zeilen zuerst, Anzeige am Menü zeigt dasselbe Ergebnis
+  await page.evaluate(() => openDiagnostics()); await page.waitForTimeout(400);
+  const dg = await page.evaluate(() => ({ ver: (document.getElementById("diag-ver") || {}).textContent || "", top: (document.getElementById("diag-top") || {}).innerText || "", menu: (document.getElementById("btn-diag") || {}).textContent || "", n: window.__diagLast && window.__diagLast.counts, v: typeof VT_NEU !== "undefined" ? VT_NEU.length : 0 }));
+  check(dg.v > 0 && dg.ver.includes("Version " + dg.v + " · Stand"), "Selbsttest zeigt oben die Version der App", dg.ver);
+  const menuOk = !!dg.n && (dg.n.fail ? dg.menu.includes(dg.n.fail + " Fehler") : dg.n.warn ? dg.menu.includes(dg.n.warn + " Hinweis") : /✅/.test(dg.menu));
+  check(menuOk && /Zuerst ansehen|Keine roten oder gelben/.test(dg.top), "Selbsttest: Auffälliges steht oben, Anzeige am Menü stimmt mit dem Fenster überein", (dg.menu + " · " + dg.top.replace(/\s+/g, " ")).slice(0, 140));
   check(errors.length === 0, "Keine Skriptfehler beim Selbsttest", errors.join(" | ").slice(0, 300));
   await ctx.close();
 });
@@ -283,9 +289,9 @@ await step("Fehler melden", async () => {
 // 10b) Neuigkeiten und Update-Hinweis: Stand im Menü, Liste, Leiste bei neuer Version, Hinweis nach dem Update
 await step("Neuigkeiten", async () => {
   const { ctx, page, errors } = await openApp("normal");
-  const st = await page.evaluate(() => ({ err: typeof vtNeuOk === "function" ? vtNeuOk() : "Funktion fehlt", stand: typeof vtNeuStand === "function" ? vtNeuStand() : "", menu: (document.getElementById("btn-news") || {}).textContent || "", first: typeof VT_NEU !== "undefined" && VT_NEU[0] ? VT_NEU[0][1] : "" }));
+  const st = await page.evaluate(() => ({ err: typeof vtNeuOk === "function" ? vtNeuOk() : "Funktion fehlt", stand: typeof vtNeuStand === "function" ? vtNeuStand() : "", menu: (document.getElementById("btn-news") || {}).textContent || "", first: typeof VT_NEU !== "undefined" && VT_NEU[0] ? VT_NEU[0][1] : "", v: typeof VT_NEU !== "undefined" ? VT_NEU.length : 0 }));
   check(!st.err, "Neuigkeiten-Liste ist gültig (Datum, Text, neueste oben)", st.err || "Stand " + st.stand);
-  check(!!st.stand && st.menu.includes("Stand " + st.stand), "Menü zeigt den Stand der App", st.menu);
+  check(!!st.stand && st.menu.includes("Version " + st.v + " · Stand " + st.stand), "Menü zeigt Version und Stand der App", st.menu);
   check(!(await page.evaluate(() => !!document.querySelector(".vt-bar"))), "Beim ersten Start keine Update-Leiste");
   await page.evaluate(() => document.getElementById("btn-news").click()); await page.waitForTimeout(300);
   check(await page.evaluate((t) => /Neuigkeiten/.test(document.getElementById("modal-title").textContent) && document.getElementById("modal-body").textContent.includes(t), st.first), "„🆕 Neuigkeiten“ zeigt die Liste");
@@ -327,6 +333,10 @@ await step("Heute fällig", async () => {
   const vp = page.viewportSize() || { width: 400, height: 800 };
   await page.mouse.click(Math.round(vp.width / 2), Math.round(vp.height / 2));
   await page.waitForTimeout(2200);
+  // Lernpfad-Daten vorhanden, Neuigkeiten noch nie gesehen (Update von einer älteren Version): einmal der Hinweis
+  const upd = await page.evaluate(() => { const b = document.getElementById("vt-upd-done"); return b ? b.innerText.replace(/\s+/g, " ") : ""; });
+  check(/App aktualisiert/.test(upd), "Update mit nur Lernpfad-Daten: einmal „App aktualisiert“", upd.slice(0, 100) || "kein Hinweis");
+  await page.evaluate(() => { const b = document.querySelector("#vt-upd-done button"); if (b) b.click(); });
   const knopf = (id) => page.evaluate((i) => { const b = document.getElementById(i); return b && !b.hidden && b.offsetWidth > 0 ? b.textContent : ""; }, id);
   const offen = () => page.evaluate(() => ({ kurs: document.body.classList.contains("course-open"), uni: document.body.classList.contains("ud-open") }));
   const ueben = async () => { await page.evaluate(() => document.querySelector('#app-nav [data-nav="practice"]').click()); await page.waitForTimeout(700); };

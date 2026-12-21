@@ -123,7 +123,7 @@ Für jeden Fund festhalten: Quelle, alter Text, neuer Text bzw. Eintrag, **Begr�
 - In `index.html` in der Liste `const VT_NEU = [` ganz oben eine Zeile einfügen. Der Nutzer sieht sie nach dem Update in der App („✓ App aktualisiert“ und ☰ Menü → 🆕 Neuigkeiten).
 - Form: `["JJJJ-MM-TT", "Automatische Korrektur: N Textstellen verbessert (z. B. Uni-Start, Beispielsätze)."],`
 - Datum = heute. Kurz und sachlich, höchstens 240 Zeichen, keine Namen, keine Links.
-- Sonst nichts an der Liste ändern. Der Selbsttest prüft die Form; eine falsche Zeile macht die Prüfung rot.
+- Sonst nichts an der Liste ändern, vor allem **keine Zeile löschen**: Die Zahl der Zeilen ist die Versionsnummer der App (☰ Menü → „🆕 Neuigkeiten · Version N“). Der Selbsttest prüft die Form; eine falsche Zeile macht die Prüfung rot.
 
 ### 3. Kontrolle 1: automatische Prüfungen
 

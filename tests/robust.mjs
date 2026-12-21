@@ -1,7 +1,8 @@
 // Robustheit: Die App mit gestörtem Speicher, kaputten Daten, falscher Uhr und sehr großem Lernstand
 // starten und bedienen. Erwartet wird: Die App startet, alle Bereiche öffnen, die Übungsmodi laufen ohne
 // Skriptfehler, kein „NaN“, „undefined“ oder „Invalid Date“ auf dem Bildschirm. Bei vollem oder gesperrtem
-// Speicher muss die App genau davor warnen (sonst ginge der Lernstand unbemerkt verloren).
+// Speicher muss die App genau davor warnen (sonst ginge der Lernstand unbemerkt verloren). Auf einem langsamen
+// Handy (Prozessor gebremst) darf die Prüfung beim Start keinen falschen Fehler anzeigen.
 // Aufruf: node tests/robust.mjs [chromium|firefox|webkit]   (ROBUST_ALLE=1: in jedem Fall alle Übungsmodi)
 import { createRequire } from "node:module";
 import http from "node:http";
@@ -163,6 +164,37 @@ for (const [lbl, faellig] of [["alle fällig", true], ["keine fällig", false]])
     const { out, bad } = await tour(page);
     check(!out.length && !bad.length, `Jede Karte gelernt, ${lbl}: Bereiche öffnen ohne Fehlanzeige`, out.concat(bad).join(" | "));
   } });
+}
+
+// ---------- langsames Handy: Prozessor 20× gebremst (nur Chromium) ----------
+// Früher lief die Prüfung beim Start, bevor der Lernpfad-Teil geladen war: am Menü stand „⛔ 1 Fehler“,
+// im geöffneten Selbsttest war alles grün. Hier wird genau das nachgestellt.
+const LANGSAM = "Langsames Handy (Prozessor 20× gebremst)";
+if (BR === "chromium" && (!NUR || LANGSAM.includes(NUR))) {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, timezoneId: "Europe/Berlin", storageState: state });
+  await ctx.addInitScript(mock);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  try {
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 20 });
+    const t0 = Date.now();
+    await page.goto(URL_APP, { waitUntil: "load", timeout: 300000 });
+    await page.waitForFunction(() => !!window.__diagLast, null, { timeout: 300000, polling: 1000 });
+    const start = await page.evaluate(() => ({ rot: window.__diagLast.rows.filter((r) => r.status === "fail").map((r) => r.name + " (" + r.detail + ")"), menu: (document.getElementById("btn-diag") || {}).textContent || "", faellig: (window.__diagLast.rows.find((r) => /^Heute fällig/.test(r.name)) || {}).status }));
+    check(!start.rot.length && !/Fehler/.test(start.menu) && start.faellig === "ok", LANGSAM + ": Prüfung beim Start ohne falschen Fehler", (start.rot.join(" | ") || start.menu + " · Heute fällig: " + start.faellig + " · geladen nach " + Math.round((Date.now() - t0) / 1000) + " s").slice(0, 400));
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    await page.evaluate(() => openDiagnostics()); await page.waitForTimeout(500);
+    const offen = await page.evaluate(() => ({ sum: (document.getElementById("diag-sum") || {}).textContent || "", ver: (document.getElementById("diag-ver") || {}).textContent || "", menu: (document.getElementById("btn-diag") || {}).textContent || "", n: window.__diagLast.counts }));
+    const passt = offen.n.fail ? offen.menu.includes(offen.n.fail + " Fehler") : !/Fehler/.test(offen.menu);
+    check(passt && offen.n.fail === 0, LANGSAM + ": Anzeige am Menü und geöffneter Selbsttest stimmen überein", offen.menu + " · " + offen.sum.slice(0, 60));
+    check(/Version \d+ · Stand \d\d\.\d\d\.\d{4}/.test(offen.ver), LANGSAM + ": Selbsttest zeigt die Version der App", offen.ver);
+    check(!errors.length, LANGSAM + ": keine Skriptfehler", errors.join(" | ").slice(0, 300));
+  } catch (e) {
+    note("FEHL", LANGSAM + ": Abbruch", String(e.message || e).split("\n")[0].slice(0, 200));
+  }
+  await ctx.close();
 }
 
 // ---------- Ergebnis (wie tests/pruefung.mjs: Zusammenfassung und Fehlerliste für die Meldung) ----------

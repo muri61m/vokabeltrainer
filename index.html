@@ -3323,6 +3323,7 @@ function loadState() {
   const n = readJson(STORAGE_KEYS.notes); userNotes = isObj(n) ? n : {};
   const st = readJson(STORAGE_KEYS.stats);
   const firstTime=!isObj(st)&&!SafeStorage.getItem(profileKey+'academy.v1')&&!Object.keys(srsMap).length;
+  if (window.vtFirstStart === undefined) window.vtFirstStart = firstTime && !SafeStorage.getItem(profileKey+'english.studio.v1');
   userStats = { ...defaultStats(), ...(firstTime?{beginnerMode:true,newPerDay:5,size:10}:{}), ...(isObj(st) ? st : {}) };
   if (!isObj(userStats.history)) userStats.history = {};
   if (!isObj(userStats.confusions)) userStats.confusions = {};
@@ -8071,20 +8072,20 @@ function runDiagnostics(opts = {}) {
   add("Technik", "Sprachausgabe verfügbar", "speechSynthesis" in window ? "ok" : "info", "speechSynthesis" in window ? "ja" : "nein (Gerät/Browser unterstützt sie nicht)");
   { const has = "speechSynthesis" in window; const vs = (has ? window.speechSynthesis.getVoices() : []) || []; const en = vs.filter((v) => vtVoiceLang(v).startsWith("en")).length, de = vs.filter((v) => vtVoiceLang(v).startsWith("de")).length;
     add("Technik", "Stimmen für Englisch und Deutsch gefunden", !has || !vs.length ? "info" : en && de ? "ok" : "warn", !has ? "keine Sprachausgabe – 🩺 Ton-Check unter 🔊 Stimmen" : !vs.length ? "Liste noch leer (manche Geräte melden Stimmen erst beim ersten Vorlesen)" : "EN " + en + " · DE " + de + (en && de ? "" : " – fehlende Stimme installieren, siehe 🩺 Ton-Check")); }
-  { const e = vtNeuOk(); add("Technik", "Neuigkeiten-Liste (Stand der App)", e ? "fail" : "ok", e ? e + " – Liste VT_NEU in index.html" : "Stand " + vtNeuStand() + " · " + VT_NEU.length + " Einträge – ☰ Menü → 🆕 Neuigkeiten"); }
+  { const e = vtNeuOk(); add("Technik", "Neuigkeiten-Liste (Stand der App)", e ? "fail" : "ok", e ? e + " – Liste VT_NEU in index.html" : "Version " + vtNeuVersion() + " · Stand " + vtNeuStand() + " – ☰ Menü → 🆕 Neuigkeiten"); }
   { const nRep = vtReports().length; add("Technik", "Gemeldete Fehler auf diesem Gerät", nRep ? "info" : "ok", nRep ? nRep + (nRep === 1 ? " Meldung" : " Meldungen") + " – ☰ Menü → ⚑ Gemeldete Fehler" : "keine Meldungen"); }
   add("Technik", "Vorlesen hat in dieser Sitzung geklappt", vtTts.fails && !vtTts.okCount ? "warn" : vtTts.okCount ? "ok" : "info", vtTts.okCount ? vtTts.okCount + "× gesprochen" + (vtTts.fails ? ", " + vtTts.fails + "× ohne Ton" : "") : vtTts.fails ? vtTts.fails + "× ohne Ton – 🩺 Ton-Check unter 🔊 Stimmen" : "noch nichts vorgelesen");
   const nav = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
   const dcl = nav ? Math.round(nav.domContentLoadedEventEnd) : null;
-  add("Technik", "Startzeit bis DOM bereit", dcl === null ? "info" : (dcl < 1000 ? "ok" : "warn"), dcl === null ? "nicht messbar" : dcl + " ms (Ziel unter 1000 ms)");
+  add("Technik", "Startzeit bis DOM bereit", dcl === null ? "info" : dcl < 3000 ? "ok" : "info", dcl === null ? "nicht messbar" : dcl < 3000 ? dcl + " ms (Ziel unter 3000 ms)" : dcl + " ms – Messwert dieses Geräts (erster Start oder langsames Gerät), kein Fehler");
   let rt = performance.now(); try { renderPanel(); } catch (_) {} rt = Math.round(performance.now() - rt);
-  add("Technik", "Renderzeit Übungsliste", rt < 200 ? "ok" : "warn", rt + " ms (Ziel unter 200 ms)");
+  add("Technik", "Renderzeit Übungsliste", rt < 200 ? "ok" : "info", rt < 200 ? rt + " ms (Ziel unter 200 ms)" : rt + " ms – Messwert dieses Geräts, kein Fehler");
   const kb = Math.round(document.documentElement.outerHTML.length / 1024);
   add("Technik", "Dateigröße (DOM, ca.)", kb < 3072 ? "ok" : "warn", kb + " KB (Ziel unter 3072 KB)");
   const ext = Array.from(document.querySelectorAll("script[src], link[href], img[src]")).map(e => e.src || e.href || "").filter(u => /^https?:/.test(u) && new URL(u).origin !== location.origin);
   add("Technik", "Keine fremden Adressen", ext.length ? "warn" : "ok", ext.length ? ext.length + " externe Adressen, z. B. " + ext[0].slice(0, 60) : "keine");
   const errLog = readErrLog();
-  add("Technik", "Fehlerprotokoll (gespeichert, auch frühere Sitzungen)", errLog.length ? "warn" : "ok", errLog.length ? errLog.length + " Einträge (" + APP_ERRORS.length + " in dieser Sitzung), letzter am " + new Date(errLog[errLog.length - 1].t).toLocaleString("de-DE") + ": " + errLog[errLog.length - 1].msg : "keine");
+  add("Technik", "Fehlerprotokoll (gespeichert, auch frühere Sitzungen)", errLog.length ? "warn" : "ok", errLog.length ? errLog.length + (errLog.length === 1 ? " Eintrag (" : " Einträge (") + APP_ERRORS.length + " in dieser Sitzung), letzter am " + new Date(errLog[errLog.length - 1].t).toLocaleString("de-DE") + ": " + errLog[errLog.length - 1].msg : "keine");
   // --- Phase 1: Grammatik, Antworten, Modi ---
   const gBad = [];
   (typeof GRAMMAR !== "undefined" ? GRAMMAR : []).forEach((g, i) => {
@@ -8243,7 +8244,7 @@ function runDiagnostics(opts = {}) {
     add("Antworten", "Frühere Schreibweise wird auf der umgestellten Karte weiter akzeptiert", aoBad.length ? "fail" : "ok", aoBad.length ? aoBad.length + " abgelehnt, z. B. " + aoBad.slice(0, 3).join("; ") : aoN + " frühere Formen akzeptiert");
   }
   { const vc = window.vtCourse || {}, link = ["dueCards", "trainCards", "uniDue", "uniRepeat"].every((k) => typeof vc[k] === "function"), chips = ["btn-quick-due", "btn-quick-pathdue", "btn-quick-unidue"].every((id) => $(id)), od = vtOtherDue();
-    add("Lernstand", "Heute fällig: Worttrainer, Lernpfad und Uni-Start zusammen", link && chips ? "ok" : "fail", link && chips ? "Worttrainer " + combined().filter(isDue).length + " · Lernpfad " + od.path + " · Uni-Start " + od.uni : "Verbindung zu Lernpfad oder Uni-Start fehlt"); }
+    add("Lernstand", "Heute fällig: Worttrainer, Lernpfad und Uni-Start zusammen", link && chips ? "ok" : document.readyState !== "complete" ? "info" : "fail", link && chips ? "Worttrainer " + combined().filter(isDue).length + " · Lernpfad " + od.path + " · Uni-Start " + od.uni : document.readyState !== "complete" ? "App lädt noch – Selbsttest gleich noch einmal öffnen" : "Verbindung zu Lernpfad oder Uni-Start fehlt"); }
   add("Lernstand", "Korrigierte Wörter übernehmen den Fortschritt", renBad.length ? "fail" : "ok", renBad.length ? renBad.length + " Ziele fehlen: " + renBad.slice(0, 3).join("; ") : Object.keys(DB.renamed || {}).length + " Umbenennungen, alle Ziele vorhanden");
   {
     const pairOf = (id) => { const [de, ...r] = id.split("::"); return { de, en: r.join("::") }; };
@@ -8445,6 +8446,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-21", "Selbsttest: kein falscher „1 Fehler“ mehr auf langsamen Handys; Auffälliges steht oben."],
   ["2026-12-21", "Neu: „🆕 Neuigkeiten“ im Menü und dieser Hinweis nach jedem Update. Geprüft mit vollem oder gesperrtem Speicher, beschädigten Daten, falscher Uhrzeit und sehr großem Lernstand."],
   ["2026-12-21", "26 Textstellen sprachlich verbessert (Uni-Start, Grammatik, Lesebibliothek, Gesprächssimulator, E-Mail-Bausteine)."],
   ["2026-12-21", "Die Prüfung liest jetzt alle Lerntexte; 6 ungenaue Formulierungen korrigiert."],
@@ -8467,6 +8469,7 @@ function vtNeuOk() {
   }
   return "";
 }
+function vtNeuVersion() { return Array.isArray(VT_NEU) ? VT_NEU.length : 0; } /* Einträge nie löschen: ihre Zahl ist die Versionsnummer */
 function vtNeuStand() { return Array.isArray(VT_NEU) && VT_NEU.length && Array.isArray(VT_NEU[0]) ? vtNeuDatum(VT_NEU[0][0]) : "unbekannt"; }
 function vtBar(id, html, buttons) {
   let b = document.getElementById(id);
@@ -8488,23 +8491,23 @@ function vtShowUpdate() {
   vtBar("vt-upd", "🆕 <b>Neue Version geladen.</b> Sie gilt nach dem Neuladen. Dein gespeicherter Lernstand bleibt erhalten.", [["Jetzt neu laden", () => location.reload(), true], ["Später", null]]);
 }
 function vtNewsInit() {
-  const b = document.getElementById("btn-news"); if (b) b.textContent = "🆕 Neuigkeiten · Stand " + vtNeuStand();
+  const b = document.getElementById("btn-news"); if (b) b.textContent = "🆕 Neuigkeiten · Version " + vtNeuVersion() + " · Stand " + vtNeuStand();
   if (window.vtUpdateReady) vtShowUpdate();
   if (vtNeuOk()) return;
   const cur = VT_NEU[0]; let seen = null;
   try { seen = JSON.parse(localStorage.getItem(VT_NEU_KEY) || "null"); } catch (_) { return; }
   if (Array.isArray(seen) && seen[0] === cur[0] && seen[1] === cur[1]) return;
   try { localStorage.setItem(VT_NEU_KEY, JSON.stringify(cur)); } catch (_) {}
-  let gelernt = false; try { gelernt = Object.keys(srsMap).length > 0; } catch (_) {}
+  let gelernt = window.vtFirstStart === false; try { gelernt = gelernt || Object.keys(srsMap).length > 0; } catch (_) {}
   if (!Array.isArray(seen) && !gelernt) return; /* erster Start: nichts zu melden */
   const idx = Array.isArray(seen) ? VT_NEU.findIndex((e) => e[0] === seen[0] && e[1] === seen[1]) : -1;
   const mehr = idx > 1 ? idx - 1 : 0;
   const kurz = cur[1].length <= 110 ? cur[1] : cur[1].slice(0, Math.max(60, cur[1].lastIndexOf(" ", 110))) + " …";
-  vtBar("vt-upd-done", `✓ <b>App aktualisiert</b> · Stand ${esc(vtNeuStand())}: ${esc(kurz)}${mehr ? ` <span class="muted">(+${mehr} weitere Neuigkeit${mehr === 1 ? "" : "en"})</span>` : ""}`, [["OK", null, true], ["Neuigkeiten", openNews]]);
+  vtBar("vt-upd-done", `✓ <b>App aktualisiert</b> · Version ${vtNeuVersion()}, Stand ${esc(vtNeuStand())}: ${esc(kurz)}${mehr ? ` <span class="muted">(+${mehr} weitere Neuigkeit${mehr === 1 ? "" : "en"})</span>` : ""}`, [["OK", null, true], ["Neuigkeiten", openNews]]);
 }
 function openNews() {
   const online = /^https?:$/.test(location.protocol);
-  openModal("🆕 Neuigkeiten", `<div class="muted">Stand dieser App: <b>${esc(vtNeuStand())}</b>. ${online ? "Mit Internet lädt die App neue Versionen im Hintergrund. Eine neue Version gilt nach dem Neuladen; danach steht oben einmal „App aktualisiert“." : "Diese Datei aktualisiert sich nicht von selbst. Das tut nur die Online-Fassung."}</div><div id="news-list" class="space-y-2"></div>`);
+  openModal("🆕 Neuigkeiten", `<div class="muted">Stand dieser App: <b>Version ${vtNeuVersion()} vom ${esc(vtNeuStand())}</b>. ${online ? "Mit Internet lädt die App neue Versionen im Hintergrund. Eine neue Version gilt nach dem Neuladen; danach steht oben einmal „App aktualisiert“." : "Diese Datei aktualisiert sich nicht von selbst. Das tut nur die Online-Fassung."}</div><div id="news-list" class="space-y-2"></div>`);
   (Array.isArray(VT_NEU) ? VT_NEU : []).forEach((e) => {
     const box = document.createElement("div"); box.className = "panel space-y-1 text-left";
     box.innerHTML = `<div class="muted text-xs">${esc(vtNeuDatum(e[0]))}</div><div class="text-sm">${esc(e[1])}</div>`;
@@ -8573,16 +8576,26 @@ function openReportList() {
 window.openReport = openReport; window.openReportList = openReportList; window.vtReports = vtReports;
 function openDiagnostics() {
   const res = runDiagnostics();
+  try { diagBadge(res); } catch (_) {} /* Anzeige am Menü zeigt dasselbe Ergebnis wie dieses Fenster */
   const colors = { ok: "#7ee32f", info: "#49c0f8", warn: "#ffc800", fail: "#ff4b4b" };
   const label = { ok: "grün", info: "Hinweis", warn: "gelb", fail: "rot" };
-  openModal("🩺 Selbsttest", '<div class="muted" id="diag-sum"></div><div id="diag-rows" class="space-y-2 mt-2"></div><div id="diag-acts" class="grid gap-2 mt-3"></div>');
+  openModal("🩺 Selbsttest", '<div class="muted" id="diag-sum"></div><div class="muted text-sm mt-1" id="diag-ver"></div><div id="diag-top" class="space-y-2 mt-2"></div><div class="text-sm font-bold mt-3">Alle Prüfungen</div><div id="diag-rows" class="space-y-2 mt-2"></div><div id="diag-acts" class="grid gap-2 mt-3"></div>');
+  $("diag-ver").textContent = "App: Version " + vtNeuVersion() + " · Stand " + vtNeuStand() + " (☰ Menü → 🆕 Neuigkeiten)";
   $("diag-sum").textContent = "Ergebnis: " + res.counts.ok + " grün, " + res.counts.warn + " gelb, " + res.counts.fail + " rot (" + res.total + " ms). Der Test verändert deinen Lernstand nicht.";
-  for (const r of res.rows) {
+  const rowEl = (r) => {
     const d = document.createElement("div");
     d.className = "row !block";
     d.innerHTML = '<div class="text-sm font-bold"><span style="color:' + colors[r.status] + '">●</span> ' + esc(r.name) + ' <span class="muted">(' + esc(r.grp) + ', ' + label[r.status] + ')</span></div><div class="text-xs muted">' + esc(r.detail) + '</div>';
-    $("diag-rows").append(d);
-  }
+    return d;
+  };
+  const auff = res.rows.filter((r) => r.status === "fail" || r.status === "warn").sort((a, b) => (a.status === "fail" ? 0 : 1) - (b.status === "fail" ? 0 : 1));
+  const top = $("diag-top"), kopf = document.createElement("div");
+  kopf.className = "text-sm font-bold";
+  kopf.textContent = auff.length ? "Zuerst ansehen: " + res.counts.fail + " rot, " + res.counts.warn + " gelb" : "✅ Keine roten oder gelben Zeilen";
+  top.append(kopf);
+  auff.forEach((r) => top.append(rowEl(r)));
+  if (auff.length) { const t = document.createElement("div"); t.className = "text-xs muted"; t.textContent = "Tipp: „📋 Bericht kopieren“ (unten) und den Text weitergeben – dann ist genau beschrieben, was auffällt."; top.append(t); }
+  for (const r of res.rows) $("diag-rows").append(rowEl(r));
   $("diag-acts").append(btn("📋 Bericht kopieren", async () => {
     const text = diagText(res);
     try { await navigator.clipboard.writeText(text); toast("📋 Bericht kopiert"); }
@@ -8912,7 +8925,7 @@ try {
   startSession("cat_01_start");
   if ($("welcome-card")) $("welcome-card").classList.remove("hidden");
   selfTest();
-  setTimeout(diagBadge, 1500);
+  { const vtDiagStart = () => setTimeout(diagBadge, 1500); if (document.readyState === "complete") vtDiagStart(); else window.addEventListener("load", vtDiagStart, { once: true }); }
   vtStorageCheck();
   window.addEventListener("storage", vtOtherTab);
 } catch (err) { showRuntimeError(err && err.message ? err.message : "Startfehler"); }
