@@ -129,8 +129,16 @@ await step("Selbsttest", async () => {
   const count = (s) => rows.filter((r) => r.status === s).length;
   const red = rows.filter((r) => r.status === "fail").map((r) => r.grp + ": " + r.name + " (" + r.detail + ")");
   check(rows.length > 40 && red.length === 0, "Selbsttest ohne rote Zeilen", `${rows.length} Zeilen · grün ${count("ok")} · gelb ${count("warn")} · Info ${count("info")}` + (red.length ? " · ROT: " + red.join("; ").slice(0, 400) : ""));
-  const warn = rows.filter((r) => r.status === "warn").map((r) => r.name + " (" + r.detail + ")");
-  if (warn.length) note("INFO", "Gelbe Zeilen im Selbsttest", warn.join("; ").slice(0, 400));
+  // Gelb bei Lerninhalten (Rechtschreibung, Grammatik, Übersetzung, Beispielsätze, Kurs) zählt hier als Fehler,
+  // gelb bei Technik (z. B. Startzeit auf langsamen Geräten) nur als Hinweis.
+  const INHALT = new Set(["Daten", "Sätze", "Grammatik", "Antworten", "Kurs", "Tutor", "Uni-Start", "Sprache"]);
+  const gelbInhalt = rows.filter((r) => r.status === "warn" && INHALT.has(r.grp)).map((r) => r.grp + ": " + r.name + " (" + r.detail + ")");
+  const neu = ["Grammatikmuster in englischen Sätzen", "Grammatikmuster in deutschen Sätzen", "Übersetzung passt zum Satz (Zahlen, Zahlwörter, Frage, Verneinung)", "Deutsche Grammatik- und Übersetzungsregeln: Testsätze richtig bewertet"];
+  const fehlt = neu.filter((n) => !rows.some((r) => r.name === n));
+  check(fehlt.length === 0, "Sprachprüfung vollständig gelaufen (Grammatik Englisch und Deutsch, Übersetzung, Testsätze)", fehlt.length ? "fehlt: " + fehlt.join("; ") : rows.filter((r) => r.grp === "Sprache").length + " Zeilen der Gruppe Sprache");
+  check(gelbInhalt.length === 0, "Lerninhalt ohne Auffälligkeiten (Rechtschreibung, Grammatik, Übersetzung, Beispielsätze)", gelbInhalt.length ? gelbInhalt.join("; ").slice(0, 3000) : rows.filter((r) => INHALT.has(r.grp)).length + " Inhaltsprüfungen grün");
+  const warn = rows.filter((r) => r.status === "warn" && !INHALT.has(r.grp)).map((r) => r.name + " (" + r.detail + ")");
+  if (warn.length) note("INFO", "Gelbe Zeilen im Selbsttest (Technik)", warn.join("; ").slice(0, 400));
   check(errors.length === 0, "Keine Skriptfehler beim Selbsttest", errors.join(" | ").slice(0, 300));
   await ctx.close();
 });
@@ -328,6 +336,13 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   const md = [`### ${fails.length ? "❌" : "✅"} ${BROWSER} · ${PROFIL}`, "", `${oks.length} bestanden, ${fails.length} fehlgeschlagen`, "", "| | Prüfung | Details |", "|---|---|---|",
     ...results.map((r) => `| ${icon[r.status] || ""} | ${esc(r.name)} | ${esc(r.detail).slice(0, 300)} |`), ""].join("\n");
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\n");
+}
+// Fehlerliste für die automatische Meldung (Issue), siehe .github/workflows/pruefung.yml
+if (process.env.GITHUB_ACTIONS && fails.length) {
+  fs.mkdirSync(path.join(ROOT, "ergebnis"), { recursive: true });
+  const live = process.env.BASE_URL ? " (Live-Seite)" : "";
+  fs.writeFileSync(path.join(ROOT, "ergebnis", `${BROWSER}-${PROFIL}${live ? "-live" : ""}.md`),
+    [`### ❌ ${BROWSER} · ${PROFIL}${live}`, "", ...fails.map((f) => `- **${f.name}**${f.detail ? ": " + String(f.detail).replace(/\n/g, " ").slice(0, 3000) : ""}`), ""].join("\n"));
 }
 if (process.env.GITHUB_ACTIONS) for (const f of fails) console.log(`::error title=${BROWSER} ${PROFIL}: ${f.name.replace(/[:,\n]/g, " ")}::${(f.detail || "fehlgeschlagen").replace(/\n/g, " ").slice(0, 300)}`);
 process.exit(fails.length ? 1 : 0);

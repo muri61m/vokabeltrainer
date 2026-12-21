@@ -7596,17 +7596,218 @@ function vtGrammarCheck(rules, s) {
   }
   return hits;
 }
+// Deutsche Grammatik und Übersetzungsabgleich: eigene Regeln, ohne Netz. Das Geschlecht der Nomen lernt die Prüfung aus dem
+// Lerninhalt selbst (mindestens 3 einheitliche Belege) und aus den Wortpaaren „der/die/das …“. Jeder Treffer ist ein Hinweis zur Prüfung.
+const VT_DE = {
+  SIG: { das: "N", ein: "MN", kein: "MN", mein: "MN", dein: "MN", sein: "MN", unser: "MN", eine: "F", einen: "M", einem: "MN", keinem: "MN", meinem: "MN", deinem: "MN", seinem: "MN", ihrem: "MN", unserem: "MN",
+    einer: "F", eines: "MN", des: "MN", dem: "MN", im: "MN", am: "MN", vom: "MN", zum: "MN", beim: "MN", der: "MF", den: "M", ins: "N", ans: "N", aufs: "N", fürs: "N", zur: "F",
+    diesem: "MN", dieses: "MN", jedem: "MN", jedes: "MN", jeden: "M", jede: "F", jeder: "MF" },
+  SKIP_DAS: new Set(["ist", "war", "sind", "wird", "bleibt", "heißt", "nennt", "nennen", "macht", "kostet", "gibt"]),
+  ADJ: /^(?:[a-zäöüß][\p{L}\p{N}_-]*(?:e|en|er|es|em)|sehr|ganz|so|zu|ziemlich|besonders|extrem|wirklich|recht|etwas|total|echt|richtig|super|gut|neu|alt|groß|klein|kurz|lang|schön|toll|wichtig)$/u,
+  NOT_ADJ: new Set(["und", "oder", "als", "wie", "nicht", "auch", "noch", "schon", "nur"]),
+  NOT_NOUN: new Set(["Sie", "Ihnen", "Ihr", "Ihre", "Ihren", "Ihrem", "Ihrer", "Ihres", "Euch"]),
+  // Gleiches Wort, verschiedene Geschlechter (die Leiter / der Leiter …): nicht bewerten
+  HOMONYMS: new Set(["Leiter", "Band", "See", "Teil", "Gehalt", "Kiefer", "Steuer", "Tau", "Tor", "Schild", "Erbe", "Bund", "Moment", "Verdienst", "Golf", "Hut", "Weise", "Heide", "Laster", "Mangel", "Mark", "Kunde", "Bauer", "Junge", "Stift", "Single", "Flur", "Gefallen", "Messer", "Tick", "Kristall", "Pony", "Bord", "Otter", "Marsch", "Mast", "Weiche", "Kapitel", "Schnitt", "Gummi", "Virus", "Joghurt", "Liter", "Meter", "Radio", "Cola", "Event", "Blog", "Curry", "Spray", "Ketchup", "Keks", "Dotter", "Puff", "Pack", "Schwulst"]),
+  PREFIX_HEADS: new Set(["durch", "über", "unter", "vor", "nach", "mit", "aus", "an", "auf", "ab", "um", "zu", "bei", "ein", "gegen", "wider", "hinter", "zwischen", "neben", "ver", "ent", "zer", "miss", "un", "ur", "gemein", "wieder", "vorder", "rück", "fort", "weg", "heim", "her", "hin"]),
+  DAT: new Set(["im", "am", "vom", "zum", "beim", "dem", "einem", "meinem", "deinem", "seinem", "ihrem", "unserem", "diesem", "jedem", "keinem"]),
+  DET_EXTRA: new Set(["die", "meine", "deine", "seine", "ihre", "unsere", "eure", "keine", "diese", "dieser", "diesen", "welche", "welcher", "welches"]),
+  SUB: "(dass|weil|obwohl|ob|nachdem|bevor|sodass|falls|sobald|solange|seitdem|wohingegen)",
+  ALLOW_BEFORE: new Set(["und", "oder", "aber", "sondern", "als", "auch", "nur", "gerade", "selbst", "so", "erst", "außer", "ohne", "statt", "anstatt", "nachdem", "je", "egal", "kurz", "lange", "noch", "bis", "sogar", "vor", "zwei", "drei", "ein", "zehn"]),
+  DASS: "(glaube|glaubt|glauben|weiß|weißt|wissen|hoffe|hofft|hoffen|denke|denkt|denken|sagt|sagte|sagen|meine|meint|finde|findet|bin sicher|ist wichtig|ist klar|bedeutet|zeigt|vermute|fürchte|merke|merkt|freue mich|freut sich)",
+  BAD: {
+    ich: "(ist|hat|sind|bist|hast|seid|habt|kannst|wird|wirst|musst|willst|weißt)",
+    du: "(bin|ist|habe|hat|sind|seid|habt|kann|muss|will|weiß|werde|wird)",
+    er: "(bin|bist|habe|hast|sind|seid|habt|kannst|musst|willst|weißt|werde|wirst)",
+    es: "(bin|bist|habe|hast|seid|habt|kannst|musst|willst|weißt|werde|wirst)",
+    wir: "(bin|bist|ist|habe|hast|hat|seid|habt|kann|kannst|muss|musst|will|willst|weiß|weißt|werde|wird|wirst)",
+    ihr: "(bin|ist|habe|hat|sind|kann|kannst|muss|will|weiß|werde|wird)",
+    man: "(bin|bist|habe|hast|sind|seid|habt|kannst|musst|willst|weißt|werde|wirst)"
+  },
+  GN: { M: "männlich", F: "weiblich", N: "sächlich" }
+};
+VT_DE.END = "(?![\\p{L}\\p{N}_])";
+VT_DE.RE_SUB = new RegExp("(\\S+) " + VT_DE.SUB + VT_DE.END, "gu");
+VT_DE.RE_DASS = new RegExp(VT_DE.DASS + ", das (ich|du|er|sie|es|wir|ihr|man|der|die|das|alle|niemand|jemand|unser|mein|dein|sein)" + VT_DE.END, "gu");
+VT_DE.RE_BAD = Object.entries(VT_DE.BAD).map(([p, b]) => [p, new RegExp("(?:^|[\\s„(])(" + p + ") " + b + VT_DE.END, "giu")]);
+VT_DE.RE_INV = new RegExp("(?:^|[.!?„]\\s*)(Bin|Habe|Kann|Muss|Will|Weiß) (du|wir)" + VT_DE.END + "|(?:^|[.!?„]\\s*)(Bist|Hast) (ich|er|wir)" + VT_DE.END, "gu");
+function vtDeToks(s) { return String(s).match(/[A-Za-zÄÖÜäöüß][\p{L}\p{N}_'’-]*|[.,!?;:„“"()–]/gu) || []; }
+function vtDeCap(s) { return s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : s; }
+// Artikel + (bis zu 3 Adjektive) + Nomen
+function vtDePhrases(t, cb) {
+  const S = VT_DE.SIG;
+  for (let i = 0; i < t.length; i++) {
+    const w = t[i], lw = w.toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(S, lw)) continue;
+    if (/^\p{Lu}/u.test(w) && i > 0 && !'.!?:„"(–'.includes(t[i - 1])) continue; // großgeschrieben mitten im Satz: eher Name/Titel
+    if (lw === "das" && i > 0 && VT_DE.SKIP_DAS.has(t[i - 1].toLowerCase())) continue;
+    if ((lw === "das" || lw === "der" || lw === "den") && i > 0 && t[i - 1] === ",") continue; // Relativpronomen
+    let j = i + 1, adj = 0;
+    while (j < t.length && VT_DE.ADJ.test(t[j]) && adj < 3 && !VT_DE.NOT_ADJ.has(t[j])) { j++; adj++; }
+    if (j < t.length && /^[A-ZÄÖÜ]/.test(t[j]) && !VT_DE.NOT_NOUN.has(t[j])) {
+      if (lw === "den" && t[j].endsWith("n")) continue; // „den Kindern“: Dativ Plural
+      cb(lw, t[j]);
+    }
+  }
+}
+function vtDeModelNew() { return { occ: new Map(), strong: new Map(), vocab: new Set(), lowc: new Map(), capc: new Map(), lowerOk: new Set() }; }
+// Schritt 1: Belege sammeln (je Text einmal)
+function vtDeLearn(M, txt) {
+  vtDePhrases(vtDeToks(txt), (art, noun) => {
+    let c = M.occ.get(noun);
+    if (!c) M.occ.set(noun, (c = { n: 0, M: 0, F: 0, N: 0 }));
+    c.n++;
+    for (const g of VT_DE.SIG[art]) c[g]++;
+  });
+  for (const w of txt.match(/[A-Za-zÄÖÜäöüß]+/g) || []) M.vocab.add(w.toLowerCase());
+  for (const w of txt.match(/[A-Za-zÄÖÜäöüß][\p{L}\p{N}_-]*/gu) || []) { const m = /^\p{Ll}/u.test(w) ? M.lowc : M.capc, k = w.toLowerCase(); m.set(k, (m.get(k) || 0) + 1); }
+}
+// Schritt 2: sicheres Geschlecht festlegen (>= 3 Belege, >= 80 % einheitlich, eindeutig) + Wortpaare „der/die/das X“
+function vtDeFinish(M, pairsDe) {
+  for (const [noun, c] of M.occ) {
+    const order = ["M", "F", "N"].map((g) => [g, c[g]]).sort((a, b) => b[1] - a[1]);
+    if (order[0][1] >= 3 && order[0][1] / c.n >= 0.8 && order[0][1] > order[1][1]) M.strong.set(noun, order[0][0]);
+  }
+  const dict = new Map();
+  for (const de of pairsDe) {
+    for (const seg of String(de).split(/\s*[/,;]\s*/)) {
+      const m = /^(der|die|das)\s+([A-ZÄÖÜ][\p{L}\p{N}_-]+)/u.exec(seg.trim());
+      if (m) { if (!dict.has(m[2])) dict.set(m[2], new Set()); dict.get(m[2]).add({ der: "M", die: "F", das: "N" }[m[1]]); }
+    }
+    for (const w of String(de).match(/[a-zäöüß][\p{L}\p{N}_-]*/gu) || []) M.lowerOk.add(w);
+  }
+  for (const [noun, gs] of dict) if (gs.size === 1) M.strong.set(noun, [...gs][0]);
+  return M;
+}
+function vtDeGender(M, noun) {
+  const H = VT_DE.HOMONYMS;
+  if (H.has(noun) || H.has(noun.split("-").pop())) return [null];
+  if (M.strong.has(noun)) return [M.strong.get(noun), "Beleg"];
+  if (noun.length > 5 && /(ung|heit|keit|schaft|tion|sion|tät|ität)$/.test(noun) && !/(spr|schw)(ung|heit|keit|schaft|tion|sion|tät|ität)$/.test(noun)) return ["F", "Endung"];
+  if (noun.length > 5 && /(ismus|ling)$/.test(noun)) return ["M", "Endung"];
+  if (((M.occ.get(noun) || {}).n || 0) >= 3) return [null]; // eigene Belege, aber uneinheitlich: nicht raten
+  for (let k = 3; k < noun.length - 4; k++) { // Kompositum: Schlussteil mit sicherem Geschlecht
+    const raw = noun.slice(0, k).toLowerCase(), head = raw.replace(/[s-]+$/, ""), tail = vtDeCap(noun.slice(k));
+    if (VT_DE.PREFIX_HEADS.has(head) || (!M.vocab.has(head) && !M.vocab.has(raw) && noun.length - k < 6) || head.length < 3) continue;
+    if (H.has(tail)) continue;
+    if (tail.length >= 5 && M.strong.has(tail)) return [M.strong.get(tail), "Wortteil " + tail];
+  }
+  return [null];
+}
+// Schritt 3: einen deutschen Text prüfen. out bekommt [Regel, Quelle, Hinweis].
+function vtDeCheck(M, txt, src, out) {
+  const t = vtDeToks(txt), add = (rule, why) => out.push([rule, src, why]), GN = VT_DE.GN;
+  vtDePhrases(t, (art, noun) => {
+    const [g, how] = vtDeGender(M, noun);
+    if (g && !VT_DE.SIG[art].includes(g)) add("Artikel/Geschlecht", "„" + art + " … " + noun + "“, aber " + noun + " ist " + GN[g] + " (" + how + ")");
+    if (VT_DE.DAT.has(art) && /[^s]e?s$/.test(noun) && !M.strong.has(noun)) {
+      const stem = noun.endsWith("es") && M.strong.has(noun.slice(0, -2)) ? noun.slice(0, -2) : noun.slice(0, -1);
+      if (M.strong.get(stem) === "M" || M.strong.get(stem) === "N") add("Fall", "„" + art + " " + noun + "“ – nach „" + art + "“ steht „" + stem + "“ ohne -s");
+    }
+  });
+  let m;
+  VT_DE.RE_SUB.lastIndex = 0;
+  while ((m = VT_DE.RE_SUB.exec(txt))) {
+    const prev = m[1];
+    if (/[,(„–:";/]$/.test(prev) || prev === "/" || prev === "…" || prev === "..." || VT_DE.ALLOW_BEFORE.has(prev.toLowerCase())) continue;
+    add("Komma", "vor „" + m[2] + "“ fehlt vermutlich ein Komma (" + prev + " " + m[2] + ")");
+  }
+  VT_DE.RE_DASS.lastIndex = 0;
+  while ((m = VT_DE.RE_DASS.exec(txt))) add("das/dass", "„" + m[0] + "“ – nach „" + m[1] + "“ steht „dass“");
+  for (const [p, re] of VT_DE.RE_BAD) {
+    re.lastIndex = 0;
+    while ((m = re.exec(txt))) {
+      const pre = txt.slice(0, m.index + m[0].length - m[1].length - 1 - m[2].length).trimEnd();
+      if (p === "ich" && /(\bund|\boder|\bsowie|,)$/.test(pre)) continue; // „Peter und ich sind“
+      if (p === "ihr" && m[1][0] === "I") continue;
+      add("Verbform", "„" + m[1] + " " + m[2] + "“");
+    }
+  }
+  VT_DE.RE_INV.lastIndex = 0;
+  while ((m = VT_DE.RE_INV.exec(txt))) add("Verbform", "„" + m[0].trim() + "“");
+  for (let i = 1; i < t.length; i++) { // kleingeschriebenes Nomen nach Begleiter („Mein beruf“)
+    const w = t[i], prev = t[i - 1].toLowerCase();
+    if (!(Object.prototype.hasOwnProperty.call(VT_DE.SIG, prev) || VT_DE.DET_EXTRA.has(prev) || (["mein", "dein", "sein", "ihr", "unse", "eure"].includes(prev.slice(0, 4)) && prev.length <= 7))) continue;
+    if (i > 1 && t[i - 2] === "," && ["der", "die", "das", "den", "dem"].includes(prev)) continue; // Relativsatz
+    if (w.length <= 3 || w !== w.toLowerCase() || w === w.toUpperCase()) continue;
+    const C = vtDeCap(w);
+    if ((M.strong.has(C) || M.occ.has(C)) && !M.lowerOk.has(w) && (M.lowc.get(w) || 0) <= 1 && (M.capc.get(w) || 0) >= 2 && !new RegExp("[„‚\"]" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[“‘\"]").test(txt))
+      add("Großschreibung", "„" + w + "“ – Nomen „" + C + "“ schreibt man groß");
+  }
+  return out;
+}
+// Übersetzung: Satz und Übersetzung müssen in Zahlen, Zahlwörtern, Frage/Aussage und Verneinung zusammenpassen.
+const VT_TRANS = {
+  NW_EN: { two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10", eleven: "11", twelve: "12", twenty: "20", thirty: "30", fifty: "50", hundred: "100", thousand: "1000" },
+  NW_DE: { zwei: "2", drei: "3", vier: "4", fünf: "5", sechs: "6", sieben: "7", acht: "8", neun: "9", zehn: "10", elf: "11", zwölf: "12", zwanzig: "20", dreißig: "30", fünfzig: "50", hundert: "100", tausend: "1000" },
+  NEG_EN: /\b(not|never|no|nobody|nothing|none|neither|nor|nowhere|cannot|without)\b|n't\b/i,
+  NEG_DE: /(?:^|[^\p{L}])(nicht|kein\p{L}*|nie|niemals|niemand\p{L}*|nichts|weder|nirgends|nirgendwo|ohne|keiner|nein)(?![\p{L}\p{N}_])/iu,
+  // Von Hand geprüft: sinngemäß richtig, obwohl nur eine Sprache eine Verneinung hat
+  NEG_OK: new Set(["He plays the piano like his dad – like father, like son.", "This issue falls outside my remit.", "The company declined to comment.", "This applies without prejudice to existing rights.",
+    "It doesn't matter if you're a bit late.", "Please keep off the lawn.", "The photocopier is out of paper again.", "Mrs Lee is out of the office. Can I take a message?", "If you disagree with the decision, you can file an objection."])
+};
+function vtTransNums(s, nw) {
+  const out = String(s).replace(/[.,]/g, "").match(/\d+/g) || [];
+  if (nw) for (const w of String(s).match(/[A-Za-zÄÖÜäöüß]+/g) || []) { const k = w.toLowerCase(); if (Object.prototype.hasOwnProperty.call(nw, k)) out.push(nw[k]); }
+  return out.sort();
+}
+function vtTransCheck(en, de, src, out) {
+  en = String(en || ""); de = String(de || "");
+  if (!en.trim() || !de.trim()) return out;
+  const T = VT_TRANS, add = (rule, why) => out.push([rule, src, why]);
+  const a = vtTransNums(en), b = vtTransNums(de);
+  if (a.join() !== b.join()) {
+    if (!/\d+:\d+|\d+[.,]\d+|%|£|€|\$|\d\s*(am|pm)\b/.test(en + de)) add("Zahlen", "EN " + (a.join(", ") || "keine") + " ≠ DE " + (b.join(", ") || "keine") + ": " + en + " / " + de);
+  } else {
+    const A = new Set(vtTransNums(en, T.NW_EN)), B = new Set(vtTransNums(de.replace(/Acht/g, ""), T.NW_DE));
+    if (A.size && B.size && ![...A].some((x) => B.has(x)) && !/half past|halb/i.test(en + de)) add("Zahlwörter", "EN " + [...A].join(", ") + " ≠ DE " + [...B].join(", ") + ": " + en + " / " + de);
+  }
+  if (en.trimEnd().endsWith("?") !== de.trimEnd().endsWith("?") && !(en.startsWith("Let me") && de.startsWith("Darf ich"))) add("Frage/Aussage", "nur ein Satz ist eine Frage: " + en + " / " + de);
+  if (T.NEG_EN.test(en) !== T.NEG_DE.test(de) && !T.NEG_OK.has(en)) add("Verneinung", "Verneinung nur in einer Sprache: " + en + " / " + de);
+  return out;
+}
+function vtTransAll() {
+  const out = []; let n = 0;
+  for (const [, v, id] of vtSenseEntries()) if (v && v.length >= 2) { n++; vtTransCheck(v[0], v[1], "Beispielsatz zu „" + id + "“", out); }
+  for (const [k, v] of Object.entries(DB.examples || {})) if (v && v.length >= 2) { n++; vtTransCheck(v[0], v[1], "Beispielsatz zu „" + k + "“", out); }
+  return [out, n];
+}
+// Testsätze: Die Regeln müssen Fehler finden und dürfen richtige Sätze nicht melden (Geschlecht aus dem echten Lerninhalt).
+const VT_DE_CASES = [
+  ["Ich habe ein Frage zur Prüfung.", 1], ["Sie hat eine Bruder.", 1], ["Ich wohne in einer Haus.", 1], ["Er schreibt einen Bachelorarbeit.", 1], ["Wir gehen zur Bahnhof.", 1],
+  ["Ich gehe zum Schule.", 1], ["Ich ist müde.", 1], ["Du habe recht.", 1], ["Wir ist zu Hause.", 1], ["Ich bleibe zu Hause weil ich krank bin.", 1], ["Ich glaube, das er kommt.", 1],
+  ["Mein beruf macht mir Spaß.", 1], ["Das Kind spielt im Gartens.", 1], ["Hast er heute Zeit?", 1],
+  ["Ich habe eine Frage zur Prüfung.", 0], ["Sie hat einen Bruder.", 0], ["Ich wohne in einem Haus.", 0], ["Er schreibt eine Bachelorarbeit.", 0], ["Wir gehen zum Bahnhof.", 0],
+  ["Ich gehe zur Schule.", 0], ["Ich bin müde.", 0], ["Du hast recht.", 0], ["Ich bleibe zu Hause, weil ich krank bin.", 0], ["Ich glaube, dass er kommt.", 0], ["Mein Beruf macht mir Spaß.", 0],
+  ["Das Kind spielt im Garten.", 0], ["Peter und ich sind Freunde.", 0], ["Der Buchhalter prüft die Zahlen.", 0], ["Die E-Mails wurden von dem Leiter verschickt.", 0], ["Ich stimme dir zu.", 0],
+  ["Das Buch, das ich lese, ist spannend.", 0], ["Hast du heute Zeit?", 0]
+];
+const VT_TRANS_CASES = [
+  ["I have two brothers.", "Ich habe drei Brüder.", 1], ["Where do you live?", "Wo wohnst du.", 1], ["I don't like coffee.", "Ich mag Kaffee.", 1], ["The train leaves at 7.", "Der Zug fährt um 8 ab.", 1],
+  ["I have two brothers.", "Ich habe zwei Brüder.", 0], ["Where do you live?", "Wo wohnst du?", 0], ["I don't like coffee.", "Ich mag keinen Kaffee.", 0], ["The train leaves at 7.", "Der Zug fährt um 7 ab.", 0],
+  ["The film starts at half past two.", "Der Film fängt um halb drei an.", 0], ["No, thank you.", "Nein, danke.", 0], ["Never tell anyone your PIN.", "Verrate niemandem deine Geheimzahl.", 0],
+  ["Let me introduce my friend.", "Darf ich meinen Freund vorstellen?", 0]
+];
 // Läuft in Abschnitten (yield), damit die Prüfung beim Start im Hintergrund die Bedienung nicht blockiert.
 function* vtLangSteps(cc, done) {
   let act = 0, t = performance.now();
   const texts = vtContentTexts(cc), rules = vtGrammarRules();
   const res = { en: { n: 0, unknown: new Map() }, de: { n: 0, unknown: new Map() }, grammar: [], texts: texts.length };
+  const deU = [], deSeen = new Set();
   for (let i = 0; i < texts.length; i++) {
     const [src, lang, txt, sent] = texts[i], known = lang === "en" ? vtSpell.en : vtSpell.de, u = res[lang];
+    if (lang === "de" && !deSeen.has(txt)) { deSeen.add(txt); deU.push([src, txt]); }
     for (const w of vtTokens(txt, lang)) { u.n++; if (!known(w) && !u.unknown.has(w)) u.unknown.set(w, src); }
     if (lang === "en" && sent) vtGrammarCheck(rules, vtPlain(txt).replace(/’/g, "'")).forEach(([name, h]) => res.grammar.push([name, src, h]));
     if (i % 2000 === 1999) { act += performance.now() - t; yield; t = performance.now(); }
   }
+  // Deutsche Grammatik: erst Belege sammeln, dann jeden Text prüfen; danach Satz und Übersetzung vergleichen
+  const M = vtDeModelNew();
+  for (let i = 0; i < deU.length; i++) { vtDeLearn(M, deU[i][1]); if (i % 3000 === 2999) { act += performance.now() - t; yield; t = performance.now(); } }
+  vtDeFinish(M, RUBRICS.flatMap((r) => (r.pairs || []).map((p) => p.de)));
+  res.deGrammar = [];
+  for (let i = 0; i < deU.length; i++) { vtDeCheck(M, deU[i][1], deU[i][0], res.deGrammar); if (i % 2000 === 1999) { act += performance.now() - t; yield; t = performance.now(); } }
+  [res.trans, res.transN] = vtTransAll();
+  res.deModel = M; res.deN = deU.length;
   res.ms = Math.round(act + performance.now() - t);
   done(res);
 }
@@ -7713,6 +7914,13 @@ function vtLangRows(add, cc, mode) {
     add("Sprache", "Rechtschreibung Englisch (Wörterbuch)", r.en.unknown.size ? "warn" : "ok", r.en.unknown.size ? r.en.unknown.size + " unbekannte Wörter, bitte prüfen: " + list(r.en.unknown, 4) : fmt(r.en.n) + " Wörter in " + fmt(r.texts) + " Texten geprüft, alle bekannt");
     add("Sprache", "Rechtschreibung Deutsch (geprüfter Wortbestand)", r.de.unknown.size ? "warn" : "ok", r.de.unknown.size ? r.de.unknown.size + " neue oder abweichend geschriebene Wörter, bitte prüfen: " + list(r.de.unknown, 4) : fmt(r.de.n) + " Wörter geprüft, alle im geprüften Wortbestand");
     add("Sprache", "Grammatikmuster in englischen Sätzen", r.grammar.length ? "warn" : "ok", r.grammar.length ? r.grammar.length + " zu prüfen: " + r.grammar.slice(0, 3).map(([, s, h]) => h + " (" + s + ")").join("; ") : "keine Auffälligkeiten (have + 3. Form, do/Modalverb + Grundform, he/she/it + -s, a/an, Steigerung, since/for) · " + r.ms + " ms");
+    const show = (l) => l.slice(0, 3).map(([k, s, h]) => k + ": " + h + " (" + s + ")").join("; ");
+    add("Sprache", "Grammatikmuster in deutschen Sätzen", r.deGrammar.length ? "warn" : "ok", r.deGrammar.length ? r.deGrammar.length + " zu prüfen: " + show(r.deGrammar) : "keine Auffälligkeiten in " + fmt(r.deN) + " deutschen Texten (Artikel und Geschlecht, Fall, Verbform, Komma vor dass/weil/obwohl …, das/dass, Großschreibung) · " + fmt(r.deModel.strong.size) + " Nomen mit sicherem Geschlecht");
+    add("Sprache", "Übersetzung passt zum Satz (Zahlen, Zahlwörter, Frage, Verneinung)", r.trans.length ? "warn" : "ok", r.trans.length ? r.trans.length + " zu prüfen: " + show(r.trans) : fmt(r.transN) + " Satzpaare verglichen, keine Abweichung");
+    const caseDe = VT_DE_CASES.filter(([s, want]) => (vtDeCheck(r.deModel, s, "", []).length > 0) !== !!want).map(([s, want]) => (want ? "nicht erkannt: " : "Fehlalarm: ") + s);
+    const caseTr = VT_TRANS_CASES.filter(([e, d, want]) => (vtTransCheck(e, d, "", []).length > 0) !== !!want).map(([e, d, want]) => (want ? "nicht erkannt: " : "Fehlalarm: ") + e + " / " + d);
+    const caseAll = caseDe.concat(caseTr);
+    add("Sprache", "Deutsche Grammatik- und Übersetzungsregeln: Testsätze richtig bewertet", caseAll.length ? "fail" : "ok", caseAll.length ? caseAll.slice(0, 3).join("; ") : (VT_DE_CASES.length + VT_TRANS_CASES.length) + " Testsätze (Fehler erkannt, richtige Sätze ohne Meldung)");
   }
   // 4) Eigene Wörter: englische Rechtschreibung
   const own = new Map(); let ownN = 0;

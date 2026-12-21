@@ -1,14 +1,17 @@
 name: Prüfung
 
-# Prüft die App automatisch in mehreren Browsern:
-# bei jeder Änderung, jeden Montag früh und auf Knopfdruck (Actions → Prüfung → Run workflow).
+# Prüft die App automatisch in mehreren Browsern, samt Selbsttest der Lerninhalte
+# (Rechtschreibung, Grammatik Deutsch/Englisch, Übersetzung, Beispielsätze):
+# bei jeder Änderung, jeden Tag früh und auf Knopfdruck (Actions → Prüfung → Run workflow).
+# Findet die Prüfung etwas, legt sie unter „Issues“ eine Meldung mit der Fehlerliste an
+# (oder ergänzt die offene); ist alles wieder grün, schließt sie die Meldung.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
   schedule:
-    - cron: "23 4 * * 1"
+    - cron: "23 4 * * *"
 
 permissions:
   contents: read
@@ -43,6 +46,14 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: App prüfen
         run: node tests/pruefung.mjs ${{ matrix.browser }} ${{ matrix.profil }}
+      - name: Fehlerliste aufheben
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ergebnis-${{ matrix.browser }}-${{ matrix.profil }}
+          path: ergebnis/
+          if-no-files-found: ignore
+          retention-days: 14
 
   live:
     name: Live-Seite als Samsung-Handy
@@ -62,3 +73,56 @@ jobs:
         env:
           BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: node tests/pruefung.mjs chromium samsung
+      - name: Fehlerliste aufheben
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ergebnis-live
+          path: ergebnis/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  meldung:
+    name: Meldung unter „Issues“
+    needs: [browser, live]
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Fehlerlisten holen
+        if: contains(needs.*.result, 'failure')
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          path: ergebnis
+          pattern: ergebnis-*
+          merge-multiple: true
+      - name: Meldung anlegen, ergänzen oder schließen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FEHLER: ${{ contains(needs.*.result, 'failure') }}
+          BROWSER_OK: ${{ needs.browser.result == 'success' }}
+          LIVE_OK: ${{ needs.live.result != 'failure' }}
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ANLASS: ${{ github.event_name }}
+        run: |
+          gh label create pruefung --color d73a4a --description "Automatische Prüfung hat einen Fehler gefunden" 2>/dev/null || true
+          nr=$(gh issue list --label pruefung --state open --limit 1 --json number --jq '.[0].number // empty')
+          case "$ANLASS" in schedule) wann="tägliche Prüfung";; push) wann="Prüfung nach einer Änderung";; *) wann="Prüfung auf Knopfdruck";; esac
+          if [ "$FEHLER" = "true" ]; then
+            {
+              echo "Die $wann vom $(TZ=Europe/Berlin date +'%d.%m.%Y, %H:%M') Uhr hat Fehler gefunden."
+              echo
+              echo "Lauf mit allen Details: $LAUF"
+              echo
+              if ls ergebnis/*.md >/dev/null 2>&1; then cat ergebnis/*.md; else echo "Die Fehlerliste steht im Lauf (Zusammenfassung)."; fi
+            } > meldung.md
+            head -c 60000 meldung.md > text.md
+            if [ -n "$nr" ]; then gh issue comment "$nr" --body-file text.md
+            else gh issue create --title "Automatische Prüfung: Fehler gefunden" --label pruefung --body-file text.md; fi
+          elif [ -n "$nr" ] && [ "$BROWSER_OK" = "true" ] && [ "$LIVE_OK" = "true" ]; then
+            gh issue close "$nr" --comment "Die Prüfung ist wieder grün: $LAUF"
+          fi

@@ -16,7 +16,13 @@ Englisch lernen von A1 bis C2 mit Uni-Start – auf Deutsch erklärt, auch offli
 
 ## Automatische Prüfung
 
-Bei jeder Änderung, jeden Montag und auf Knopfdruck (Reiter **Actions** → **Prüfung** → **Run workflow**) prüft GitHub die App in Chrome, als Samsung-Handy, in Firefox und mit der Safari-Technik (WebKit, auch als iPhone): Start, Uni-Start, Lernpfad, Bildschirmbreite, Selbsttest, Sprachausgabe (Englisch, Deutsch, Ausfälle der Stimme), Ton-Check, Speichern, alle Übungsmodi (je eine richtige und eine falsche Antwort, danach Zufallsklicks mit festem Startwert), Fehler melden, „Heute fällig“ und Offline-Betrieb. Die Ergebnisse stehen in der Übersicht jedes Durchlaufs. Am Montag und auf Knopfdruck wird zusätzlich die Live-Seite geprüft.
+Bei jeder Änderung, jeden Tag früh und auf Knopfdruck (Reiter **Actions** → **Prüfung** → **Run workflow**) prüft GitHub die App in Chrome, als Samsung-Handy, in Firefox und mit der Safari-Technik (WebKit, auch als iPhone): Start, Uni-Start, Lernpfad, Bildschirmbreite, Selbsttest, Sprachausgabe (Englisch, Deutsch, Ausfälle der Stimme), Ton-Check, Speichern, alle Übungsmodi (je eine richtige und eine falsche Antwort, danach Zufallsklicks mit festem Startwert), Fehler melden, „Heute fällig“ und Offline-Betrieb. Die Ergebnisse stehen in der Übersicht jedes Durchlaufs. Bei der täglichen Prüfung und auf Knopfdruck wird zusätzlich die Live-Seite geprüft.
+
+**Lerninhalt:** Der Selbsttest der App prüft dabei alle Texte: Rechtschreibung Englisch (britisch) und Deutsch, Grammatik Englisch (z. B. „has went“, „a apple“, „He go“), Grammatik Deutsch (Artikel und Geschlecht wie „ein Frage“ oder „zur Bahnhof“, Fall wie „im Gartens“, Verbform wie „Wir ist“, Komma vor dass/weil/obwohl …, das/dass, kleingeschriebene Nomen) und ob Beispielsatz und Übersetzung zusammenpassen (Zahlen, Zahlwörter, Frage/Aussage, Verneinung). Absichtlich falsche Testsätze stellen sicher, dass die Regeln anschlagen. Jede gelbe Inhaltszeile gilt hier als Fehler.
+
+**Wenn etwas gefunden wird:** Der Durchlauf wird rot, und unter **Issues** entsteht eine Meldung „Automatische Prüfung: Fehler gefunden“ mit der Liste der betroffenen Sätze (bei weiteren Funden wird sie ergänzt). Ist die Prüfung wieder grün, wird die Meldung automatisch geschlossen. Die Korrektur selbst macht ein Mensch: Die Regeln zeigen Verdachtsstellen, sie schreiben keine Lerninhalte um.
+
+Die App prüft zusätzlich bei jedem Start im Hintergrund: Der Punkt am Selbsttest (☰ Menü) wird gelb oder rot, wenn etwas auffällt.
 
 Die Sprachausgabe wird dabei simuliert: geprüft wird, was die App an das Gerät schickt und wie sie auf Ausfälle reagiert. Ob ein bestimmtes Handy tatsächlich hörbar spricht, zeigt nur der Ton-Check auf dem Gerät selbst.
 
