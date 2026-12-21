@@ -20,7 +20,14 @@ Bei jeder Änderung, jeden Tag früh und auf Knopfdruck (Reiter **Actions** → 
 
 **Lerninhalt:** Der Selbsttest der App prüft dabei alle Texte: Rechtschreibung Englisch (britisch) und Deutsch, Grammatik Englisch (z. B. „has went“, „a apple“, „He go“), Grammatik Deutsch (Artikel und Geschlecht wie „ein Frage“ oder „zur Bahnhof“, Fall wie „im Gartens“, Verbform wie „Wir ist“, Komma vor dass/weil/obwohl …, das/dass, kleingeschriebene Nomen) und ob Beispielsatz und Übersetzung zusammenpassen (Zahlen, Zahlwörter, Frage/Aussage, Verneinung). Absichtlich falsche Testsätze stellen sicher, dass die Regeln anschlagen. Jede gelbe Inhaltszeile gilt hier als Fehler.
 
-**Wenn etwas gefunden wird:** Der Durchlauf wird rot, und unter **Issues** entsteht eine Meldung „Automatische Prüfung: Fehler gefunden“ mit der Liste der betroffenen Sätze (bei weiteren Funden wird sie ergänzt). Ist die Prüfung wieder grün, wird die Meldung automatisch geschlossen. Die Korrektur selbst macht ein Mensch: Die Regeln zeigen Verdachtsstellen, sie schreiben keine Lerninhalte um.
+**Wenn etwas gefunden wird:** Der Durchlauf wird rot, und unter **Issues** entsteht eine Meldung „Automatische Prüfung: Fehler gefunden“ mit der Liste der betroffenen Sätze (bei weiteren Funden wird sie ergänzt). Ist die Prüfung wieder grün, wird die Meldung automatisch geschlossen.
+
+**Automatische Korrektur:** Jeden Tag nach der Prüfung sieht eine geplante Claude-Aufgabe nach offenen Meldungen und arbeitet dann genau nach [`KORREKTUR.md`](KORREKTUR.md):
+- Sie korrigiert nur Lerninhalt, höchstens 20 Stellen je Lauf.
+- **Kontrolle 1:** Die vollständige Inhaltsprüfung und die Gesamtprüfung als PC und als Samsung-Handy müssen fehlerfrei sein.
+- **Kontrolle 2:** Ein unabhängiger zweiter Prüfer muss jede Änderung einzeln bestätigen.
+- Erst dann wird veröffentlicht. Wird die GitHub-Prüfung danach rot, nimmt die Aufgabe ihre Änderung sofort selbst zurück.
+- Jede Änderung steht mit alt → neu in der Meldung.
 
 Die App prüft zusätzlich bei jedem Start im Hintergrund: Der Punkt am Selbsttest (☰ Menü) wird gelb oder rot, wenn etwas auffällt.
 
@@ -34,4 +41,6 @@ Die Sprachausgabe wird dabei simuliert: geprüft wird, was die App an das Gerät
 | `icon-*.png` | App-Symbole |
 | `tests/pruefung.mjs` | automatische Prüfung (läuft auf GitHub) |
 | `tests/modi.mjs` | spielt alle Übungsmodi durch (Teil der Prüfung) |
+| `tests/inhalt.mjs` | listet alle Funde der Inhaltsprüfung vollständig auf (für die Korrektur) |
+| `KORREKTUR.md` | feste Arbeitsanweisung der automatischen Korrektur |
 | `.github/workflows/pruefung.yml` | Zeitplan und Browser der Prüfung |

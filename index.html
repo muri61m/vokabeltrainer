@@ -7596,6 +7596,16 @@ function vtGrammarCheck(rules, s) {
   }
   return hits;
 }
+// ===== VON HAND GEPRÜFT (Fehlalarme) – Anfang =====
+// Sätze (genauer Text) und Wörter, die eine Prüfregel meldet, die aber nachweislich richtig sind.
+// Neue Einträge nur nach doppelter Kontrolle (siehe KORREKTUR.md im Repository); je Zeile ein Eintrag mit Begründung.
+const VT_REVIEWED = {
+  texts: [
+  ],
+  words: [
+  ]
+};
+// ===== VON HAND GEPRÜFT – Ende =====
 // Deutsche Grammatik und Übersetzungsabgleich: eigene Regeln, ohne Netz. Das Geschlecht der Nomen lernt die Prüfung aus dem
 // Lerninhalt selbst (mindestens 3 einheitliche Belege) und aus den Wortpaaren „der/die/das …“. Jeder Treffer ist ein Hinweis zur Prüfung.
 const VT_DE = {
@@ -7695,7 +7705,7 @@ function vtDeGender(M, noun) {
 }
 // Schritt 3: einen deutschen Text prüfen. out bekommt [Regel, Quelle, Hinweis].
 function vtDeCheck(M, txt, src, out) {
-  const t = vtDeToks(txt), add = (rule, why) => out.push([rule, src, why]), GN = VT_DE.GN;
+  const t = vtDeToks(txt), add = (rule, why) => out.push([rule, src, why, txt]), GN = VT_DE.GN;
   vtDePhrases(t, (art, noun) => {
     const [g, how] = vtDeGender(M, noun);
     if (g && !VT_DE.SIG[art].includes(g)) add("Artikel/Geschlecht", "„" + art + " … " + noun + "“, aber " + noun + " ist " + GN[g] + " (" + how + ")");
@@ -7753,7 +7763,7 @@ function vtTransNums(s, nw) {
 function vtTransCheck(en, de, src, out) {
   en = String(en || ""); de = String(de || "");
   if (!en.trim() || !de.trim()) return out;
-  const T = VT_TRANS, add = (rule, why) => out.push([rule, src, why]);
+  const T = VT_TRANS, add = (rule, why) => out.push([rule, src, why, en + " / " + de]);
   const a = vtTransNums(en), b = vtTransNums(de);
   if (a.join() !== b.join()) {
     if (!/\d+:\d+|\d+[.,]\d+|%|£|€|\$|\d\s*(am|pm)\b/.test(en + de)) add("Zahlen", "EN " + (a.join(", ") || "keine") + " ≠ DE " + (b.join(", ") || "keine") + ": " + en + " / " + de);
@@ -7766,9 +7776,9 @@ function vtTransCheck(en, de, src, out) {
   return out;
 }
 function vtTransAll() {
-  const out = []; let n = 0;
-  for (const [, v, id] of vtSenseEntries()) if (v && v.length >= 2) { n++; vtTransCheck(v[0], v[1], "Beispielsatz zu „" + id + "“", out); }
-  for (const [k, v] of Object.entries(DB.examples || {})) if (v && v.length >= 2) { n++; vtTransCheck(v[0], v[1], "Beispielsatz zu „" + k + "“", out); }
+  const out = [], rev = new Set(VT_REVIEWED.texts), skip = (v) => rev.has(String(v[0])) || rev.has(String(v[1])); let n = 0;
+  for (const [, v, id] of vtSenseEntries()) if (v && v.length >= 2 && !skip(v)) { n++; vtTransCheck(v[0], v[1], "Beispielsatz zu „" + id + "“", out); }
+  for (const [k, v] of Object.entries(DB.examples || {})) if (v && v.length >= 2 && !skip(v)) { n++; vtTransCheck(v[0], v[1], "Beispielsatz zu „" + k + "“", out); }
   return [out, n];
 }
 // Testsätze: Die Regeln müssen Fehler finden und dürfen richtige Sätze nicht melden (Geschlecht aus dem echten Lerninhalt).
@@ -7792,12 +7802,12 @@ function* vtLangSteps(cc, done) {
   let act = 0, t = performance.now();
   const texts = vtContentTexts(cc), rules = vtGrammarRules();
   const res = { en: { n: 0, unknown: new Map() }, de: { n: 0, unknown: new Map() }, grammar: [], texts: texts.length };
-  const deU = [], deSeen = new Set();
+  const deU = [], deSeen = new Set(), revT = new Set(VT_REVIEWED.texts), revW = new Set(VT_REVIEWED.words);
   for (let i = 0; i < texts.length; i++) {
     const [src, lang, txt, sent] = texts[i], known = lang === "en" ? vtSpell.en : vtSpell.de, u = res[lang];
     if (lang === "de" && !deSeen.has(txt)) { deSeen.add(txt); deU.push([src, txt]); }
-    for (const w of vtTokens(txt, lang)) { u.n++; if (!known(w) && !u.unknown.has(w)) u.unknown.set(w, src); }
-    if (lang === "en" && sent) vtGrammarCheck(rules, vtPlain(txt).replace(/’/g, "'")).forEach(([name, h]) => res.grammar.push([name, src, h]));
+    for (const w of vtTokens(txt, lang)) { u.n++; if (!known(w) && !u.unknown.has(w) && !revW.has(w)) u.unknown.set(w, src); }
+    if (lang === "en" && sent && !revT.has(txt)) vtGrammarCheck(rules, vtPlain(txt).replace(/’/g, "'")).forEach(([name, h]) => res.grammar.push([name, src, h, txt]));
     if (i % 2000 === 1999) { act += performance.now() - t; yield; t = performance.now(); }
   }
   // Deutsche Grammatik: erst Belege sammeln, dann jeden Text prüfen; danach Satz und Übersetzung vergleichen
@@ -7805,7 +7815,7 @@ function* vtLangSteps(cc, done) {
   for (let i = 0; i < deU.length; i++) { vtDeLearn(M, deU[i][1]); if (i % 3000 === 2999) { act += performance.now() - t; yield; t = performance.now(); } }
   vtDeFinish(M, RUBRICS.flatMap((r) => (r.pairs || []).map((p) => p.de)));
   res.deGrammar = [];
-  for (let i = 0; i < deU.length; i++) { vtDeCheck(M, deU[i][1], deU[i][0], res.deGrammar); if (i % 2000 === 1999) { act += performance.now() - t; yield; t = performance.now(); } }
+  for (let i = 0; i < deU.length; i++) { if (!revT.has(deU[i][1])) vtDeCheck(M, deU[i][1], deU[i][0], res.deGrammar); if (i % 2000 === 1999) { act += performance.now() - t; yield; t = performance.now(); } }
   [res.trans, res.transN] = vtTransAll();
   res.deModel = M; res.deN = deU.length;
   res.ms = Math.round(act + performance.now() - t);
