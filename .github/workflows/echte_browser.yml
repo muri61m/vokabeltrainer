@@ -97,8 +97,10 @@ jobs:
       - name: App in Edge prüfen
         shell: bash
         run: |
-          "$EDGEWEBDRIVER/msedgedriver.exe" --port=4444 &
-          sleep 3
+          treiber=$(cygpath -u "$EDGEWEBDRIVER")/msedgedriver.exe
+          "$treiber" --port=4444 > treiber.txt 2>&1 &
+          sleep 5
+          echo "::notice title=Edge-Treiber::$treiber · $(head -c 600 treiber.txt | tr '\r\n' '  ') · $(curl -s http://127.0.0.1:4444/status | head -c 300)"
           node tests/echt.mjs "Edge (Windows)" webdriver http://127.0.0.1:4444 '{"browserName":"MicrosoftEdge","ms:edgeOptions":{"args":["--window-size=1280,900","--autoplay-policy=no-user-gesture-required"]}}'
       - name: Ergebnis aufheben
         if: always()
@@ -115,6 +117,8 @@ jobs:
     name: Chrome (Android)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -126,17 +130,18 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          mkdir -p "$ANDROID_AVD_HOME"
           (yes || true) | sdkmanager --licenses > /dev/null
           sdkmanager --install "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > /dev/null
           echo no | avdmanager create avd -n geraet -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+          "$ANDROID_HOME/emulator/emulator" -list-avds
       - name: Android-Gerät starten
         run: |
           "$ANDROID_HOME/emulator/emulator" -avd geraet -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.txt 2>&1 &
           adb=$ANDROID_HOME/platform-tools/adb
-          timeout 600 "$adb" wait-for-device
+          timeout 180 "$adb" wait-for-device || { echo "::error title=Android-Gerät startet nicht (kein Fehler der App)::$(tail -c 1500 emulator.txt | tr '\r\n' '  ')"; exit 3; }
           for i in $(seq 1 120); do [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 5; done
-          "$adb" shell getprop ro.build.version.release
-          "$adb" shell dumpsys package com.android.chrome | grep versionName | head -1
+          echo "::notice title=Android-Gerät::Android $("$adb" shell getprop ro.build.version.release) · Chrome $("$adb" shell dumpsys package com.android.chrome | grep versionName | head -1)"
           "$adb" shell settings put global window_animation_scale 0
       - name: App in Chrome auf Android prüfen
         env:
