@@ -38,6 +38,8 @@ try {
         "Grammatik Englisch": L(r.grammar),
         "Grammatik Deutsch": L(r.deGrammar),
         "Übersetzung": L(r.trans),
+        "Übersetzung gehört zum Satz": L(r.lex),
+        "Satzform": L(r.form),
         "Nie wieder (behobene Fehler wieder da)": (r.never || []).map(([alt, quelle, anlass]) => ({ regel: "früher behoben: " + anlass, quelle, hinweis: alt, text: alt }))
       },
       geprueft: { texte: r.texts, deutsch: r.deN, satzpaare: r.transN, ms: r.ms }

@@ -20,7 +20,7 @@ Es gibt drei Arten von Meldungen unter „Issues“:
 
 | Kennzeichnung | Wer legt sie an | Inhalt |
 |---|---|---|
-| `pruefung` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „Automatische Prüfung …“: Funde der Prüfung in sechs Browsern samt Selbsttest. Titel „Sprachprüfung (LanguageTool) …“: Hinweise der zweiten, unabhängigen Grammatikprüfung |
+| `pruefung` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „Automatische Prüfung …“: Funde der Prüfung in sechs Browsern samt Selbsttest. Titel „Sprachprüfung (LanguageTool) …“: Hinweise der zweiten, unabhängigen Grammatikprüfung. Titel „Echte Browser …“: Fehler in Safari, Edge oder Chrome auf echten Betriebssystemen |
 | `meldung` | Murat über „⚑ Melden“ in der App (`muri61m`) | eine Stelle, die ihm beim Lernen falsch vorkam |
 | `lektorat` | diese Korrektur selbst in Schritt L (läuft unter `muri61m`) | Funde des Lektorats, die noch offen sind |
 
@@ -80,6 +80,13 @@ gh api "repos/muri61m/vokabeltrainer/issues?labels=lektorat&state=open" --jq '.[
     fi
   done
   ```
+- **Echte Browser einmal am Tag:** Ist der letzte Lauf von „Echte Browser“ älter als 20 Stunden, auch ihn starten. Auf sein Ergebnis nicht warten (Macs sind bei GitHub oft knapp); eine Meldung daraus bearbeitet der nächste Lauf.
+  ```bash
+  letzte=$(gh api "repos/muri61m/vokabeltrainer/actions/workflows/echte_browser.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0].created_at // "1970-01-01T00:00:00Z"')
+  if [ $(( $(date +%s) - $(date -d "$letzte" +%s) )) -gt 72000 ]; then
+    gh api -X POST repos/muri61m/vokabeltrainer/actions/workflows/echte_browser.yml/dispatches -f ref=main && echo "Echte Browser selbst gestartet (letzter Lauf: $letzte)"
+  fi
+  ```
 - Läuft die Prüfung oder die Sprachprüfung noch (auch eine gerade selbst gestartete), bis zu 40 Minuten warten und dann erst nach Meldungen sehen. Ein Prüfungslauf dauert etwa 20 Minuten, eine Sprachprüfung etwa 7.
   ```bash
   gh api "repos/muri61m/vokabeltrainer/actions/runs?branch=main&per_page=8" --jq '.workflow_runs[] | select(.name=="Prüfung" or (.name|startswith("Sprachprüfung"))) | {id, name, event, status, conclusion, created_at}'
@@ -101,6 +108,10 @@ node tests/inhalt.mjs --json     # dieselben Daten als JSON
 ```
 
 - Für `pruefung` mit Titel „Automatische Prüfung …“: Ist die Liste leer, die Meldung aber offen, war der Fehler technisch (siehe Grenzen).
+  - Abschnitt „Gegenprobe“ (der Selbsttest findet eingebaute Fehler schlechter als verlangt) und „Darstellung“ (etwas ragt heraus oder ist schlecht lesbar): immer technisch.
+  - Abschnitt „Lernverlauf“: technisch, außer es nennt einzelne Karten, die ihre richtige Antwort ablehnen; dann wie einen Fund an dieser Karte prüfen.
+- Für `pruefung` mit Titel „Echte Browser …“: technisch (siehe Grenzen), außer eine rote Selbsttest-Zeile nennt einen Text; dann steht er auch in `tests/inhalt.mjs`.
+- Liste „Übersetzung gehört zum Satz“: Die Regel vergleicht die Wörter beider Sprachen. Eine freie, aber richtige Übersetzung ist ein Fehlalarm: nicht ändern, in der Meldung nennen (die Ausnahmeliste `VT_LEX.OK` gehört zu den Prüfregeln). Liste „Satzform“: doppelte Wörter, Großschreibung am Satzanfang, Satzzeichen, Leerzeichen.
 - Für `pruefung` mit Titel „Sprachprüfung (LanguageTool) …“: Die Hinweise stehen in der Meldung selbst (Sprache, Regel, Text, Stelle, Hinweis, Vorschlag, Quelle), `tests/inhalt.mjs` kennt sie nicht. LanguageTool läuft nur auf GitHub, nicht hier.
   - Jeden Hinweis wie einen Fund behandeln (Schritt 2). LanguageTool ist eine zweite Meinung und irrt oft, besonders bei Eigennamen, Lückensätzen und Wortpaaren ohne Satz.
   - Steht „lief nicht“ im Titel: technisch (siehe Grenzen).

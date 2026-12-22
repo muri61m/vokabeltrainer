@@ -24,6 +24,16 @@ Bei jeder Änderung, zweimal täglich (früh und nachmittags; GitHub startet gep
 
 **Lerninhalt:** Der Selbsttest der App prüft dabei alle Texte: Rechtschreibung Englisch (britisch) und Deutsch, Grammatik Englisch (z. B. „has went“, „a apple“, „He go“), Grammatik Deutsch (Artikel und Geschlecht wie „ein Frage“ oder „zur Bahnhof“, Fall wie „im Gartens“, Verbform wie „Wir ist“, Komma vor dass/weil/obwohl …, das/dass, kleingeschriebene Nomen, großes „Ich“ nach einem Komma) und ob Beispielsatz und Übersetzung zusammenpassen (Zahlen, Zahlwörter, Frage/Aussage, Verneinung). Absichtlich falsche Testsätze stellen sicher, dass die Regeln anschlagen. Jede gelbe Inhaltszeile gilt hier als Fehler. **Nie wieder:** Jeder schon behobene Fehler steht in einer Liste in der App; taucht einer wieder auf (etwa durch eine ältere Kopie der Datei), wird der Selbsttest rot.
 
+**Passt die Übersetzung?** Der Selbsttest vergleicht außerdem die Wörter beider Sprachen. Er meldet, wenn eine Übersetzung nicht zum Satz gehört, ein Nomen oder eine Zahl nicht passt, der Fall falsch ist („mit den Mann“), ein Wort doppelt steht oder ein Satzzeichen fehlt.
+
+**Gegenprobe:** Der Selbsttest wird selbst getestet. GitHub baut bei jeder Prüfung rund 2.000 Fehler aus 37 Fehlerarten probeweise in richtige Sätze ein und misst, wie viele der Selbsttest findet (Stand Version 11: 94 %). Sinkt eine Fehlerart unter ihre Mindestquote, wird die Prüfung rot. Ein fehlendes kleines Wort („the“, „a“, „to“) erkennt der Selbsttest fast nie; dafür gibt es LanguageTool und das Lektorat.
+
+**Lernverlauf:** 60 Lerntage mit Fehlern, Pausen und Zeitumstellung, danach Sicherung auf ein „neues Gerät“, Updates von drei alten Versionen und für jede Karte eine richtige und eine falsche Antwort.
+
+**Darstellung:** Jede Ansicht auf 10 Bildschirmgrößen (kleines Handy bis großer Monitor, quer, hell und dunkel, große und sehr große Schrift): Nichts ragt heraus, nichts ist verdeckt oder abgeschnitten, alles ist lesbar und antippbar.
+
+**Echte Browser** (Actions → **Echte Browser**): Nach jeder Änderung an der App und einmal täglich prüft GitHub zusätzlich in Safari auf dem Mac, Safari im iPhone-Simulator, Edge auf Windows und Chrome auf einem Android-Gerät (Emulator). Fehler der App erscheinen unter **Issues** als „Echte Browser: Fehler gefunden“. Startet nur der Prüfrechner nicht, wird der Lauf rot, aber es gibt keine Meldung.
+
 **Zweite Grammatikprüfung (LanguageTool):** Nach jeder Inhaltsänderung und zweimal täglich prüft GitHub alle englischen und deutschen Lerntexte zusätzlich mit dem freien Prüfprogramm LanguageTool (feste Version, von Maven Central). Es läuft nur auf dem GitHub-Prüfrechner, kein Text verlässt ihn, und in der App ändert sich dadurch nichts. Neue Hinweise erscheinen unter **Issues** als „Sprachprüfung (LanguageTool): N neue Hinweise“ (Kennzeichnung `pruefung`). Von Hand geprüfte Fehlalarme stehen mit Grund in `tests/sprachpruefung_bekannt.json`.
 
 **Wenn etwas gefunden wird:** Der Durchlauf wird rot, und unter **Issues** entsteht eine Meldung „Automatische Prüfung: Fehler gefunden“ mit der Liste der betroffenen Sätze (bei weiteren Funden wird sie ergänzt). Ist die Prüfung wieder grün, wird die Meldung automatisch geschlossen. Gemeldet wird nur, wenn der aktuelle Stand geprüft wurde: Ein mit „Re-run“ / „Erneut ausführen“ neu gestarteter alter Lauf prüft einen alten Stand und legt keine Meldung an. Den aktuellen Stand prüft **Actions** → **Prüfung** → **Run workflow**.
@@ -54,6 +64,11 @@ Die Sprachausgabe wird dabei simuliert: geprüft wird, was die App an das Gerät
 | `tests/pruefung.mjs` | automatische Prüfung (läuft auf GitHub) |
 | `tests/modi.mjs` | spielt alle Übungsmodi durch (Teil der Prüfung) |
 | `tests/robust.mjs` | Störfälle: Speicher, kaputte Daten, Uhrzeit, großer Lernstand (läuft auf GitHub) |
+| `tests/gegenprobe.mjs` | misst, wie viele eingebaute Fehler der Selbsttest findet |
+| `tests/lernen.mjs` | 60 Lerntage, Sicherung, Update von alten Versionen, Antworten aller Karten |
+| `tests/ansicht.mjs` | alle Ansichten auf 10 Bildschirmgrößen |
+| `tests/echt.mjs` | Prüfung in echten Browsern (Safari, Edge, Chrome auf Android) |
+| `tests/bericht.mjs` | zeigt die Ergebnisse der Zusatzprüfungen auf GitHub an |
 | `tests/inhalt.mjs` | listet alle Funde der Inhaltsprüfung vollständig auf (für die Korrektur) |
 | `tests/sprachpruefung.mjs` | zweite Grammatikprüfung mit LanguageTool (läuft nur auf GitHub) |
 | `tests/sprachpruefung_bekannt.json` | Einstellungen und von Hand geprüfte Fehlalarme der Sprachprüfung |
@@ -63,3 +78,9 @@ Die Sprachausgabe wird dabei simuliert: geprüft wird, was die App an das Gerät
 | `KORREKTUR.md` | feste Arbeitsanweisung der automatischen Korrektur |
 | `.github/workflows/pruefung.yml` | Zeitplan und Browser der Prüfung |
 | `.github/workflows/sprachpruefung.yml` | Zeitplan der Sprachprüfung (LanguageTool) |
+| `.github/workflows/echte_browser.yml` | Zeitplan und Geräte der Prüfung in echten Browsern |
+
+## Quellen
+
+- **Geschlecht und Fälle deutscher Nomen** (nur für den Selbsttest, 4.869 Formen in `index.html`): aus dem Datensatz „german-nouns“ 1.2.5, Daten aus dem deutschen Wiktionary, Lizenz [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de), für die App gekürzt und umgerechnet.
+- Weitere Hinweise zu Wortlisten stehen als Kommentar an der jeweiligen Stelle in `index.html`.

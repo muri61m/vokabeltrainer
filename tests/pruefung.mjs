@@ -388,6 +388,22 @@ await step("Heute fällig", async () => {
   await ctx.close();
 });
 
+// 11b) Stimmenwahl: Hochdeutsch und britisches Englisch zuerst, auch wenn das Gerät andere Stimmen vorher nennt oder „de_DE“ schreibt
+await step("Stimmenwahl", async () => {
+  const { ctx, page } = await openApp("normal");
+  const r = await page.evaluate(() => {
+    const waehle = (liste) => { speechSynthesis.getVoices = () => liste.map(([name, lang]) => ({ name, lang, localService: true, voiceURI: name })); speech.preferredVoiceDe = speech.preferredVoiceEn = ""; speech.loadVoices(); return [speech.selectedVoiceDe && speech.selectedVoiceDe.name, speech.selectedVoiceEn && speech.selectedVoiceEn.name].join(" + "); };
+    return [
+      waehle([["Ingrid Online (Natural)", "de-AT"], ["Aria Online (Natural)", "en-US"], ["Katja Online (Natural)", "de-DE"], ["Sonia Online (Natural)", "en-GB"]]),
+      waehle([["Deutsch Österreich", "de_AT"], ["Deutsch Deutschland", "de_DE"], ["English US", "en_US"], ["English UK", "en_GB"]]),
+      waehle([["Ingrid Online (Natural)", "de-AT"], ["English US", "en-US"]]),
+    ];
+  });
+  const soll = ["Katja Online (Natural) + Sonia Online (Natural)", "Deutsch Deutschland + English UK", "Ingrid Online (Natural) + English US"];
+  check(JSON.stringify(r) === JSON.stringify(soll), "Stimmenwahl: Hochdeutsch und britisches Englisch zuerst", r.join(" · "));
+  await ctx.close();
+});
+
 // 12) Offline (nur Chromium: Service Worker lässt sich hier zuverlässig prüfen)
 if (BROWSER === "chromium") await step("Offline", async () => {
   const { ctx, page, errors } = await openApp("normal");
