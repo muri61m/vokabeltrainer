@@ -3,20 +3,36 @@
 // Ohne Zusatzpakete: gesteuert wird über die Schnittstelle, die der Browser selbst mitbringt.
 // Aufruf: node tests/echt.mjs <Name> webdriver <http://127.0.0.1:4444> '<capabilities als JSON>'
 //         node tests/echt.mjs <Name> cdp <http://127.0.0.1:9222> [Adresse der App aus Sicht des Geräts, z. B. http://127.0.0.1:8123]
+//         node tests/echt.mjs <Name> seite "<Befehl, der eine Adresse im Browser öffnet>"   (z. B. "xcrun simctl openurl GERÄT")
+//           Ohne Fernsteuerung: Der Prüfserver hängt an die ausgelieferte Seite ein kleines Skript an, das die Prüfschritte
+//           abholt und ausführt. Tippen und Eingeben sind dabei nachgestellt. Die Dateien selbst bleiben unverändert.
 // Rückgabe: 0 = in Ordnung · 1 = Fehler in der App · 3 = Browser ließ sich nicht steuern (kein Fehler der App)
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [NAME, ART, ZIEL, EXTRA] = process.argv.slice(2);
-if (!NAME || !/^(webdriver|cdp)$/.test(ART) || !ZIEL) { console.error("Aufruf siehe Dateikopf"); process.exit(3); }
+if (!NAME || !/^(webdriver|cdp|seite)$/.test(ART) || !ZIEL) { console.error("Aufruf siehe Dateikopf"); process.exit(3); }
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png" };
-const server = http.createServer((q, s) => {
+// Weg „seite“: Skript in der Seite holt Befehle ab (POST, damit der Offline-Dienst nichts zwischenspeichert) und schickt Ergebnisse zurück
+const HELFER = `<script>(async()=>{const ich=String(Math.random());for(;;){try{const r=await fetch("/__befehl",{method:"POST",body:ich});if(r.status!==200)continue;const b=await r.json();let a;try{a={r:await (0,eval)(b.code)}}catch(e){a={e:String((e&&e.stack)||e)}}await fetch("/__antwort",{method:"POST",body:JSON.stringify({id:b.id,...a})})}catch(_){await new Promise(r=>setTimeout(r,500))}}})()</` + `script>`;
+const post = { wartend: null, befehle: [], offen: new Map(), seite: "", neu: () => {} };
+const lies = (q) => new Promise((r) => { let b = ""; q.on("data", (c) => (b += c)); q.on("end", () => r(b)); });
+const gib = () => { if (post.wartend && post.befehle.length) { const s = post.wartend; post.wartend = null; s.writeHead(200, { "Content-Type": "application/json" }); s.end(JSON.stringify(post.befehle.shift())); } };
+const server = http.createServer(async (q, s) => {
+  if (ART === "seite" && q.method === "POST") {
+    const b = await lies(q);
+    if (q.url === "/__befehl") { if (b !== post.seite) { post.seite = b; post.neu(); } if (post.wartend) { post.wartend.writeHead(204); post.wartend.end(); } post.wartend = s; setTimeout(() => { if (post.wartend === s) { post.wartend = null; s.writeHead(204); s.end(); } }, 20000); gib(); return; }
+    if (q.url === "/__antwort") { const a = JSON.parse(b), o = post.offen.get(a.id); if (o) { post.offen.delete(a.id); o(a); } s.writeHead(204); s.end(); return; }
+  }
   const f = path.join(ROOT, decodeURIComponent(new URL(q.url, "http://x").pathname).replace(/^\/+/, "") || "index.html");
   if (!f.startsWith(ROOT + path.sep) || !TYPES[path.extname(f)] || !fs.existsSync(f)) { s.writeHead(404); s.end(); return; }
-  s.writeHead(200, { "Content-Type": TYPES[path.extname(f)], "Cache-Control": "no-cache" }); fs.createReadStream(f).pipe(s);
+  s.writeHead(200, { "Content-Type": TYPES[path.extname(f)], "Cache-Control": "no-cache" });
+  if (ART === "seite" && f.endsWith("index.html")) { s.end(fs.readFileSync(f, "utf8").replace("</head>", () => HELFER + "</head>")); return; }
+  fs.createReadStream(f).pipe(s);
 });
 await new Promise((r) => server.listen(Number(process.env.PORT_APP || 0), "127.0.0.1", r));
 const URL_APP = `http://127.0.0.1:${server.address().port}/index.html`;
@@ -58,9 +74,19 @@ async function cdp() {
     type: async (sel, text) => { await tap(sel); await ruf("Input.insertText", { text }); }, shot: async () => Buffer.from((await ruf("Page.captureScreenshot", { format: "png" })).data, "base64"), ende: async () => ws.close() };
 }
 
+async function seite() {
+  let nr = 0; const neueSeite = (ms) => new Promise((r, x) => { const uhr = setTimeout(() => x(new Error("Die App hat sich im Browser nicht gemeldet")), ms); post.neu = () => { clearTimeout(uhr); post.neu = () => {}; r(); }; });
+  const mach = (fn, arg) => new Promise((r, x) => { const id = ++nr, uhr = setTimeout(() => { post.offen.delete(id); x(new Error("Zeitüberschreitung in der Seite")); }, 400000); post.offen.set(id, (a) => { clearTimeout(uhr); a.e ? x(new Error("Seite: " + a.e.slice(0, 400))) : r(a.r); }); post.befehle.push({ id, code: `(${fn})(${JSON.stringify(arg === undefined ? null : arg)})` }); gib(); });
+  return { info: "gesteuert über die Seite", goto: async (u) => { const da = neueSeite(120000), [c, ...a] = ZIEL.split(" "); const k = spawn(c, [...a, u], { stdio: "ignore", detached: true }); k.on("error", () => {}); k.unref(); await da; },
+    reload: async () => { const da = neueSeite(120000); await mach(() => { setTimeout(() => location.reload(), 50); }); await da; }, eval: mach,
+    tap: (sel) => mach((s) => { const e = document.querySelector(s); e.scrollIntoView({ block: "center" }); e.click(); }, sel),
+    type: (sel, text) => mach(([s, t]) => { const e = document.querySelector(s); e.focus(); if (!document.execCommand("insertText", false, t)) { e.value = t; e.dispatchEvent(new Event("input", { bubbles: true })); } }, [sel, text]),
+    shot: async () => { throw new Error("kein Bild"); }, ende: async () => {} };
+}
+
 let d;
 for (let versuch = 1; ; versuch++) {
-  try { d = await (ART === "cdp" ? cdp() : webdriver()); await d.goto(URL_APP); break; } catch (e) { console.log(`Versuch ${versuch}: Browser nicht bereit – ${e.message}${e.cause ? " (" + (e.cause.code || e.cause.message) + ")" : ""}`); if (d) await d.ende().catch(() => {}); d = null; if (versuch >= 5) { console.log(`::error title=${NAME}: Browser ließ sich nicht starten (kein Fehler der App)::${e.message.replace(/\n/g, " ").slice(0, 300)}`); process.exit(3); } await warte(15000); }
+  try { d = await { cdp, webdriver, seite }[ART](); await d.goto(URL_APP); break; } catch (e) { console.log(`Versuch ${versuch}: Browser nicht bereit – ${e.message}${e.cause ? " (" + (e.cause.code || e.cause.message) + ")" : ""}`); if (d) await d.ende().catch(() => {}); d = null; if (versuch >= 5) { console.log(`::error title=${NAME}: Browser ließ sich nicht starten (kein Fehler der App)::${e.message.replace(/\n/g, " ").slice(0, 300)}`); process.exit(3); } await warte(15000); }
 }
 console.log(`Prüfung: ${NAME} · ${d.info}`);
 
@@ -117,15 +143,25 @@ await schritt("Sicherung", async () => {
   check(r.n > 0 && r.leer === 0 && r.nach === r.n && r.gleich, "Sicherungscode stellt den Lernstand her", `${r.n} Wörter vorher, ${r.nach} nachher`);
 });
 await schritt("Sprachausgabe", async () => {
-  const r = await d.eval(async () => { if (!("speechSynthesis" in window)) return { fehlt: 1 }; for (let i = 0; i < 20 && !speechSynthesis.getVoices().length; i++) await new Promise((r) => setTimeout(r, 250)); const v = speechSynthesis.getVoices(), n0 = window.vtTts.log.length; try { speech.unlock(); say("Good morning", "en", true); } catch (e) { return { e: String(e) }; } await new Promise((r) => setTimeout(r, 5000)); return { n: v.length, en: v.filter((x) => /^en/i.test(x.lang)).length, de: v.filter((x) => /^de/i.test(x.lang)).length, log: window.vtTts.log.slice(n0).map((x) => x.voice + ": " + x.result).join(" | ") }; });
+  const r = await d.eval(async () => {
+    if (!("speechSynthesis" in window)) return { fehlt: 1 };
+    for (let i = 0; i < 20 && !speechSynthesis.getVoices().length; i++) await new Promise((r) => setTimeout(r, 250));
+    const v = speechSynthesis.getVoices(), zahl = (l) => v.filter((x) => x.lang.toLowerCase().startsWith(l)).length, sprich = async (text, l) => {
+      const n0 = window.vtTts.log.length; speech.unlock(); say(text, l, true);
+      for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 250)); if (window.vtTts.log.slice(n0).some((x) => /fertig/.test(x.result))) break; }
+      return window.vtTts.log.slice(n0).map((x) => x.voice + ": " + x.result).join(" | ");
+    };
+    try { return { n: v.length, en: zahl("en"), de: zahl("de"), logEn: await sprich("Good morning", "en"), logDe: await sprich("Guten Morgen", "de") }; } catch (e) { return { e: String(e) }; }
+  });
   check(!r.fehlt && !r.e, "Sprachausgabe ist vorhanden und lässt sich starten", r.e || "");
-  note("INFO", "Stimmen auf diesem Prüfgerät", r.fehlt ? "keine Schnittstelle" : `${r.n} Stimmen (Englisch ${r.en}, Deutsch ${r.de}) · Ergebnis: ${r.log || "ohne Rückmeldung"}`);
+  // Hat das Prüfgerät eine Stimme, muss sie den Text auch wirklich zu Ende sprechen (Edge ohne Tonausgabe und iPhone ohne echten Fingertipp: nur Anzeige)
+  for (const [l, name] of [["en", "Englisch"], ["de", "Deutsch"]]) { const log = r[l === "en" ? "logEn" : "logDe"] || "ohne Rückmeldung"; if (r[l] && !/Edge|iPhone/.test(NAME)) check(/fertig/.test(log), `${name} wird bis zum Ende vorgelesen`, `${r[l]} Stimmen · ${log}`); else note("INFO", `Stimme ${name}`, `${r[l] || 0} Stimmen · ${log}`); }
   const sw = await d.eval(async () => { if (!("serviceWorker" in navigator)) return "vom Browser hier nicht angeboten"; const r = await Promise.race([navigator.serviceWorker.ready.then(() => "bereit"), new Promise((r) => setTimeout(() => r("nicht bereit nach 20 Sekunden"), 20000))]); return r; });
   note("INFO", "Offline-Dienst", sw);
   const f = await fehler(); check(!f, "Keine Skriptfehler", f);
 });
 try { fs.mkdirSync(path.join(ROOT, "ergebnis_bilder"), { recursive: true }); await ueben(); await warte(500); fs.writeFileSync(path.join(ROOT, "ergebnis_bilder", NAME.replace(/[^\wäöüß-]+/gi, "_") + ".png"), await d.shot()); } catch (_) {}
-await d.ende(); server.close();
+await d.ende(); server.close(); server.closeAllConnections();
 
 const fails = results.filter((r) => r.status === "FEHL"), oks = results.filter((r) => r.status === "OK").length;
 console.log(`\nErgebnis: ${oks} OK, ${fails.length} FEHL`);
