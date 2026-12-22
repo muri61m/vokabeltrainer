@@ -74,6 +74,7 @@ function pruefe([touch, sehrGross]) {
     const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) { if (getComputedStyle(e).position !== "fixed") out.push(["nicht erreichbar", `${wo(e)} liegt auch nach dem Rollen außerhalb`]); continue; }
     const t = document.elementFromPoint(x, y);
+    if (t && t.closest(".vt-bar")) continue; // Hinweisleiste liegt absichtlich über der Kopfzeile, bis man sie wegtippt
     if (t && t !== e && !e.contains(t) && !t.contains(e) && !(e.labels && [...e.labels].some((l) => l.contains(t))) && !(e.closest("label") && e.closest("label").contains(t))) out.push(["verdeckt", `${wo(e)} von ${wo(t)}`]);
   }
   scrollTo(x0, y0);
@@ -134,6 +135,14 @@ async function groesse(g) {
   for (const id of ["btn-tools-menu", "btn-stats", "btn-voices", "btn-data", "btn-goal", "btn-news", "btn-rubrics", "btn-diag", "btn-coach", "btn-problem", "btn-report", "btn-reports", "btn-contact", "btn-errdiag", "btn-dict"]) {
     if (!(await page.evaluate((id) => !!document.getElementById(id), id))) continue;
     await page.evaluate(zuUeben); await ansicht("Fenster " + id.replace("btn-", ""), (id) => document.getElementById(id).click(), id, id === "btn-diag" ? 2500 : 500);
+  }
+  // Gemeldete Karten: Fenster „Karte pausiert“, Liste mit pausierter und geprüfter Karte, Hinweis nach der Prüfung
+  if (await page.evaluate(() => typeof vtPauseInfo === "function")) {
+    await page.evaluate(zuUeben);
+    await ansicht("Karte pausiert", () => { const lang = ALL.slice().sort((x, y) => (y.de + y.en).length - (x.de + x.en).length)[0], eintrag = (p, t) => ({ t: new Date(t).toISOString(), id: makePairId(p), de: p.de, en: p.en, kinds: ["de"], note: "", pause: true }), a = [eintrag(lang, Date.now()), eintrag(ALL[0], Date.now() - 864e5)]; vtSaveReports(a); VT_GEPRUEFT.unshift([a[1].id, new Date().toISOString().slice(0, 16) + "Z", "korrigiert"]); vtPauseInfo(a[0], false); });
+    await page.evaluate(zuUeben); await ansicht("Gemeldete Fehler mit pausierter Karte", () => openReportList());
+    await page.evaluate(zuUeben); await ansicht("Hinweis: Meldung geprüft", () => vtRepNews());
+    await page.evaluate(() => { document.querySelectorAll(".vt-bar").forEach((e) => e.remove()); VT_GEPRUEFT.shift(); vtSaveReports([]); });
   }
   await page.evaluate(zuUeben);
   for (const [name, wo] of [["Uni-Start", "uni"], ["Uni-Phrasenbuch", "phrasebook"], ["Lernpfad", "course"], ["Bibliothek", "library"], ["Woche", "week"], ["Üben (Lernpfad)", "practice"], ["Tests", "tests"], ["Statistik (Lernpfad)", "stats"], ["Profil", "profile"], ["Einstufung", "placement"], ["Tutor", "tutor"]]) await ansicht(name, (w) => window.vtCourse.open(w), wo, 600);

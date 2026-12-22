@@ -2,7 +2,7 @@ name: Mac nachholen
 
 # GitHub hat für Safari oft keinen Mac frei. Dann startet der Teil „Safari“ gar nicht, und der Lauf „Echte Browser“ wird rot,
 # obwohl an der App nichts kaputt ist. Diese Aufgabe holt genau diesen Teil nach: bis zu dreimal, mit Pause dazwischen.
-# Ist ein Teil wirklich gelaufen und hat Fehler gefunden, wird nichts wiederholt.
+# Ein Teil, der wirklich gelaufen ist und Fehler gefunden hat, wird nicht wiederholt.
 on:
   workflow_run:
     workflows: ["Echte Browser"]
@@ -32,12 +32,12 @@ jobs:
           for versuch in 1 2 3; do
             # „ohne Rechner“: nicht erfolgreich beendet und kein einziger Schritt gelaufen
             jobs=$(gh api "$LAUF/jobs" --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")]')
-            offen=$(jq length <<< "$jobs"); ohne=$(jq '[.[] | select((.steps | length) == 0)] | length' <<< "$jobs")
-            if [ "$offen" = 0 ]; then echo "::notice title=Nachgeholt::Alle echten Browser sind geprüft."; exit 0; fi
-            if [ "$offen" != "$ohne" ]; then echo "::notice title=Nichts nachzuholen::Ein Teil ist gelaufen und rot. Das ist ein echtes Ergebnis."; exit 0; fi
+            ohne=$(jq -r '[.[] | select((.steps | length) == 0) | .id] | first // empty' <<< "$jobs")
+            if [ "$(jq length <<< "$jobs")" = 0 ]; then echo "::notice title=Nachgeholt::Alle echten Browser sind geprüft."; exit 0; fi
+            if [ -z "$ohne" ]; then echo "::notice title=Nichts nachzuholen::Alle Teile sind gelaufen. Rot ist hier ein echtes Ergebnis."; exit 0; fi
             [ "$versuch" = 1 ] || sleep 1200
             if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$STAND" ]; then echo "::notice title=Nicht nachgeholt::Es gibt schon einen neueren Stand."; exit 0; fi
-            gh api -X POST "$LAUF/rerun-failed-jobs"
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/jobs/$ohne/rerun"
             sleep 60
             for i in $(seq 1 85); do
               [ "$(gh api "$LAUF" --jq .status)" = "completed" ] && break

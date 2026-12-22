@@ -36,6 +36,7 @@ const server = http.createServer(async (q, s) => {
 });
 await new Promise((r) => server.listen(Number(process.env.PORT_APP || 0), "127.0.0.1", r));
 const URL_APP = `http://127.0.0.1:${server.address().port}/index.html`;
+const PAUSE = Number(process.env.TON_PAUSE || 20000); // Wartezeit, wenn das Gerät eine Sprache noch nicht sprechen kann (Stimme lädt)
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [], note = (status, name, detail = "") => { results.push({ status, name, detail: String(detail) }); console.log(`${status.padEnd(5)} ${name}${detail ? " – " + detail : ""}`); }, check = (ok, name, detail) => { note(ok ? "OK" : "FEHL", name, detail); return ok; };
 
@@ -146,16 +147,35 @@ await schritt("Sprachausgabe", async () => {
   const r = await d.eval(async () => {
     if (!("speechSynthesis" in window)) return { fehlt: 1 };
     for (let i = 0; i < 20 && !speechSynthesis.getVoices().length; i++) await new Promise((r) => setTimeout(r, 250));
-    const v = speechSynthesis.getVoices(), zahl = (l) => v.filter((x) => x.lang.toLowerCase().startsWith(l)).length, sprich = async (text, l) => {
+    const v = speechSynthesis.getVoices(), zahl = (l) => v.filter((x) => x.lang.toLowerCase().startsWith(l)).length;
+    return { en: zahl("en"), de: zahl("de") };
+  });
+  // Die App spricht (über denselben Weg wie die 🔊-Knöpfe)
+  const app = (text, l) => d.eval(async ([text, l]) => {
+    try {
       const n0 = window.vtTts.log.length; speech.unlock(); say(text, l, true);
       for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 250)); if (window.vtTts.log.slice(n0).some((x) => /fertig/.test(x.result))) break; }
-      return window.vtTts.log.slice(n0).map((x) => x.voice + ": " + x.result).join(" | ");
-    };
-    try { return { n: v.length, en: zahl("en"), de: zahl("de"), logEn: await sprich("Good morning", "en"), logDe: await sprich("Guten Morgen", "de") }; } catch (e) { return { e: String(e) }; }
-  });
-  check(!r.fehlt && !r.e, "Sprachausgabe ist vorhanden und lässt sich starten", r.e || "");
-  // Hat das Prüfgerät eine Stimme, muss sie den Text auch wirklich zu Ende sprechen (Edge ohne Tonausgabe und iPhone ohne echten Fingertipp: nur Anzeige)
-  for (const [l, name] of [["en", "Englisch"], ["de", "Deutsch"]]) { const log = r[l === "en" ? "logEn" : "logDe"] || "ohne Rückmeldung"; if (r[l] && !/Edge|iPhone/.test(NAME)) check(/fertig/.test(log), `${name} wird bis zum Ende vorgelesen`, `${r[l]} Stimmen · ${log}`); else note("INFO", `Stimme ${name}`, `${r[l] || 0} Stimmen · ${log}`); }
+      return window.vtTts.log.slice(n0).map((x) => x.voice + ": " + x.result).join(" | ") || "ohne Rückmeldung";
+    } catch (e) { return "Skriptfehler: " + e; }
+  }, [text, l]);
+  // Gegenprobe: Kann das Gerät diese Sprache ohne die App sprechen?
+  const geraet = (text, l) => d.eval(([text, l]) => new Promise((ok) => {
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = l; u.onend = () => ok("fertig"); u.onerror = (e) => ok("Fehler: " + e.error); window.__u = u; setTimeout(() => speechSynthesis.speak(u), 200); setTimeout(() => ok("keine Rückmeldung"), 15000);
+  }), [text, l]);
+  check(!r.fehlt, "Sprachausgabe ist vorhanden");
+  // Hat das Prüfgerät eine Stimme, muss die App den Text wirklich zu Ende sprechen lassen (Edge ohne Tonausgabe und iPhone ohne echten Fingertipp: nur Anzeige).
+  // Klappt es nicht, entscheidet die Gegenprobe: Spricht das Gerät ohne die App, ist es ein Fehler der App. Kann es die Sprache gar nicht (Stimme lädt noch), wird bis zu viermal gewartet und dann nur angezeigt.
+  if (!r.fehlt) for (const [l, name, text, lang, probe] of [["en", "Englisch", "Good morning", "en-GB", "Good day"], ["de", "Deutsch", "Guten Morgen", "de-DE", "Guten Tag"]]) {
+    let log = await app(text, l), kann = "";
+    check(!/^Skriptfehler/.test(log), `Vorlesen startet fehlerfrei (${name})`, /^Skriptfehler/.test(log) ? log : "");
+    if (!r[l] || /Edge|iPhone/.test(NAME)) { note("INFO", `Stimme ${name}`, `${r[l]} Stimmen · ${log}`); continue; }
+    for (let i = 0; i < 4 && !/fertig/.test(log); i++) {
+      kann = await geraet(probe, lang); if (kann !== "fertig" && i < 3) await warte(PAUSE);
+      log = await app(text, l); if (kann === "fertig") break;
+    }
+    if (/fertig/.test(log) || kann === "fertig") check(/fertig/.test(log), `${name} wird bis zum Ende vorgelesen`, `${r[l]} Stimmen · ${log}${kann === "fertig" ? " · ohne die App spricht das Gerät" : ""}`);
+    else note("INFO", `Stimme ${name}`, `Das Prüfgerät kann ${name} gerade nicht sprechen, auch nicht ohne die App (${kann}) · ${log}`);
+  }
   const wahl = await d.eval(() => { speech.loadVoices(); const n = (x) => String((x && x.lang) || "").replace("_", "-").toLowerCase(), v = window.speechSynthesis ? speechSynthesis.getVoices() : []; return { de: n(speech.selectedVoiceDe), en: n(speech.selectedVoiceEn), hatDe: v.some((x) => n(x) === "de-de"), hatEn: v.some((x) => n(x) === "en-gb") }; });
   check((!wahl.hatDe || wahl.de === "de-de") && (!wahl.hatEn || wahl.en === "en-gb"), "Gewählt sind Stimmen für Hochdeutsch und britisches Englisch, wenn vorhanden", `${wahl.de || "keine"}, ${wahl.en || "keine"}`);
   const sw = await d.eval(async () => { if (!("serviceWorker" in navigator)) return "vom Browser hier nicht angeboten"; const r = await Promise.race([navigator.serviceWorker.ready.then(() => "bereit"), new Promise((r) => setTimeout(() => r("nicht bereit nach 20 Sekunden"), 20000))]); return r; });
