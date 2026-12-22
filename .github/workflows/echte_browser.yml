@@ -25,60 +25,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  safari-mac:
-    name: Safari (Mac)
+  # Mac und iPhone auf demselben Prüfrechner: GitHub hat oft nur wenige Macs frei
+  safari:
+    name: Safari (Mac und iPhone-Simulator)
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Fernsteuerung von Safari einschalten
-        run: sudo safaridriver --enable
-      - name: App in Safari prüfen
-        run: |
-          safaridriver -p 4444 &
-          sleep 3
-          node tests/echt.mjs "Safari (Mac)" webdriver http://127.0.0.1:4444 '{"browserName":"safari"}'
-      - name: Ergebnis aufheben
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ergebnis-safari-mac
-          path: |
-            ergebnis/
-            ergebnis_bilder/
-          if-no-files-found: ignore
-          retention-days: 14
-
-  safari-iphone:
-    name: Safari (iPhone-Simulator)
-    runs-on: macos-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: iPhone-Simulator starten
         run: |
           sudo safaridriver --enable
-          xcrun simctl list devices available
-          id=$(xcrun simctl list devices available -j | node -e 'const d = JSON.parse(require("fs").readFileSync(0)).devices; const a = Object.keys(d).filter((k) => /iOS/.test(k)).sort((x, y) => x.localeCompare(y, "en", { numeric: true })).reverse().flatMap((k) => d[k]).filter((x) => /^iPhone/.test(x.name)); if (!a.length) process.exit(1); console.log(a[0].udid);')
-          echo "GERAET=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id" || true
-          xcrun simctl bootstatus "$id" -b
-      - name: App auf dem iPhone prüfen
-        run: |
-          safaridriver -p 4444 &
+          nohup safaridriver -p 4444 > /dev/null 2>&1 &
           sleep 3
-          node tests/echt.mjs "Safari (iPhone)" webdriver http://127.0.0.1:4444 "{\"browserName\":\"safari\",\"platformName\":\"iOS\",\"safari:useSimulator\":true,\"safari:deviceUDID\":\"$GERAET\"}"
+      - name: App in Safari auf dem Mac prüfen
+        run: node tests/echt.mjs "Safari (Mac)" webdriver http://127.0.0.1:4444 '{"browserName":"safari"}'
+      - name: iPhone-Simulator starten
+        if: always()
+        run: |
+          geraet=$(xcrun simctl list devices available -j | node -e 'const d = JSON.parse(require("fs").readFileSync(0)).devices; const a = Object.keys(d).filter((k) => /iOS/.test(k)).sort((x, y) => x.localeCompare(y, "en", { numeric: true })).reverse().flatMap((k) => d[k].map((x) => ({ ...x, k }))).filter((x) => /^iPhone/.test(x.name)); if (!a.length) process.exit(1); console.log(a[0].udid + " " + a[0].name + " · " + a[0].k.split(".").pop());')
+          echo "::notice title=iPhone-Simulator::$geraet"
+          echo "GERAET=${geraet%% *}" >> "$GITHUB_ENV"
+          xcrun simctl boot "${geraet%% *}" || true
+          xcrun simctl bootstatus "${geraet%% *}" -b
+      - name: App in Safari auf dem iPhone prüfen
+        if: always()
+        run: node tests/echt.mjs "Safari (iPhone)" webdriver http://127.0.0.1:4444 "{\"browserName\":\"safari\",\"platformName\":\"iOS\",\"safari:useSimulator\":true,\"safari:deviceUDID\":\"$GERAET\"}"
+      - name: Bild vom iPhone-Simulator
+        if: always()
+        run: mkdir -p ergebnis_bilder && xcrun simctl io "$GERAET" screenshot ergebnis_bilder/iphone_geraet.png || true
       - name: Ergebnis aufheben
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ergebnis-safari-iphone
+          name: ergebnis-safari
           path: |
             ergebnis/
             ergebnis_bilder/
