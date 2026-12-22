@@ -3984,21 +3984,29 @@ const VT_SCH_ABSTAND = [0, 1, 3, 7, 14, 30];
     const q = "Schalter-Schnellkurs, Gespräch „" + g.titel + "“"; texts.push([q, "de", g.titel, false]);
     for (const z of g.x) { if (z[0]) pairs.push([z[0], z[1], q]); if (z[3]) pairs.push([z[2], z[3], q]); }
   }
+  for (const m of VT_SCH_GRAM) {
+    const q = "Schalter-Schnellkurs, Grammatik „" + m.titel + "“"; texts.push([q, "de", m.titel, false], [q, "de", m.regel.replace(/„[^“]*“/g, "„Muster“"), true]);
+    for (const [a, b] of m.bsp) pairs.push([a, b, q]);
+    for (const u of m.ueb) if (!/ – /.test(u[0])) pairs.push([u[0].replace("___", u[1]), u[4], q]); else u[0].replace("___", u[1]).split(" – ").forEach((x, i) => pairs.push([x, u[4].split(" – ")[i], q]));
+  }
   for (const [a, b, q] of pairs) texts.push([q, "en", a, true], [q, "de", b, true]);
   return { pairs, texts };
 });
-const vtSchTag = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5); };
+const vtSchTag = () => { if (window.vtSchHeuteTest) return window.vtSchHeuteTest; /* nur für die Prüfung */ const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5); };
 function vtSchStand() { if (!isObj(userStats.schalter)) userStats.schalter = {}; return userStats.schalter; }
 const vtSchGelernt = (e) => isObj(vtSchStand()[e.id]);
 /* Liegt der Termin weiter als der größte Abstand in der Zukunft, ist er beschädigt (oder die Uhr ging vor): dann fällig */
-const vtSchIstFaellig = (e) => { const on = Number(vtSchStand()[e.id].on), h = vtSchTag(); return !(on > h && on <= h + 30); };
+const vtSchTermin = (st) => { const on = Number(st.on), h = vtSchTag(); return !(on > h && on <= h + 30); };
+const vtSchIstFaellig = (e) => vtSchTermin(vtSchStand()[e.id]);
 const vtSchFaellig = () => VT_SCH.filter((e) => vtSchGelernt(e) && vtSchIstFaellig(e));
 /* Nur die erste Antwort des Durchgangs zählt für den Abstand; Unsicheres kommt morgen wieder */
+function vtSchNeuerStand(alt, ok) {
+  const max = VT_SCH_ABSTAND.length - 1, st = Math.max(0, Math.min(max, Math.floor(Number(alt && alt.b)) || 0)), b = ok ? Math.min(max, st + 1) : 1;
+  return { b, on: vtSchTag() + VT_SCH_ABSTAND[b] };
+}
 function vtSchMerken(e, ok) {
-  const alt = vtSchStand()[e.id], heute = vtSchTag();
   if (ok && vtSchGelernt(e) && !vtSchIstFaellig(e)) return; /* heute schon geübt: Der Abstand wächst erst, wenn der Satz wieder fällig ist */
-  const st = Math.max(0, Math.min(VT_SCH_ABSTAND.length - 1, Math.floor(Number(alt && alt.b)) || 0)), b = ok ? Math.min(VT_SCH_ABSTAND.length - 1, st + 1) : 1;
-  vtSchStand()[e.id] = { b, on: heute + VT_SCH_ABSTAND[b] }; save.stats();
+  vtSchStand()[e.id] = vtSchNeuerStand(vtSchStand()[e.id], ok); save.stats();
 }
 function vtSchSprich(en, rate) { speech.unlock(); speech.speak(en, { lang: "en", force: true, rate: rate || 0.8, fromUserGesture: true }); }
 function vtSchTon(en) { const r = document.createElement("div"); r.className = "grid grid-cols-2 gap-2"; r.append(btn("🔊 Anhören", () => vtSchSprich(en), "duo-btn-secondary py-3"), btn("🐢 Langsam", () => vtSchSprich(en, 0.55), "duo-btn-secondary py-3")); if (window.vtMuted) { const h = document.createElement("div"); h.className = "sch-stumm"; h.innerHTML = "🔇 Der Ton ist aus. Hier einschalten: " + muteBtnHtml(); h.querySelector(".mute-btn").addEventListener("click", () => setTimeout(() => { h.hidden = !window.vtMuted; }, 0)); r.append(h); } return r; }
@@ -4017,7 +4025,8 @@ function openSchalter() {
     <div id="sch-start" class="grid gap-2"></div>
     <div class="font-black">1. Kurze Sätze lernen <span class="muted">${n} von ${VT_SCH.length}</span></div><div id="sch-runden" class="grid gap-2"></div>
     <div class="font-black">2. Verstehen üben</div><div id="sch-hoeren" class="grid gap-2"></div>
-    <div class="font-black">3. Ganze Gespräche führen <span class="muted">${gN} von ${VT_SCH_GESPRAECHE.length}</span></div><div id="sch-ges" class="grid gap-2"></div>
+    <div class="font-black">3. Grammatik in 3 Minuten <span class="muted">${VT_SCH_GRAM.filter(vtSchGrDa).length} von ${VT_SCH_GRAM.length}</span></div><div id="sch-gram" class="grid gap-2"></div>
+    <div class="font-black">4. Ganze Gespräche führen <span class="muted">${gN} von ${VT_SCH_GESPRAECHE.length}</span></div><div id="sch-ges" class="grid gap-2"></div>
     <details class="panel sch-info"><summary>So lernst du am schnellsten</summary><p>1. Satz anhören und zweimal laut nachsprechen. In der Lautschrift ist GROSS betont. Der Ton zeigt es genauer.</p><p>2. Aus dem Kopf sagen, erst dann nachsehen. Unsicheres kommt gleich noch einmal.</p><p>3. Jeden Tag eine Runde oder ein Gespräch, dazu die fälligen Sätze.</p><p>4. Im Dienst den Spickzettel offen lassen.</p></details>
     <div class="muted text-xs">Gebühren, Fristen und Zuständigkeiten sind Beispiele. Prüfe mit deinem Team, was bei euch gilt. Tippe keine echten Namen oder Nummern ein.</div>`);
   const s = $("sch-start"), z = "duo-btn-secondary py-3", li = "btn w-full text-left";
@@ -4027,6 +4036,7 @@ function openSchalter() {
   s.append(btn("📋 Spickzettel für den Dienst", vtSchZettel, z));
   VT_SCH_RUNDEN.forEach((r, i) => $("sch-runden").append(btn(`${r.x.every(vtSchGelernt) ? "✅" : i + 1 + "."} ${r.t}`, () => vtSchRunde(i), li)));
   $("sch-hoeren").append(btn("🎧 Probe: Was will die Person?", () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true), li), btn("🔢 Namen, Nummern, Datum, Betrag", vtSchHoeren, li));
+  VT_SCH_GRAM.forEach((m) => $("sch-gram").append(btn(`${vtSchGrDa(m) ? "✅" : "🧩"} ${m.titel}`, () => vtSchGrammatik(m), li)));
   $("sch-ges").append(btn(`💬 ${VT_SCH_GESPRAECHE.length} Gespräche ansehen und führen`, vtSchGespraeche, li));
 }
 /* Kennenlernen: hören, Schlüsselwort sehen, Antwort nachsprechen */
@@ -4188,6 +4198,68 @@ function vtSchFuehren(g, frei) {
   };
   schritt();
 }
+/* GRAMMATIK IN 3 MINUTEN: acht Muster aus den Schalter-Sätzen. regel = kurz und in einfachen Worten, bsp = Beispiele, ueb = [Satz mit ___, richtig, falsch, falsch, deutsch] */
+const VT_SCH_GRAM = [
+  { id: "m1", titel: "Höflich bitten", muster: "Could you + Grundform …, please?", mark: "Could you", regel: "Nach „Could you“ steht das Verb immer in der Grundform. So steht es im Wörterbuch, ohne „to“ und ohne „-s“.",
+    bsp: [["Could you repeat that, please?", "Könnten Sie das bitte wiederholen?"], ["Could you show me your card, please?", "Könnten Sie mir bitte Ihre Karte zeigen?"], ["Could you wait here, please?", "Könnten Sie bitte hier warten?"]],
+    ueb: [["Could you ___ that, please?", "repeat", "repeats", "to repeat", "Könnten Sie das bitte wiederholen?"], ["Could you ___ here, please?", "wait", "waiting", "to wait", "Könnten Sie bitte hier warten?"], ["Could you ___ your surname, please?", "spell", "spells", "spelling", "Könnten Sie Ihren Nachnamen bitte buchstabieren?"], ["___ you write that down, please?", "Could", "Are", "Have", "Könnten Sie das bitte aufschreiben?"]] },
+  { id: "m2", titel: "Ich mache das jetzt", muster: "I’ll + Grundform", mark: "I'll", regel: "Mit „I’ll“ (kurz für „I will“) sagst du, was du jetzt gleich für jemanden machst. Danach steht die Grundform.",
+    bsp: [["I'll ask my colleague.", "Ich frage meine Kollegin."], ["I'll show you on the map.", "Ich zeige es Ihnen auf dem Plan."], ["I'll print a new card.", "Ich drucke eine neue Karte."]],
+    ueb: [["I'll ___ my colleague.", "ask", "asks", "to ask", "Ich frage meine Kollegin."], ["I'll ___ you the page.", "show", "showing", "shows", "Ich zeige Ihnen die Seite."], ["___ print a new card for you.", "I'll", "I'm", "I've", "Ich drucke Ihnen eine neue Karte."], ["I'll ___ it down for you.", "write", "writes", "writing", "Ich schreibe es Ihnen auf."]] },
+  { id: "m3", titel: "Etwas funktioniert nicht", muster: "… isn’t working", mark: "isn't working", regel: "„isn’t working“ heißt: Es funktioniert gerade nicht. Bei mehreren Dingen sagst du „aren’t working“.",
+    bsp: [["My card isn't working.", "Meine Karte funktioniert nicht."], ["The portal isn't working today.", "Das Portal funktioniert heute nicht."], ["What exactly isn't working?", "Was genau funktioniert nicht?"]],
+    ueb: [["My card ___ working.", "isn't", "don't", "haven't", "Meine Karte funktioniert nicht."], ["The website isn't ___.", "working", "works", "worked", "Die Webseite funktioniert nicht."], ["The computers ___ working.", "aren't", "isn't", "doesn't", "Die Computer funktionieren nicht."], ["What exactly ___ working?", "isn't", "aren't", "don't", "Was genau funktioniert nicht?"]] },
+  { id: "m4", titel: "Etwas fehlt", muster: "… is missing / … are missing", mark: "missing", regel: "Fehlt eine Sache, sagst du „is missing“. Fehlen mehrere Sachen, sagst du „are missing“.",
+    bsp: [["Your certificate is missing.", "Ihre Bescheinigung fehlt."], ["Two documents are missing.", "Zwei Unterlagen fehlen."], ["Is anything missing?", "Fehlt etwas?"]],
+    ueb: [["Your application ___ missing.", "is", "are", "has", "Ihr Antrag fehlt."], ["Two pages ___ missing.", "are", "is", "has", "Zwei Seiten fehlen."], ["Your certificate is ___.", "missing", "miss", "misses", "Ihre Bescheinigung fehlt."], ["Which documents ___ missing?", "are", "is", "have", "Welche Unterlagen fehlen?"]] },
+  { id: "m5", titel: "Nach der Vergangenheit fragen", muster: "Did you + Grundform …?", mark: "Did you", regel: "Fragst du nach etwas, das vorbei ist, nimmst du „did you“. Das Verb bleibt in der Grundform. Ein Fragewort wie „when“ steht davor.",
+    bsp: [["Did you receive an email?", "Haben Sie eine E-Mail erhalten?"], ["Did you pay the fee?", "Haben Sie die Gebühr bezahlt?"], ["When did you apply?", "Wann haben Sie sich beworben?"]],
+    ueb: [["Did you ___ an email?", "receive", "received", "receiving", "Haben Sie eine E-Mail erhalten?"], ["Did you ___ the fee?", "pay", "paid", "paying", "Haben Sie die Gebühr bezahlt?"], ["___ you upload the documents?", "Did", "Are", "Was", "Haben Sie die Unterlagen hochgeladen?"], ["When did you ___ your card?", "lose", "lost", "losing", "Wann haben Sie Ihre Karte verloren?"]] },
+  { id: "m6", titel: "Fragewörter erkennen", muster: "Where? When? How long? How much?", mark: "", regel: "Am Anfang erkennst du die Frage: „where“ = wo, „when“ = wann, „how long“ = wie lange, „how much“ = wie viel.",
+    bsp: [["Where is the library?", "Wo ist die Bibliothek?"], ["When is the deadline?", "Wann ist die Frist?"], ["How long does it take?", "Wie lange dauert das?"]],
+    ueb: [["___ is the library? – It's over there.", "Where", "When", "Who", "Wo ist die Bibliothek? – Sie ist dort drüben."], ["___ is the deadline? – On Friday.", "When", "Where", "Who", "Wann ist die Frist? – Am Freitag."], ["How ___ does it take? – Five days.", "long", "much", "old", "Wie lange dauert das? – Fünf Tage."], ["How ___ does it cost? – Thirty euros.", "much", "long", "old", "Wie viel kostet das? – Dreißig Euro."]] },
+  { id: "m7", titel: "Sagen, was zu tun ist", muster: "Please + Grundform", mark: "Please", regel: "Mit „Please“ und der Grundform sagst du freundlich, was jemand tun soll. Verneint heißt es „Please don’t“.",
+    bsp: [["Please upload your documents online.", "Bitte laden Sie Ihre Unterlagen online hoch."], ["Please contact the Examinations Office.", "Bitte wenden Sie sich an das Prüfungsamt."], ["Please don't send photos.", "Bitte schicken Sie keine Fotos."]],
+    ueb: [["Please ___ your documents online.", "upload", "uploads", "uploading", "Bitte laden Sie Ihre Unterlagen online hoch."], ["Please ___ here for a moment.", "wait", "waits", "waiting", "Bitte warten Sie kurz hier."], ["Please ___ send photos.", "don't", "doesn't", "not", "Bitte schicken Sie keine Fotos."], ["Please ___ the Examinations Office.", "contact", "contacts", "to contact", "Bitte wenden Sie sich an das Prüfungsamt."]] },
+  { id: "m8", titel: "Etwas ist passiert", muster: "have + dritte Form", mark: "", regel: "„I’ve lost my card“ heißt: Es ist passiert und jetzt wichtig. Du nimmst „have“ und die dritte Form, zum Beispiel „lost“, „paid“ oder „received“. Am Schalter kannst du oft beides fragen: „Did you pay?“ oder „Have you paid?“",
+    bsp: [["I've lost my card.", "Ich habe meine Karte verloren."], ["Have you paid the fee?", "Haben Sie die Gebühr bezahlt?"], ["We haven't received your payment yet.", "Wir haben Ihre Zahlung noch nicht erhalten."]],
+    ueb: [["I've ___ my student card.", "lost", "lose", "losing", "Ich habe meinen Studierendenausweis verloren."], ["We haven't ___ your payment yet.", "received", "receive", "receiving", "Wir haben Ihre Zahlung noch nicht erhalten."], ["Have you ___ the fee?", "paid", "pay", "paying", "Haben Sie die Gebühr bezahlt?"], ["I ___ uploaded my documents.", "have", "has", "am", "Ich habe meine Unterlagen hochgeladen."]] }
+];
+function vtSchGr() { if (!isObj(userStats.schalterGr)) userStats.schalterGr = {}; return userStats.schalterGr; }
+const vtSchGrDa = (m) => isObj(vtSchGr()[m.id]);
+/* Neu und Wiederholung wechseln sich ab, damit alle Muster bald dran waren; fällig: das am längsten wartende zuerst; null = heute nichts */
+function vtSchGrNaechstes() {
+  const neu = VT_SCH_GRAM.find((m) => !vtSchGrDa(m)) || null, seit = (m) => Number(vtSchGr()[m.id].on) || 0;
+  const alt = VT_SCH_GRAM.filter((m) => vtSchGrDa(m) && vtSchTermin(vtSchGr()[m.id])).sort((a, b) => seit(a) - seit(b))[0] || null;
+  return neu && (!alt || userStats.schalterGrNeu === false) ? neu : alt || neu;
+}
+function vtSchGrMarkiert(m, en) { const h = esc(en), p = m.mark ? h.toLowerCase().indexOf(m.mark.toLowerCase()) : -1; return p < 0 ? h : h.slice(0, p) + "<mark>" + h.slice(p, p + m.mark.length) + "</mark>" + h.slice(p + m.mark.length); }
+function vtSchGrammatik(m) {
+  vtSchFenster(`🧩 ${m.titel}`, `<div class="panel space-y-2"><div class="big" lang="en">${esc(m.muster)}</div><div>${esc(m.regel)}</div></div><div class="font-black">Beispiele (antippen und nachsprechen)</div><div id="sch-text" class="grid gap-2"></div><div id="sch-nav" class="grid gap-2"></div>`);
+  m.bsp.forEach(([en, de]) => { const b = btn("", () => vtSchSprich(en), "btn w-full text-left"); b.innerHTML = `<span class="block" lang="en">🔊 ${vtSchGrMarkiert(m, en)}</span><span class="block muted">${esc(de)}</span>`; $("sch-text").append(b); });
+  $("sch-nav").append(btn("Jetzt üben (4 Aufgaben) →", () => vtSchGrUeben(m), "duo-btn-primary py-3"));
+}
+function vtSchGrUeben(m) {
+  const reihe = shuffle(m.ueb); let i = 0, gut = 0;
+  const schritt = () => {
+    const [satz, richtig, f1, f2, de] = reihe[i], ganz = satz.replace("___", richtig); let sauber = true;
+    vtSchFenster(`🧩 ${m.titel} · ${i + 1} von ${reihe.length}`, `<div class="panel space-y-2"><div class="big" lang="en">${esc(satz)}</div><div class="muted">${esc(de)}</div></div><div id="sch-wahl" class="grid gap-2"></div><div id="sch-lsg" class="space-y-2" aria-live="polite"></div>`);
+    shuffle([richtig, f1, f2]).forEach((w) => { const b = btn(w, () => {
+      if (w !== richtig) { sauber = false; b.disabled = true; b.classList.add("sch-falsch"); $("sch-lsg").innerHTML = `<div class="panel"><b>Noch nicht.</b> ${esc(m.regel)}</div>`; return; }
+      if (sauber) gut++;
+      $("sch-wahl").innerHTML = ""; $("sch-lsg").innerHTML = `<div class="panel space-y-2"><div>✅ Richtig</div><div class="big text-[#49c0f8]" lang="en">${esc(ganz)}</div><div id="sch-ton"></div></div><div id="sch-nav" class="grid gap-2"></div>`;
+      $("sch-ton").append(vtSchTon(ganz)); $("sch-nav").append(btn("Laut nachgesprochen · Weiter →", () => { i++; i < reihe.length ? schritt() : ende(); }, "duo-btn-primary py-3")); vtSchSprich(ganz); $("sch-nav").scrollIntoView({ block: "nearest" });
+    }, "btn w-full"); b.lang = "en"; $("sch-wahl").append(b); });
+  };
+  const ende = () => {
+    const ok = gut >= 3; userStats.schalterGrNeu = !vtSchGrDa(m); if (!vtSchGrDa(m) || vtSchTermin(vtSchGr()[m.id]) || !ok) vtSchGr()[m.id] = vtSchNeuerStand(vtSchGr()[m.id], ok);
+    userStats.schalterGrTag = dayStamp(); save.stats();
+    vtSchFenster("🧩 Geschafft!", `<div class="panel space-y-2"><div class="big">🏆 ${gut} von ${reihe.length} auf Anhieb</div><div>${esc(m.regel)}</div></div><div id="sch-nav" class="grid gap-2"></div>`);
+    if (vtHeuteOffen()) $("sch-nav").append(btn("☀️ Weiter mit Heute", closeModal, "duo-btn-primary py-3"));
+    $("sch-nav").append(btn("Noch einmal üben", () => vtSchGrUeben(m), "duo-btn-secondary py-3"), btn("Zur Übersicht", openSchalter, "duo-btn-secondary py-3"));
+  };
+  schritt();
+}
 /* Namen, Nummern, Daten und Beträge heraushören: erfundene Angaben */
 const VT_SCH_ZIFFERN = "zero one two three four five six seven eight nine".split(" ");
 const VT_SCH_NAMEN = ["Reed", "Miller", "Khan", "Silva", "Novak", "Rossi", "Kim", "Lopez", "Weber", "Singh", "Garcia", "Yilmaz", "Brown", "Chen", "Haddad"];
@@ -4250,9 +4322,12 @@ function vtSchNaechstes() {
 }
 function vtHeuteStand() {
   const f = vtSchFaellig(), n = vtSchNaechstes(), pl = vtPlanState(), geuebt = userStats.schalterTag === dayStamp(), wdh = userStats.schalterWdh === dayStamp();
+  /* Grammatik erst, wenn die Rettungssätze sitzen; nur an Tagen mit einem neuen oder fälligen Muster */
+  const grHeute = userStats.schalterGrTag === dayStamp(), gr = VT_SCH_RUNDEN[0].x.every(vtSchGelernt) ? vtSchGrNaechstes() || (grHeute ? VT_SCH_GRAM[0] : null) : null;
   return [
     ...(f.length || wdh ? [{ icon: "🔁", titel: "Sätze wiederholen", text: f.length ? `${f.length} ${f.length === 1 ? "Satz" : "Sätze"} vom Schalter` : "Für heute geschafft", fertig: !f.length, los: () => vtSchUeben(f, "Wiederholen") }] : []),
     { icon: "⚡", titel: "Für den Schalter", text: geuebt ? "Für heute geschafft" : n.text, fertig: geuebt, los: n.los },
+    ...(gr ? [{ icon: "🧩", titel: "Grammatik in 3 Minuten", text: grHeute ? "Für heute geschafft" : gr.titel, fertig: grHeute, los: () => vtSchGrammatik(gr) }] : []),
     { icon: "🌱", titel: "Wörter", text: pl.step === "done" ? "Für heute geschafft" : pl.label, fertig: pl.step === "done", los: () => vtPlanNext() }
   ];
 }
@@ -8082,6 +8157,9 @@ const VT_REVIEWED = {
   texts: [
   ],
   words: [
+    "Sachen", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
+    "Fragewörter", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
+    "drucke", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
     "verstehst", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
     "Englischzertifikat", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
     "Austauschsemester", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
@@ -8786,6 +8864,7 @@ function runDiagnostics(opts = {}) {
     const fehlt = vtSchFehlend().concat(VT_SCH_GESPRAECHE.flatMap((g) => g.x.filter((z) => !z[2] || !vtSchDeutsch(z) || Boolean(z[0]) !== Boolean(z[1])).map((z) => g.id + ": " + z[2])));
     add("Uni-Start", "Gespräche am Schalter enthalten alle Leitfaden-Sätze", fehlt.length ? "fail" : "ok", fehlt.length ? "fehlt: " + fehlt.slice(0, 3).join("; ") : VT_SCH_GESPRAECHE.length + " Gespräche, " + VT_SCH_LEITFADEN.size + " Leitfaden-Sätze");
     { const da = new Set(ALL.filter((p) => /^A[12]$/.test(p.level)).map(makePairId)), weg = VT_SCH_WOERTER.filter((id, i, a) => !da.has(id) || a.indexOf(id) !== i); add("Uni-Start", "Wörter für den Schalter gibt es als A1/A2-Karten", weg.length ? "fail" : "ok", weg.length ? "fehlt oder doppelt: " + weg.slice(0, 3).join("; ") : VT_SCH_WOERTER.length + " Wörter kommen zuerst"); }
+    { const bad = VT_SCH_GRAM.filter((m) => !(m.regel && m.bsp.length === 3 && (!m.mark || m.bsp.every(([a]) => a.toLowerCase().includes(m.mark.toLowerCase()))) && m.ueb.length === 4 && m.ueb.every((u) => u.length === 5 && u[0].split("___").length === 2 && new Set(u.slice(1, 4)).size === 3))).map((m) => m.id); add("Uni-Start", "Grammatik am Schalter vollständig", bad.length ? "fail" : "ok", bad.length ? "unvollständig: " + bad.join(", ") : VT_SCH_GRAM.length + " Muster mit je 4 Aufgaben"); }
     const runden = VT_SCH_RUNDEN.flatMap((r) => r.x).filter(Boolean).length; add("Uni-Start", "Schalter-Schnellkurs vollständig", bad.length || ids.size !== VT_SCH.length || runden !== VT_SCH.length ? "fail" : "ok", bad.length ? "unvollständig: " + bad.join(", ") : VT_SCH.length + " Sätze in " + VT_SCH_RUNDEN.length + " Runden"); }
   { const nRep = vtReports().length; add("Technik", "Gemeldete Fehler auf diesem Gerät", nRep ? "info" : "ok", nRep ? nRep + (nRep === 1 ? " Meldung" : " Meldungen") + " – ☰ Menü → ⚑ Gemeldete Fehler" : "keine Meldungen"); }
   add("Technik", "Vorlesen hat in dieser Sitzung geklappt", vtTts.fails && !vtTts.okCount ? "warn" : vtTts.okCount ? "ok" : "info", vtTts.okCount ? vtTts.okCount + "× gesprochen" + (vtTts.fails ? ", " + vtTts.fails + "× ohne Ton" : "") : vtTts.fails ? vtTts.fails + "× ohne Ton – 🩺 Ton-Check unter 🔊 Stimmen" : "noch nichts vorgelesen");
@@ -9208,6 +9287,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-22", "Neu: „🧩 Grammatik in 3 Minuten“. Acht einfache Muster aus deinen Schalter-Sätzen. In „Heute“ kommt jeden Tag höchstens eines, neu oder zur Wiederholung."],
   ["2026-12-22", "Neu: einfache Ansicht „☀️ Heute“. Ein Knopf führt dich durch den Tag, Wörter für den Schalter kommen zuerst. Alles andere findest du unter „Alle Übungen und Menü“."],
   ["2026-12-22", "Neu: „⚡ Schalter-Schnellkurs“ ganz oben. Front Office ab null mit 18 kurzen Sätzen, 15 ganzen Gesprächen, Übung für Namen und Nummern und Spickzettel für den Dienst."],
   ["2026-12-22", "Komplett-Lektorat: alle Sätze, Wörter, Erklärungen und Übungsmuster gelesen, 16 Textstellen verbessert (z. B. „Quadrat“, „Unterwürfigkeit“, Fragen mit What time)."],

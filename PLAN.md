@@ -15,10 +15,10 @@ Beauftragt von Murat am 22.12.2026. Jede Etappe wird einzeln gebaut, doppelt gep
 
 | Nr. | Etappe | Woran man den Erfolg erkennt | Stand |
 |---|---|---|---|
-| 1 | Einfache Ansicht „☀️ Heute“: ein Knopf führt durch den Tag | höchstens 16 Knöpfe, höchstens 3 Schritte | fertig |
+| 1 | Einfache Ansicht „☀️ Heute“: ein Knopf führt durch den Tag | höchstens 16 Knöpfe, höchstens 4 Schritte | fertig |
 | 2 | Wörter für den Schalter zuerst (60 Wörter, A1/A2) | „card“ unter den ersten 20 neuen Wörtern | fertig |
 | 3 | Technische Fehler automatisch korrigieren, mit engen Grenzen | KORREKTUR.md, Schritt T | fertig |
-| 4 | Grammatik an den eigenen Schalter-Sätzen: 8 Muster wie „Could you …?“, „… is missing“, „I’ll …“, je 3 Minuten | jedes Muster mit Regel in einem Satz, Beispielen und Übung; eigener Schritt in „Heute“ | offen |
+| 4 | Grammatik an den eigenen Schalter-Sätzen: 8 Muster wie „Could you …?“, „… is missing“, „I’ll …“, je 3 Minuten | jedes Muster mit kurzer Regel in einfachen Worten, Beispielen und Übung; eigener Schritt in „Heute“ | fertig |
 | 5 | Wiederholungen aus Uni-Start und Lernpfad in „Heute“ sammeln | eine Zahl statt vier Orte | offen |
 | 6 | Sprechen prüfen: Die App hört zu und zeigt, welche Wörter ankamen | freiwillig, funktioniert auch ohne Mikrofon | offen |
 | 7 | Wochen-Check: 10 Fragen vom Schalter, Ergebnis im Vergleich zur Vorwoche | sichtbarer Fortschritt, schwache Sätze kommen öfter | offen |

@@ -72,6 +72,11 @@ try {
       auf(q + " (Gespräch, mögliche Antwort)", "Aufgabe: " + u.task + " Gesagt wird: " + u.visitor, u.lines[u.answer][0], [], u.translation + " → " + u.lines[u.answer][1]);
       for (const l of u.lines) erk(q, l[0] + " (" + l[1] + "): " + l[2]);
     });
+    if (typeof VT_SCH_GRAM === "undefined") throw new Error("Liste „VT_SCH_GRAM“ nicht gefunden");
+    for (const m of VT_SCH_GRAM) {
+      const q = "Schalter-Schnellkurs, Grammatik „" + m.titel + "“"; erk(q, m.muster + ": " + m.regel);
+      for (const u of m.ueb) auf(q, u[0], u[1], [u[2], u[3]], u[4]);
+    }
     for (const x of cc.items) {
       const q = "Lektion " + x.l + " „" + x.title + "“";
       auf(q, x.q + " – " + x.s.replace(/\[[^\]]*\]/, "___"), x.opts[0], x.opts.slice(1), x.de);

@@ -443,6 +443,16 @@ await step("Schalter-Schnellkurs", async () => {
   });
   check(!g.fehlt.length && !g.kaputt.length && g.haken === g.n && g.sicher && g.unsicher, "Alle Gespräche lassen sich mit Auswahl und frei führen und enthalten jeden Leitfaden-Satz", JSON.stringify(g).slice(0, 400));
   check(g.hoeren, "Übung „Namen und Nummern“: 8 Aufgaben bis zum Ergebnis");
+  const gr = await page.evaluate(() => {
+    const b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = { kaputt: [] };
+    const spiele = (m, fehler) => { vtSchGrammatik(m); b(/Jetzt üben/).click(); for (let i = 0; i < 4; i++) { const t = document.querySelector("#modal-body .big").textContent, u = m.ueb.find((x) => x[0] === t), k = [...document.querySelectorAll("#sch-wahl button")]; if (k.length !== 3) o.kaputt.push(m.id + " Auswahl"); if (i < fehler) { k.find((x) => x.textContent !== u[1]).click(); if (!/Noch nicht/.test(document.getElementById("sch-lsg").textContent)) o.kaputt.push(m.id + " Hilfe"); } k.find((x) => x.textContent === u[1]).click(); if (!document.getElementById("sch-lsg").textContent.includes(t.replace("___", u[1]))) o.kaputt.push(m.id + " Lösung"); b(/Weiter/).click(); } return document.querySelector("#modal-body .big").textContent; };
+    userStats.schalterGr = {}; delete userStats.schalterGrTag; const h = vtSchTag();
+    o.erste = vtSchGrNaechstes().id; for (const m of VT_SCH_GRAM) spiele(m, 0); o.alle = VT_SCH_GRAM.every((m) => userStats.schalterGr[m.id].b === 1 && userStats.schalterGr[m.id].on === h + 1); o.nichts = vtSchGrNaechstes() === null;
+    { const sich = userStats.schalterGr; let d = h; for (const jeder of [0, 4]) { userStats.schalterGr = {}; delete userStats.schalterGrNeu; const da = new Set(); let n = 0; for (d = h; d < h + 60 && da.size < 8; d++) { window.vtSchHeuteTest = d; const m = vtSchGrNaechstes(); n++; if (!m) continue; userStats.schalterGrNeu = !da.has(m.id); da.add(m.id); userStats.schalterGr[m.id] = vtSchNeuerStand(userStats.schalterGr[m.id], !jeder || n % jeder !== 0); } o["tage" + jeder] = n; } delete window.vtSchHeuteTest; userStats.schalterGr = sich; }
+    spiele(VT_SCH_GRAM[0], 0); o.zweimal = userStats.schalterGr.m1.on === h + 1; userStats.schalterGr.m1.on = h; o.wieder = vtSchGrNaechstes().id === "m1"; spiele(VT_SCH_GRAM[0], 0); o.weiter = userStats.schalterGr.m1.b === 2 && userStats.schalterGr.m1.on === h + 3;
+    o.text = spiele(VT_SCH_GRAM[0], 2); o.zurueck = userStats.schalterGr.m1.b === 1; o.sicher = JSON.parse(backupData()).stats.schalterGr.m8.b === 1; userStats.schalterGr = "kaputt"; openSchalter(); o.heil = !!document.getElementById("sch-gram").children.length; delete userStats.schalterGr; delete userStats.schalterGrTag; save.stats(); return o;
+  });
+  check(!gr.kaputt.length && gr.erste === "m1" && gr.alle && gr.nichts && gr.tage0 <= 16 && gr.tage4 <= 16 && gr.zweimal && gr.wieder && gr.weiter && /2 von 4/.test(gr.text) && gr.zurueck && gr.sicher && gr.heil, "Grammatik in 3 Minuten: alle acht Muster, Wiederholung und Sicherung", JSON.stringify(gr).slice(0, 400));
   check(!errors.length, "Schnellkurs ohne Skriptfehler", errors.join("; ").slice(0, 300));
   await ctx.close();
 });
@@ -463,7 +473,7 @@ await step("Heute", async () => {
     userStats.schalter.r1.on = vtSchTag(); vtHeute(); o.wdh = vtHeuteStand().map((x) => x.icon + x.fertig); vtHeuteStand()[0].los(); b(/Antwort zeigen/).click(); b(/Konnte ich/).click(); b(/Weiter mit Heute/).click(); o.wdhFertig = vtHeuteStand().map((x) => x.icon + x.fertig);
     const w = vtNewOrder().map((p) => p.en); o.woerter = w.indexOf("card") >= 0 && w.indexOf("card") < 20 && w.indexOf("nickname") > 60; o.gleich = new Set(vtNewOrder()).size === w.length; return o;
   });
-  check(tag.knopf && tag.st.join() === "⚡true,🌱false" && /Runde 2/.test(tag.naechstes) && tag.wdh.join() === "🔁false,⚡true,🌱false" && tag.wdhFertig[0] === "🔁true", "Tag läuft Schritt für Schritt weiter", JSON.stringify(tag));
+  check(tag.knopf && tag.st.join() === "⚡true,🧩false,🌱false" && /Runde 2/.test(tag.naechstes) && tag.wdh.join() === "🔁false,⚡true,🧩false,🌱false" && tag.wdhFertig[0] === "🔁true", "Tag läuft Schritt für Schritt weiter", JSON.stringify(tag));
   check(tag.woerter && tag.gleich, "Neue Wörter beginnen mit Grundwörtern und Wörtern für den Schalter", JSON.stringify(tag));
   await page.evaluate(() => { startSession("unlearned_only", vtNewCandidates(2), "new"); }); await page.waitForTimeout(400); s = await sicht();
   check(s.stage && s.zurueck && !s.heute && !s.panel, "Übung zeigt nur die Aufgabe und „← Heute“", JSON.stringify(s));
