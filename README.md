@@ -37,7 +37,7 @@ Bei jeder Änderung, zweimal täglich (früh und nachmittags; GitHub startet gep
 - Ist sie grün, wartet die Aufgabe, bis die Live-Seite genau den neuen Stand hat, und prüft sie als Samsung-Handy.
 - Jede Änderung steht mit alt → neu in der Meldung, und oben in den Neuigkeiten der App kommt eine Zeile dazu. Der alte Text kommt in die „Nie wieder“-Liste.
 
-**Stichproben-Lektorat:** Die Regeln finden Rechtschreibung und typische Grammatikmuster, aber keine falsch gewählten Wörter und keine schiefe Bedeutung. Deshalb liest dieselbe Aufgabe bei jedem Lauf zusätzlich 150 Satzpaare und 150 Wortpaare gegen (`tools/lektorat.mjs`, reihum, morgens und abends je ein Block; nach 19 Tagen war alles einmal dran, dann beginnt es von vorn). Geändert wird nur bei einem konkreten Fehler, unsicher heißt nicht ändern. Funde bekommen eine Meldung mit der Kennzeichnung `lektorat` und laufen über dieselbe Begründung, Kontrolle 1, Kontrolle 2 und den Live-Abgleich.
+**Stichproben-Lektorat:** Die Regeln finden Rechtschreibung und typische Grammatikmuster, aber keine falsch gewählten Wörter und keine schiefe Bedeutung. Deshalb liest dieselbe Aufgabe bei jedem Lauf zusätzlich 150 Satzpaare, 150 Wortpaare, 150 Übungsaufgaben mit Lösung und einen Block Erklärungen gegen (`tools/lektorat.mjs`, reihum, morgens und abends je ein Block). Satz- und Wortpaare sind nach 19 Tagen einmal durch, Übungsaufgaben und Erklärungen nach gut 8 Tagen. Von Grammatikaufgaben nach demselben Muster kommt je Durchgang eine dran, beim nächsten Mal eine andere. Geändert wird nur bei einem konkreten Fehler, unsicher heißt nicht ändern. Funde bekommen eine Meldung mit der Kennzeichnung `lektorat` und laufen über dieselbe Begründung, Kontrolle 1, Kontrolle 2 und den Live-Abgleich.
 
 **Pakete zum Herunterladen:** Nach jeder Änderung, bei der alle Browser und die Robustheit grün sind, baut GitHub beide Pakete selbst (Actions → Lauf → „Artifacts“, 90 Tage aufbewahrt): `VokabelTrainer_Online` (wie die Live-Seite) und `VokabelTrainer_Online_ohne_Namen` (ohne Namen und ohne Link zum GitHub-Konto). Herunterladen kann sie jede angemeldete GitHub-Person, weil das Repository öffentlich ist.
 
@@ -59,7 +59,7 @@ Die Sprachausgabe wird dabei simuliert: geprüft wird, was die App an das Gerät
 | `tests/sprachpruefung_bekannt.json` | Einstellungen und von Hand geprüfte Fehlalarme der Sprachprüfung |
 | `tools/sprachpruefung/pom.xml` | lädt LanguageTool in fester Version von Maven Central (nur auf GitHub) |
 | `tools/ohne_namen.py` | baut die Fassung ohne Namen (läuft auf GitHub) |
-| `tools/lektorat.mjs` | liefert den Block des Laufs für das Stichproben-Lektorat (150 Satz- und 150 Wortpaare) |
+| `tools/lektorat.mjs` | liefert den Block des Laufs für das Stichproben-Lektorat (Satz- und Wortpaare, Übungsaufgaben, Erklärungen) |
 | `KORREKTUR.md` | feste Arbeitsanweisung der automatischen Korrektur |
 | `.github/workflows/pruefung.yml` | Zeitplan und Browser der Prüfung |
 | `.github/workflows/sprachpruefung.yml` | Zeitplan der Sprachprüfung (LanguageTool) |

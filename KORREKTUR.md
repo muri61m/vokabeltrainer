@@ -8,7 +8,7 @@ Danach greifen zwei Sicherheitsnetze:
 
 Murat hat diesen Ablauf am 21.12.2026 so beauftragt („direkt veröffentlichen, aber doppelt kontrolliert“).
 
-Zusätzlich liest jeder Lauf ein Stück des Lerninhalts gegen (**Schritt L, Stichproben-Lektorat**). Die Regeln der Prüfung finden Rechtschreibung und typische Grammatikmuster, aber keine falsch gewählten Wörter und keine schiefe Bedeutung. Dafür liest jeder Lauf 150 Satzpaare und 150 Wortpaare, reihum, bis alles einmal dran war. Beauftragt von Murat am 21.12.2026; zwei Läufe am Tag seit 22.12.2026.
+Zusätzlich liest jeder Lauf ein Stück des Lerninhalts gegen (**Schritt L, Stichproben-Lektorat**). Die Regeln der Prüfung finden Rechtschreibung und typische Grammatikmuster, aber keine falsch gewählten Wörter und keine schiefe Bedeutung. Dafür liest jeder Lauf 150 Satzpaare, 150 Wortpaare, 150 Übungsaufgaben mit Lösung und einen Block Erklärungen, reihum, bis alles einmal dran war. Beauftragt von Murat am 21.12.2026; zwei Läufe am Tag, Übungsaufgaben und Erklärungen seit 22.12.2026.
 
 **Nie wieder:** Jede Korrektur trägt den alten, falschen Text in die Liste `VT_NIE_WIEDER` in `index.html` ein (Schritt 2). Der Selbsttest meldet rot, sobald einer dieser Texte wieder auftaucht, zum Beispiel durch eine ältere Kopie der Datei.
 
@@ -35,7 +35,7 @@ Es gibt drei Arten von Meldungen unter „Issues“:
 
 ## Grenzen (immer)
 
-- **Nur Lerninhalt in `index.html` ändern.** Dazu gehören Beispielsätze und ihre Übersetzungen, Wortpaare, Lektions- und Übungstexte, die Listen „VON HAND GEPRÜFT“ und „NIE WIEDER“ (siehe Schritt 2) und eine neue Zeile in der Liste `VT_NEU` (Neuigkeiten, siehe Schritt 2).
+- **Nur Lerninhalt in `index.html` ändern.** Dazu gehören Beispielsätze und ihre Übersetzungen, Wortpaare, Lektions- und Übungstexte, Lösungen und falsche Antworten der Übungen, Erklärungen, die Listen „VON HAND GEPRÜFT“ und „NIE WIEDER“ (siehe Schritt 2) und eine neue Zeile in der Liste `VT_NEU` (Neuigkeiten, siehe Schritt 2).
 - **Einzige Ausnahme außerhalb von `index.html`:** neue Einträge unter `bekannt` in `tests/sprachpruefung_bekannt.json` (geprüfte Fehlalarme der Sprachprüfung, siehe Schritt 2). Sonst nichts in dieser Datei ändern, vor allem keine Regeln oder Kategorien abschalten.
 - **Nie ändern:**
   - Programmlogik und Prüfregeln
@@ -192,6 +192,7 @@ git diff --stat                            # nur index.html (und ggf. tests/spra
   - Steht das Zielwort der Karte noch im Satz?
   - Ist ein Fehlalarm-Eintrag wirklich ein Fehlalarm?
   - Bei App-Meldungen: Ist die Meldung berechtigt?
+  - Bei Übungsaufgaben: Ist die neue Lösung richtig und die einzige richtige unter den Antworten? Sind alle Antworten verschieden?
   - Beim Lektorat: Ist es wirklich ein Fehler oder nur eine andere mögliche Formulierung? Bei Wortpaaren: Bleibt der Lernfortschritt erhalten (`renamed`)?
   - Wurde nichts anderes verändert?
 - Nur wenn **alle** Änderungen OK sind, geht es weiter.
@@ -261,13 +262,16 @@ gh api -X POST repos/muri61m/vokabeltrainer/issues/NR/comments -F body=@kommenta
 **L1. Block des Tages holen:**
 
 ```bash
-node tools/lektorat.mjs            # Block dieses Laufs: 150 Satzpaare (Englisch + Deutsch) und 150 Wortpaare, mit Quelle
+node tools/lektorat.mjs            # Block dieses Laufs: 150 Satzpaare, 150 Wortpaare, 150 Übungsaufgaben und Erklärungen (rund 8.000 Zeichen), mit Quelle
 ```
 
-- Welcher Block dran ist, folgt aus Datum und Tageszeit (Berlin): vor 12 Uhr „morgens“, ab 12 Uhr „abends“, je Lauf ein Block. Nach 19 Tagen beginnt es von vorn. Mit `--lauf morgens` oder `--lauf abends` lässt sich ein Lauf gezielt wiederholen.
+- Welcher Block dran ist, folgt aus Datum und Tageszeit (Berlin): vor 12 Uhr „morgens“, ab 12 Uhr „abends“, je Lauf ein Block. Satz- und Wortpaare sind nach 19 Tagen einmal durch, Übungsaufgaben und Erklärungen nach gut 8 Tagen. Mit `--lauf morgens` oder `--lauf abends` lässt sich ein Lauf gezielt wiederholen.
 - Das Werkzeug liest nur. Die erste Zeile („Lektorat TT.MM.JJJJ · … Block x von y …“) gehört in den Bericht.
 
-**L2. Jedes Paar lesen und beurteilen.** Gesucht sind Fehler, die die Prüfregeln nicht finden:
+- Die Ausgabe ist lang (rund 70.000 Zeichen). In eine Datei schreiben und in Teilen vollständig lesen, nichts überspringen.
+- Grammatikaufgaben: Viele sind nach demselben Muster gebaut. „1 von N nach diesem Muster“ heißt: Eine Aufgabe steht für N ähnliche; im nächsten Durchgang kommt eine andere dran.
+
+**L2. Jedes Paar, jede Aufgabe und jede Erklärung lesen und beurteilen.** Gesucht sind Fehler, die die Prüfregeln nicht finden:
 
 - Übersetzung mit anderem Sinn, ein Teil fehlt oder ist dazuerfunden
 - falsch gewähltes Wort oder falsche Verbindung, zum Beispiel „make a photo“ statt „take a photo“ oder „eine Entscheidung machen“ statt „treffen“
@@ -275,11 +279,21 @@ node tools/lektorat.mjs            # Block dieses Laufs: 150 Satzpaare (Englisch
 - amerikanische Schreibweise außerhalb der AE-Rubriken (Englisch ist britisch)
 - Wortpaar: Die Übersetzung ist falsch, die Wortart passt nicht (Verb ohne „to“ gegenüber Nomen), oder es ist ein „falscher Freund“ (zum Beispiel „bekommen“ – „become“).
 
+**Übungsaufgaben (A…)** zusätzlich:
+- Ist die LÖSUNG wirklich richtig, auch zusammen mit dem deutschen Satz?
+- Ist jede Antwort unter FALSCH wirklich falsch? Wäre sie im selben Satz ebenso richtig, ist das ein Fehler. Vorher den deutschen Satz und den Hinweis in der Aufgabe beachten, sie schließen oft eine Antwort aus.
+- Verständnisfragen: Steht die Lösung im Text?
+- „Uni-Start … mögliche Antwort“: Die App bewertet hier nicht. Nur prüfen, ob die Antwort passt.
+
+**Erklärungen (E…)** zusätzlich:
+- Stimmt die Regel, und passen Beispiel und Begründung dazu? Vereinfachungen für Anfänger sind kein Fehler, solange sie nicht zu falschen Sätzen führen.
+- „[durchgestrichen: …]“ ist ein absichtlich falsches Beispiel.
+
 **Kein Fehler** sind: eine andere, ebenfalls richtige Übersetzung, Geschmacksfragen, „du“ oder „Sie“ (wenn innerhalb des Textes einheitlich) und Umgangssprache in Dialogen.
 
 **Maßstab wie in Schritt 2:** Ein Fund braucht einen konkreten Grund (Regel, Bedeutung, Wörterbuchsinn). **Unsicher heißt: nicht ändern.** Unsichere Stellen nur im Bericht nennen („unsicher, nicht geändert“, mit kurzem Grund).
 
-**L3. Keine Funde:** nichts ändern, kein Commit, keine Meldung. Im Bericht: „Lektorat Block x/y (Sätze), x/y (Wörter): keine Funde“.
+**L3. Keine Funde:** nichts ändern, kein Commit, keine Meldung. Im Bericht: „Lektorat Block x/y (Sätze), x/y (Wörter), x/y (Aufgaben), x/y (Erklärungen): keine Funde“.
 
 **L4. Funde:**
 1. Zuerst eine Meldung anlegen, damit alles nachvollziehbar ist (Text vorher in eine Datei; darin je Fund: Nr. aus der Liste, Quelle, alter Text, neuer Text, Begründung):
@@ -290,6 +304,11 @@ node tools/lektorat.mjs            # Block dieses Laufs: 150 Satzpaare (Englisch
 3. Neuigkeiten-Zeile: `["JJJJ-MM-TT", "Lektorat: N Textstellen verbessert (z. B. Beispielsätze, Wortpaare)."],`
 4. Commit: `Lektorat: N Textstellen verbessert (Meldung #NR)`, im Text die Liste „Quelle – alt → neu“.
 5. In Kontrolle 2 bekommt der Zweitprüfer zusätzlich die Frage: **Ist es wirklich ein Fehler oder nur eine andere mögliche Formulierung?** Im Zweifel NICHT OK.
+
+**Übungsaufgaben ändern:**
+- Nur die falsche Stelle ersetzen: die Lösung, eine falsche Antwort oder den Text. Aufbau, Reihenfolge und Zahl der Antworten bleiben gleich, alle Antworten müssen verschieden sein.
+- Wäre eine „falsche“ Antwort ebenfalls richtig, sie durch eine eindeutig falsche ersetzen.
+- Grammatikaufgaben entstehen oft aus Bausteinen im Programm. Lässt sich der Fehler durch Ändern eines einzelnen Wortes oder Satzteils in einer Liste beheben, alle daraus gebauten Aufgaben prüfen und als eine Korrektur zählen. Bräuchte es eine Änderung am Programm, nicht ändern, sondern in der Meldung beschreiben und sie offen lassen.
 
 **Wortpaare ändern (Achtung, Lernfortschritt):** Die Wortpaare stehen im Datenblock `<script type="application/json" id="vt-data">` unter `rubrics[].pairs` als `["Deutsch", "Englisch"]`. Die Karten-ID ist `deutsch::englisch` (klein geschrieben). Ändert sich eine Seite, ändert sich die ID. Damit niemand Fortschritt verliert:
 - In `renamed` eintragen: `"alte-id": "neue-id"`. Keine Ketten: Zeigt ein älterer Eintrag auf die alte ID, ihn auf die neue umstellen.
