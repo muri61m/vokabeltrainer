@@ -71,7 +71,16 @@ gh api "repos/muri61m/vokabeltrainer/issues?labels=meldung&state=open" --jq '.[]
 gh api "repos/muri61m/vokabeltrainer/issues?labels=lektorat&state=open" --jq '.[] | select(.pull_request | not) | select(.user.login == "muri61m") | {number, title}'
 ```
 
-- Läuft die geplante Prüfung oder die Sprachprüfung noch, bis zu 30 Minuten warten und dann erst nach Meldungen sehen. GitHub startet geplante Läufe manchmal verspätet.
+- **Fehlt der geplante GitHub-Lauf, ihn selbst starten.** GitHub startet geplante Läufe verspätet oder gar nicht (am 21. und 22.12.2026 kam keiner). Wurde die Prüfung oder die Sprachprüfung in den letzten 4 Stunden nicht gestartet (egal ob geplant, durch eine Änderung oder auf Knopfdruck), startet dieser Befehl sie für den aktuellen Stand von `main`. Im Bericht nennen, welcher Lauf selbst gestartet wurde.
+  ```bash
+  for wf in pruefung.yml sprachpruefung.yml; do
+    letzte=$(gh api "repos/muri61m/vokabeltrainer/actions/workflows/$wf/runs?branch=main&per_page=1" --jq '.workflow_runs[0].created_at // "1970-01-01T00:00:00Z"')
+    if [ $(( $(date +%s) - $(date -d "$letzte" +%s) )) -gt 14400 ]; then
+      gh api -X POST "repos/muri61m/vokabeltrainer/actions/workflows/$wf/dispatches" -f ref=main && echo "$wf selbst gestartet (letzter Lauf: $letzte)"
+    fi
+  done
+  ```
+- Läuft die Prüfung oder die Sprachprüfung noch (auch eine gerade selbst gestartete), bis zu 40 Minuten warten und dann erst nach Meldungen sehen. Ein Prüfungslauf dauert etwa 20 Minuten, eine Sprachprüfung etwa 7.
   ```bash
   gh api "repos/muri61m/vokabeltrainer/actions/runs?branch=main&per_page=8" --jq '.workflow_runs[] | select(.name=="Prüfung" or (.name|startswith("Sprachprüfung"))) | {id, name, event, status, conclusion, created_at}'
   ```
