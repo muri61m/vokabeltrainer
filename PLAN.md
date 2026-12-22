@@ -1,6 +1,6 @@
 # Plan: schneller und einfacher Englisch lernen
 
-Ziel: Ein Anfänger (A1) kann am Uni-Schalter Fragen verstehen und antworten, mit etwa 15 Minuten am Tag.
+Ziel: Ein Anfänger (A1) kann am Uni-Schalter Fragen verstehen und antworten, mit etwa 15 bis 20 Minuten am Tag.
 Beauftragt von Murat am 22.12.2026. Jede Etappe wird einzeln gebaut, doppelt geprüft und veröffentlicht.
 
 ## Ausgangslage (gemessen am 22.12.2026)
@@ -22,6 +22,15 @@ Beauftragt von Murat am 22.12.2026. Jede Etappe wird einzeln gebaut, doppelt gep
 | 5 | Wiederholungen aus Uni-Start und Lernpfad in „Heute“ sammeln | ein Schritt für Schalter, Uni-Start und Lernpfad | fertig |
 | 6 | Sprechen prüfen: Die App hört zu und zeigt, welche Wörter ankamen | freiwillig, funktioniert auch ohne Mikrofon | fertig |
 | 7 | Wochen-Check: 10 Fragen vom Schalter, Ergebnis im Vergleich zur Vorwoche | sichtbarer Fortschritt, schwache Sätze kommen öfter | fertig |
+| 8 | Lernmethoden aus der Forschung: neue Sätze zweimal mit Abstand abrufen, Abendrunde und Morgen-Start, Wenn-dann-Pläne, wechselnde Stimmen, Blitzrunde, Rückblick nach dem Dienst | jede Methode als eigener Prüfpunkt, Tag bleibt bei etwa 15 bis 20 Minuten | fertig |
+
+### Quellen zu Etappe 8
+
+- Abrufen und verteilt üben: Dunlosky u. a. 2013, https://www.kent.edu/kent/news/success/all-study-strategies-not-created-equal-according-kent-state-researchers
+- Lernen, schlafen, wiederlernen: Mazza u. a. 2016, https://www.bps.org.uk/research-digest/faster-learning-and-longer-retention-interleave-study-sessions-sleep
+- Wenn-dann-Pläne: Gollwitzer und Sheeran 2006, https://cancercontrol.cancer.gov/brp/research/constructs/implementation-intentions
+- Mehrere Stimmen (kleiner, uneinheitlicher Vorteil): https://experts.umn.edu/en/publications/the-role-of-talker-variability-in-nonnative-phonetic-learning-a-s/
+- Blitzrunde und Rückblick sind eigene Ideen für den Schalter, ohne Studie dazu. Die Studien betreffen nicht genau diese Lerngruppe: Wenn-dann-Pläne sind für das Erreichen von Zielen belegt, nicht für Vokabeln; die Studien zu mehreren Stimmen betreffen das Lernen von Lauten, nicht ganze Sätze.
 
 ## Regeln für jede Etappe
 

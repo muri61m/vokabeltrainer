@@ -640,6 +640,12 @@ body.heute-offen:not(.course-open) #heute{display:grid;gap:12px;padding-top:8px}
 .sch-balken>span:first-child{flex:0 0 48px}
 .sch-bahn{flex:1;height:12px;border-radius:6px;background:var(--border-default);overflow:hidden}
 .sch-bahn>span{display:block;height:100%;background:#58cc02}
+.sch-schwer{border-color:#ffc800!important}
+#modal-body .sch-plan{border-color:#58cc02}
+.sch-zeit{height:10px;border-radius:5px;background:var(--border-default);overflow:hidden}
+.sch-zeit>span{display:block;height:100%;background:#ffc800;transform-origin:left;animation:schZeit linear forwards}
+@media (prefers-reduced-motion:reduce){.sch-zeit{display:none}}
+@keyframes schZeit{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .sch-stumm{grid-column:1/-1;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
 .sch-laut{font-size:14px;color:var(--muted)}
 #modal-body mark{background:#ffc800;color:#131f24;border-radius:4px;padding:0 3px}
@@ -3940,19 +3946,19 @@ const prioritized = (list) => [
    Unsicheres kommt in derselben Runde wieder, dann nach 1, 3, 7, 14 und 30 Tagen. Lernstand: userStats.schalter (in der Sicherung enthalten).
    laut = ungefähre Aussprache für Deutsche, GROSS = betont. */
 const VT_SCH_RETTUNG = [
-  { id: "r1", wann: "Jemand kommt an den Schalter.", en: "Hello, how can I help you?", de: "Hallo, wie kann ich Ihnen helfen?", laut: "he-LOU, hau kän ai HELP ju?" },
-  { id: "r2", wann: "Du hast nichts verstanden.", en: "Could you repeat that, please?", de: "Könnten Sie das bitte wiederholen?", laut: "kud ju ri-PIET dät, pliis?" },
-  { id: "r3", wann: "Die Person spricht zu schnell.", en: "Could you speak more slowly, please?", de: "Könnten Sie bitte langsamer sprechen?", laut: "kud ju spiik mor SLOU-li, pliis?" },
-  { id: "r4", wann: "Du verstehst einen Namen oder eine Nummer nicht.", en: "Could you write that down, please?", de: "Könnten Sie das bitte aufschreiben?", laut: "kud ju rait dät DAUN, pliis?" },
-  { id: "r5", wann: "Du brauchst Zeit zum Nachsehen.", en: "One moment, please.", de: "Einen Moment, bitte.", laut: "uan MOU-ment, pliis" },
-  { id: "r6", wann: "Du weißt nicht weiter.", en: "I'll ask my colleague.", de: "Ich frage meine Kollegin.", laut: "ail aask mai KOL-iig" }
+  { id: "r1", wenn: "jemand an den Schalter kommt", wann: "Jemand kommt an den Schalter.", en: "Hello, how can I help you?", de: "Hallo, wie kann ich Ihnen helfen?", laut: "he-LOU, hau kän ai HELP ju?" },
+  { id: "r2", wenn: "ich nichts verstanden habe", wann: "Du hast nichts verstanden.", en: "Could you repeat that, please?", de: "Könnten Sie das bitte wiederholen?", laut: "kud ju ri-PIET dät, pliis?" },
+  { id: "r3", wenn: "die Person zu schnell spricht", wann: "Die Person spricht zu schnell.", en: "Could you speak more slowly, please?", de: "Könnten Sie bitte langsamer sprechen?", laut: "kud ju spiik mor SLOU-li, pliis?" },
+  { id: "r4", wenn: "ich einen Namen oder eine Nummer nicht verstehe", wann: "Du verstehst einen Namen oder eine Nummer nicht.", en: "Could you write that down, please?", de: "Könnten Sie das bitte aufschreiben?", laut: "kud ju rait dät DAUN, pliis?" },
+  { id: "r5", wenn: "ich Zeit zum Nachsehen brauche", wann: "Du brauchst Zeit zum Nachsehen.", en: "One moment, please.", de: "Einen Moment, bitte.", laut: "uan MOU-ment, pliis" },
+  { id: "r6", wenn: "ich nicht weiterweiß", wann: "Du weißt nicht weiter.", en: "I'll ask my colleague.", de: "Ich frage meine Kollegin.", laut: "ail aask mai KOL-iig" }
 ];
 const VT_SCH_FAELLE = [
   { id: "f1", such: "stolen theft geklaut ausweis card", icon: "🪪", titel: "Karte verloren", hoert: [["I've lost my student card.", "Ich habe meinen Studierendenausweis verloren."], ["Someone stole my card.", "Jemand hat meine Karte gestohlen."]], wort: [["lost", "verloren"], ["stole", "hat gestohlen"]],
     en: "I can print a new card for you.", de: "Ich kann Ihnen eine neue Karte drucken.", laut: "ai kän print e njuu KAAD for ju", mehr: ["Could you tell me your name, please?", "Könnten Sie mir bitte Ihren Namen nennen?"] },
   { id: "f2", such: "password passwort error fehler broken kaputt computer", icon: "🔧", titel: "Etwas funktioniert nicht", hoert: [["My card isn't working.", "Meine Karte funktioniert nicht."], ["I can't log in to the portal.", "Ich kann mich nicht im Portal anmelden."]], wort: [["isn't working", "funktioniert nicht"], ["log in", "anmelden"]],
     en: "Could you show me, please?", de: "Könnten Sie es mir bitte zeigen?", laut: "kud ju SCHOU mi, pliis?", mehr: ["Could you try again now?", "Könnten Sie es jetzt noch einmal versuchen?"] },
-  { id: "f3", such: "received complete vollständig dokumente", icon: "📄", titel: "Sind meine Unterlagen da?", hoert: [["Did you receive my documents?", "Haben Sie meine Unterlagen erhalten?"], ["Is anything missing?", "Fehlt noch etwas?"]], wort: [["documents", "Unterlagen"], ["missing", "fehlt"]],
+  { id: "f3", wenn: "ich „missing“ höre", such: "received complete vollständig dokumente", icon: "📄", titel: "Sind meine Unterlagen da?", hoert: [["Did you receive my documents?", "Haben Sie meine Unterlagen erhalten?"], ["Is anything missing?", "Fehlt noch etwas?"]], wort: [["documents", "Unterlagen"], ["missing", "fehlt"]],
     en: "Let me check.", de: "Ich schaue kurz nach.", laut: "let mi TSCHEK", mehr: ["Could you give me your student ID number, please?", "Könnten Sie mir bitte Ihre Matrikelnummer nennen?"] },
   { id: "f4", such: "upload hochladen dokumente", icon: "📤", titel: "Unterlagen abgeben", hoert: [["Where can I submit my documents?", "Wo kann ich meine Unterlagen einreichen?"], ["How do I send you my papers?", "Wie schicke ich Ihnen meine Unterlagen?"]], wort: [["submit", "einreichen"], ["send", "schicken"]],
     en: "Please upload your documents online.", de: "Bitte laden Sie Ihre Unterlagen online hoch.", laut: "pliis ap-LOUD jor DOK-ju-ments ON-lain", mehr: ["Please upload all pages as a single PDF file.", "Bitte laden Sie alle Seiten als eine einzige PDF-Datei hoch."] },
@@ -3966,11 +3972,11 @@ const VT_SCH_FAELLE = [
     en: "Please contact the Examinations Office.", de: "Bitte wenden Sie sich an das Prüfungsamt.", laut: "pliis KON-täkt di ig-sä-mi-NEI-schens of-fis", mehr: ["Would you like me to write down the email address for you?", "Soll ich Ihnen die E-Mail-Adresse aufschreiben?"] },
   { id: "f9", such: "erasmus international", icon: "🌍", titel: "Austausch und Ausland", hoert: [["I'm an exchange student.", "Ich bin im Austauschprogramm."], ["I'd like to study abroad.", "Ich möchte im Ausland studieren."]], wort: [["exchange", "Austausch"], ["abroad", "im Ausland"]],
     en: "Please contact the Global Office.", de: "Bitte wenden Sie sich an das Global Office.", laut: "pliis KON-täkt de GLOU-bl of-fis", mehr: ["Please send the team an email.", "Bitte schreiben Sie dem Team eine E-Mail."] },
-  { id: "f10", such: "sister schwester mother father mutter vater vollmacht attorney", icon: "👥", titel: "Frage für eine andere Person", hoert: [["I'm asking for my friend.", "Ich frage für einen Freund."], ["It's about my brother's application.", "Es geht um die Bewerbung meines Bruders."]], wort: [["friend", "Freund, Freundin"], ["brother", "Bruder"]],
+  { id: "f10", wenn: "jemand für eine andere Person fragt", such: "sister schwester mother father mutter vater vollmacht attorney", icon: "👥", titel: "Frage für eine andere Person", hoert: [["I'm asking for my friend.", "Ich frage für einen Freund."], ["It's about my brother's application.", "Es geht um die Bewerbung meines Bruders."]], wort: [["friend", "Freund, Freundin"], ["brother", "Bruder"]],
     en: "We need a power of attorney for that.", de: "Dafür benötigen wir eine Vollmacht.", laut: "ui niid e pau-er ov e-TÖÖ-ni for dät", mehr: ["We cannot give out information about other people.", "Wir dürfen keine Auskunft über andere Personen geben."] },
-  { id: "f11", such: "apply bewerben status", icon: "📬", titel: "Stand der Bewerbung", hoert: [["What is the status of my application?", "Wie ist der Stand meiner Bewerbung?"], ["When will I get an answer?", "Wann bekomme ich eine Antwort?"]], wort: [["application", "Bewerbung"], ["answer", "Antwort"]],
+  { id: "f11", wenn: "jemand nach dem Stand der Bewerbung fragt", such: "apply bewerben status", icon: "📬", titel: "Stand der Bewerbung", hoert: [["What is the status of my application?", "Wie ist der Stand meiner Bewerbung?"], ["When will I get an answer?", "Wann bekomme ich eine Antwort?"]], wort: [["application", "Bewerbung"], ["answer", "Antwort"]],
     en: "Could you give me your application number, please?", de: "Könnten Sie mir bitte Ihre Bewerbungsnummer nennen?", laut: "kud ju giv mi jor äp-li-KEI-schen nam-ber, pliis?", mehr: ["Your application is still being processed.", "Ihre Bewerbung wird noch bearbeitet."] },
-  { id: "f12", such: "map plan room raum building gebäude way library canteen", icon: "🧭", titel: "Weg", hoert: [["Where is the library?", "Wo ist die Bibliothek?"], ["How do I get to the canteen?", "Wie komme ich zur Mensa?"]], wort: [["where is", "wo ist"], ["get to", "hinkommen"]],
+  { id: "f12", wenn: "jemand nach dem Weg fragt", such: "map plan room raum building gebäude way library canteen", icon: "🧭", titel: "Weg", hoert: [["Where is the library?", "Wo ist die Bibliothek?"], ["How do I get to the canteen?", "Wie komme ich zur Mensa?"]], wort: [["where is", "wo ist"], ["get to", "hinkommen"]],
     en: "I'll show you on the map.", de: "Ich zeige es Ihnen auf dem Plan.", laut: "ail SCHOU ju on de MÄP", mehr: ["It's on the ground floor.", "Es ist im Erdgeschoss."] }
 ];
 const VT_SCH = VT_SCH_RETTUNG.concat(VT_SCH_FAELLE);
@@ -4011,10 +4017,11 @@ function vtSchNeuerStand(alt, ok) {
 }
 function vtSchMerken(e, ok) {
   if (ok && vtSchGelernt(e) && !vtSchIstFaellig(e)) return; /* heute schon geübt: Der Abstand wächst erst, wenn der Satz wieder fällig ist */
+  if (!ok || !vtSchGelernt(e)) vtSchNeuVormerken(e.id);
   vtSchStand()[e.id] = vtSchNeuerStand(vtSchStand()[e.id], ok); save.stats();
 }
-function vtSchSprich(en, rate) { try { if (recognizer) { recognizer.abort(); recognizer = null; } } catch (_) {} speech.unlock(); speech.speak(en, { lang: "en", force: true, rate: rate || 0.8, fromUserGesture: true }); }
-function vtSchTon(en) { const r = document.createElement("div"); r.className = "grid grid-cols-2 gap-2"; r.append(btn("🔊 Anhören", () => vtSchSprich(en), "duo-btn-secondary py-3"), btn("🐢 Langsam", () => vtSchSprich(en, 0.55), "duo-btn-secondary py-3")); if (window.vtMuted) { const h = document.createElement("div"); h.className = "sch-stumm"; h.innerHTML = "🔇 Der Ton ist aus. Hier einschalten: " + muteBtnHtml(); h.querySelector(".mute-btn").addEventListener("click", () => setTimeout(() => { h.hidden = !window.vtMuted; }, 0)); r.append(h); } return r; }
+function vtSchSprich(en, rate, akzent) { try { if (recognizer) { recognizer.abort(); recognizer = null; } } catch (_) {} speech.unlock(); speech.speak(en, { lang: "en", force: true, rate: rate || 0.8, fromUserGesture: true, ...(akzent ? { accent: akzent } : {}) }); }
+function vtSchTon(en, akzent) { const r = document.createElement("div"); r.className = "grid grid-cols-2 gap-2"; r.append(btn("🔊 Anhören", () => vtSchSprich(en, 0, akzent), "duo-btn-secondary py-3"), btn("🐢 Langsam", () => vtSchSprich(en, 0.55, akzent), "duo-btn-secondary py-3")); if (window.vtMuted) { const h = document.createElement("div"); h.className = "sch-stumm"; h.innerHTML = "🔇 Der Ton ist aus. Hier einschalten: " + muteBtnHtml(); h.querySelector(".mute-btn").addEventListener("click", () => setTimeout(() => { h.hidden = !window.vtMuted; }, 0)); r.append(h); } return r; }
 const vtSchSatz = (en, de, laut) => `<div class="big text-[#49c0f8]" lang="en">${esc(en)}</div>${laut ? `<div class="sch-laut">Sprich ungefähr: <b>${esc(laut)}</b></div>` : ""}<div class="font-bold">${esc(de)}</div>`;
 function vtSchMarkiert(en, woerter) {
   let h = esc(en);
@@ -4024,7 +4031,7 @@ function vtSchMarkiert(en, woerter) {
 const vtSchWorte = (e) => `<div class="sch-wort">🔑 ${e.wort.map(([a, b]) => `<b lang="en">${esc(a)}</b> = ${esc(b)}`).join(" · ")}</div>`;
 function vtSchFenster(titel, html) { openModal(titel, html); $("modal-body").scrollTop = 0; return $("modal-body"); }
 function openSchalter() {
-  const faellig = vtSchFaellig(), offen = VT_SCH_RUNDEN.findIndex((r) => !r.x.every(vtSchGelernt)), n = VT_SCH.filter(vtSchGelernt).length;
+  const faellig = vtSchFaellig(), offen = vtSchOffeneRunde(), n = VT_SCH.filter(vtSchGelernt).length;
   const gN = VT_SCH_GESPRAECHE.filter((g) => vtSchG()[g.id]).length, gOffen = VT_SCH_GESPRAECHE.find((g) => !vtSchG()[g.id]) || VT_SCH_GESPRAECHE.find((g) => vtSchG()[g.id] !== 2);
   vtSchFenster("⚡ Schalter-Schnellkurs", `<div>Du musst nicht jedes Wort verstehen: <b>Erkenne das Schlüsselwort und antworte mit einem festen Satz.</b></div>
     <div id="sch-start" class="grid gap-2"></div>
@@ -4032,7 +4039,7 @@ function openSchalter() {
     <div class="font-black">2. Verstehen üben</div><div id="sch-hoeren" class="grid gap-2"></div>
     <div class="font-black">3. Grammatik in 3 Minuten <span class="muted">${VT_SCH_GRAM.filter(vtSchGrDa).length} von ${VT_SCH_GRAM.length}</span></div><div id="sch-gram" class="grid gap-2"></div>
     <div class="font-black">4. Ganze Gespräche führen <span class="muted">${gN} von ${VT_SCH_GESPRAECHE.length}</span></div><div id="sch-ges" class="grid gap-2"></div>
-    <details class="panel sch-info"><summary>So lernst du am schnellsten</summary><p>1. Satz anhören und zweimal laut nachsprechen. In der Lautschrift ist GROSS betont. Der Ton zeigt es genauer.</p><p>2. Aus dem Kopf sagen, erst dann nachsehen. Unsicheres kommt gleich noch einmal.</p><p>3. Jeden Tag eine Runde oder ein Gespräch, dazu die fälligen Sätze.</p><p>4. Im Dienst den Spickzettel offen lassen.</p></details>
+    <details class="panel sch-info"><summary>So lernst du am schnellsten</summary><p>1. Satz anhören und zweimal laut nachsprechen. In der Lautschrift ist GROSS betont. Der Ton zeigt es genauer.</p><p>2. Aus dem Kopf sagen, erst dann nachsehen. Unsicheres kommt gleich noch einmal.</p><p>3. Jeden Tag eine Runde oder ein Gespräch, dazu die fälligen Sätze.</p><p>4. Abends 2 Minuten wiederholen, schlafen, morgens vor dem Dienst noch einmal.</p><p>5. Im Dienst den Spickzettel offen lassen. Danach antippen, was schwer war.</p></details>
     <div class="muted text-xs">Gebühren, Fristen und Zuständigkeiten sind Beispiele. Prüfe mit deinem Team, was bei euch gilt. Tippe keine echten Namen oder Nummern ein.</div>`);
   const s = $("sch-start"), z = "duo-btn-secondary py-3", li = "btn w-full text-left";
   if (faellig.length) s.append(btn(`🔁 ${faellig.length} ${faellig.length === 1 ? "Satz" : "Sätze"} wiederholen`, () => vtSchUeben(faellig, "Wiederholen"), "duo-btn-primary py-3"));
@@ -4040,7 +4047,7 @@ function openSchalter() {
   else if (gOffen) s.append(btn(`▶ Gespräch: ${gOffen.titel}`, () => vtSchGWahl(gOffen), "duo-btn-primary py-3"));
   s.append(btn("📋 Spickzettel für den Dienst", vtSchZettel, z));
   VT_SCH_RUNDEN.forEach((r, i) => $("sch-runden").append(btn(`${r.x.every(vtSchGelernt) ? "✅" : i + 1 + "."} ${r.t}`, () => vtSchRunde(i), li)));
-  $("sch-hoeren").append(btn("🎧 Probe: Was will die Person?", () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true), li), btn("🔢 Namen, Nummern, Datum, Betrag", vtSchHoeren, li), btn(`📈 Wochen-Check${vtWocheLetzter() ? " · zuletzt " + vtWocheLetzter().p + " von 10" : ""}`, vtWoche, li));
+  $("sch-hoeren").append(btn("🎧 Probe: Was will die Person?", () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true), li), btn(`⏱️ Blitzrunde: schnell antworten${Number(userStats.blitz) > 0 ? " · Rekord " + Math.min(8, Number(userStats.blitz)) + " von 8" : ""}`, vtSchBlitz, li), btn("🔢 Namen, Nummern, Datum, Betrag", vtSchHoeren, li), btn(`📈 Wochen-Check${vtWocheLetzter() ? " · zuletzt " + vtWocheLetzter().p + " von 10" : ""}`, vtWoche, li));
   if (vtSchRec()) $("sch-hoeren").append(btn(`🎤 Sprechen prüfen: ${userStats.sprechen === true ? "an" : "aus"}`, () => { if (userStats.sprechen === true) userStats.sprechen = false; else delete userStats.sprechen; save.stats(); toast(userStats.sprechen === false ? "Sprechen prüfen ist aus." : "Tippe beim nächsten Satz auf „🎤 Sprechen prüfen“."); openSchalter(); }, li));
   VT_SCH_GRAM.forEach((m) => $("sch-gram").append(btn(`${vtSchGrDa(m) ? "✅" : "🧩"} ${m.titel}`, () => vtSchGrammatik(m), li)));
   $("sch-ges").append(btn(`💬 ${VT_SCH_GESPRAECHE.length} Gespräche ansehen und führen`, vtSchGespraeche, li));
@@ -4052,7 +4059,7 @@ function vtSchRunde(nr) {
     const e = r.x[i];
     const box = vtSchFenster(`⚡ Runde ${nr + 1} · ${i + 1} von ${r.x.length}`, (e.hoert ? `<div class="font-black">${e.icon} ${esc(e.titel)}</div><div class="panel sch-l"><div class="muted">👂 Das hörst du</div><div id="sch-h"></div>${vtSchWorte(e)}</div>` : `<div class="font-black">${esc(e.wann)}</div>`) +
       `<div class="panel space-y-2"><div class="muted">💬 Das sagst du</div>${vtSchSatz(e.en, e.de, e.laut)}<div id="sch-ton"></div></div>` +
-      (e.mehr ? `<details class="sch-info"><summary>Danach oft nützlich</summary><p><b lang="en">${esc(e.mehr[0])}</b><br>${esc(e.mehr[1])}</p></details>` : "") + `<div class="muted">Hör den Satz an und sag ihn zweimal laut.</div><div id="sch-nav" class="grid grid-cols-2 gap-2"></div>`);
+      (e.mehr ? `<details class="sch-info"><summary>Danach oft nützlich</summary><p><b lang="en">${esc(e.mehr[0])}</b><br>${esc(e.mehr[1])}</p></details>` : "") + `<div class="panel sch-l sch-plan"><div class="muted">🧠 Dein Plan. Lies ihn einmal laut:</div><div>Wenn ${e.wenn ? esc(e.wenn) : `ich „<b lang="en">${esc(e.wort[0][0])}</b>“ höre`}, dann sage ich: <b lang="en">${esc(e.en)}</b></div></div><div class="muted">Hör den Satz an und sag ihn zweimal laut.</div><div id="sch-nav" class="grid grid-cols-2 gap-2"></div>`);
     (e.hoert || []).forEach(([a, b]) => { const z = btn("", () => vtSchSprich(a), "btn w-full text-left mt-2"); z.innerHTML = `<span lang="en">🔊 ${vtSchMarkiert(a, e.wort)}</span><span class="block muted">${esc(b)}</span>`; $("sch-h").append(z); });
     $("sch-ton").append(vtSchSatzTon(e.en));
     $("sch-nav").append(btn(i ? "← Zurück" : "Übersicht", () => { if (i) { i--; zeig(); } else openSchalter(); }, "duo-btn-secondary py-3"), btn(i < r.x.length - 1 ? "Weiter →" : "Jetzt üben →", () => { if (i < r.x.length - 1) { i++; zeig(); } else vtSchUeben(r.x, "Runde " + (nr + 1)); }, "duo-btn-primary py-3"));
@@ -4064,14 +4071,17 @@ function vtSchRunde(nr) {
 /* Üben: erst Thema am Schlüsselwort erkennen, dann die Antwort aus dem Kopf laut sagen */
 function vtSchUeben(liste, name, probe) {
   const reihe = shuffle(liste).map((e) => ({ e, mal: 0 })), gesamt = reihe.length, sicher = new Set(), neu = new Set(liste.filter((e) => !vtSchGelernt(e)).map((e) => e.id));
-  let fertig = 0;
-  const titel = () => `⚡ ${name} · ${Math.min(fertig + 1, gesamt)} von ${gesamt}`;
+  /* Neue Sätze müssen in der Runde zweimal mit Abstand gelingen, bekannte einmal */
+  const start = dayStamp(); let fertig = 0; const ziel = (x) => (!probe && neu.has(x.e.id) ? 2 : 1);
+  const alle = reihe.reduce((a, x) => a + ziel(x), 0); /* jeder neue Satz zählt zweimal */
+  const titel = () => `⚡ ${name} · ${Math.min(fertig + 1, alle)} von ${alle}`;
   const weiter = (x, ok) => {
     /* Die Probe zählt nur für Sätze, die schon gelernt sind */
     if (!x.mal && (!probe || !neu.has(x.e.id))) vtSchMerken(x.e, ok);
     if (!x.mal && ok) sicher.add(x.e.id);
     x.mal++; reihe.shift();
-    if (ok || x.mal >= 3) fertig++; else reihe.splice(Math.min(2, reihe.length), 0, x);
+    if (ok) { x.gut = (x.gut || 0) + 1; fertig++; }
+    if ((x.gut || 0) >= ziel(x)) { /* sitzt */ } else if (x.mal >= 5) fertig += ziel(x) - (x.gut || 0); else reihe.splice(Math.min(ok ? 4 : 2, reihe.length), 0, x);
     reihe.length ? frage() : ende();
   };
   const antwort = (x, ok) => {
@@ -4090,14 +4100,16 @@ function vtSchUeben(liste, name, probe) {
     if (!e.hoert) return antwort(x, true);
     x.h = e.hoert[Math.floor(Math.random() * e.hoert.length)];
     vtSchFenster(titel(), `<div class="panel space-y-2"><div class="muted">👂 Eine Person sagt etwas. Worum geht es?</div><div id="sch-ton"></div><div id="sch-text"></div></div><div id="sch-wahl" class="grid gap-2"></div>`);
-    $("sch-ton").append(vtSchTon(x.h[0]));
+    /* bekannte Sätze mit wechselnder Stimme, neue zuerst mit der gewohnten */
+    const akz = neu.has(e.id) && !x.mal ? null : vtSchAkzent();
+    $("sch-ton").append(vtSchTon(x.h[0], akz));
     $("sch-text").append(btn("Text zeigen", () => { $("sch-text").innerHTML = `<div class="big" lang="en">${esc(x.h[0])}</div>`; }, "chip"));
     shuffle([e, ...shuffle(VT_SCH_FAELLE.filter((y) => y !== e && !(VT_WOCHE_NAH[e.id] || []).includes(y.id) && !y.wort.some(([w]) => x.h[0].toLowerCase().includes(w)))).slice(0, 3)]).forEach((y) => $("sch-wahl").append(btn(`${y.icon} ${y.titel}`, () => { toast(y === e ? "✅ Richtig erkannt!" : `Es ging um: ${e.titel}`); antwort(x, y === e); }, "btn w-full text-left")));
-    TimerManager.set(() => vtSchSprich(x.h[0]), 250);
+    TimerManager.set(() => vtSchSprich(x.h[0], 0, akz), 250);
   };
   const ende = () => {
-    if (name !== "Wiederholen") vtHeuteErledigt(); else { userStats.schalterWdh = dayStamp(); save.stats(); }
-    vtSchFenster("⚡ Geschafft!", `<div class="panel space-y-2"><div class="big">🏆 ${sicher.size} von ${gesamt} auf Anhieb</div><div>${probe && neu.size ? "Neue Sätze lernst du in den Runden 1 bis 4. Erst dann merkt sich die App deinen Stand." : sicher.size === gesamt ? "Sehr gut! Die App fragt dich in den nächsten Tagen noch einmal." : "Die unsicheren Sätze kommen morgen wieder."}</div></div><div id="sch-nav" class="grid gap-2"></div>`);
+    if (name === "Abendrunde") { userStats.abendTag = start; save.stats(); } else if (name !== "Wiederholen") { if (neu.size && !probe) userStats.schalterRunde = start; vtHeuteErledigt(); } else { userStats.schalterWdh = dayStamp(); save.stats(); }
+    vtSchFenster("⚡ Geschafft!", `<div class="panel space-y-2"><div class="big">🏆 ${sicher.size} von ${gesamt} auf Anhieb</div><div>${probe && neu.size ? "Neue Sätze lernst du in den Runden 1 bis 4. Erst dann merkt sich die App deinen Stand." : sicher.size === gesamt ? name === "Abendrunde" ? "Sehr gut! Im Schlaf festigt sich das. Morgen früh fragt dich die App noch einmal." : "Sehr gut! Die App fragt dich in den nächsten Tagen noch einmal." : "Die unsicheren Sätze kommen morgen wieder."}</div></div><div id="sch-nav" class="grid gap-2"></div>`);
     if (vtHeuteOffen()) $("sch-nav").append(btn("☀️ Weiter mit Heute", closeModal, "duo-btn-primary py-3"));
     $("sch-nav").append(btn("Zur Übersicht", openSchalter, (vtHeuteOffen() ? "duo-btn-secondary" : "duo-btn-primary") + " py-3"), btn("📋 Spickzettel für den Dienst", vtSchZettel, "duo-btn-secondary py-3"));
   };
@@ -4110,7 +4122,7 @@ function vtSchZettel() {
   VT_SCH_RETTUNG.forEach((e) => zeile(e.en, e.wann, "sch-r"));
   VT_SCH_KLEIN.forEach(([en, de]) => zeile(en, de, "sch-k"));
   const mehr = [...VT_SCH_LEITFADEN, ...VT_SCH_RETTUNG.map((e) => [e.en, e.de]), ...VT_SCH_KLEIN].filter((x, i, a) => a.findIndex((y) => y[0] === x[0]) === i).map(([en, de]) => [zeile(en, de, "sch-m"), (en + " " + de).toLowerCase().replace(/[’]/g, "'")]);
-  const karten = VT_SCH_FAELLE.map((e) => {
+  const karten = VT_SCH_FAELLE.slice().sort((a, b) => vtSchOft(b.id) - vtSchOft(a.id)).map((e) => {
     const d = document.createElement("details"); d.className = "panel sch-info";
     d.innerHTML = `<summary>${e.icon} ${esc(e.titel)}<span class="block muted" lang="en">${esc(e.wort.map((w) => w[0]).join(", "))}</span></summary><div class="space-y-2 mt-2">${vtSchSatz(e.en, e.de, e.laut)}<div class="sch-t1"></div><div class="font-black">Danach oft nützlich</div>${vtSchSatz(e.mehr[0], e.mehr[1])}<div class="sch-t2"></div></div>`;
     d.querySelector(".sch-t1").append(vtSchTon(e.en)); d.querySelector(".sch-t2").append(vtSchTon(e.mehr[0]));
@@ -4316,7 +4328,7 @@ function vtSchMikro(en) {
 function vtSchSatzTon(en) { const d = document.createElement("div"); d.className = "space-y-2"; d.append(vtSchTon(en), vtSchMikro(en)); return d; }
 /* WOCHEN-CHECK: einmal in der Woche 10 Fragen zu schon gelernten Sätzen. userStats.wochenCheck = [{t: Tag, p: Punkte}], neueste zuletzt */
 function vtWocheListe() { const l = userStats.wochenCheck; return Array.isArray(l) ? l.filter((x) => isObj(x) && Number.isFinite(x.t) && Number.isFinite(x.p) && x.p >= 0 && x.p <= 10 && x.t > 0 && x.t <= vtSchTag()) : []; }
-const vtWocheBereit = () => VT_SCH_RUNDEN.slice(0, 2).every((r) => r.x.every(vtSchGelernt));
+const vtWocheBereit = () => VT_SCH_RUNDEN.every((r) => r.x.every(vtSchGelernt));
 const vtWocheLetzter = () => vtWocheListe().slice(-1)[0] || null;
 const vtWocheDran = () => vtWocheBereit() && (!vtWocheLetzter() || vtSchTag() - vtWocheLetzter().t >= 7);
 /* Themen, die zu einem Hörsatz ebenfalls denkbar wären: dort nicht als falsche Antwort anbieten */
@@ -4333,7 +4345,7 @@ function vtWocheFragen() {
 }
 function vtWocheVerlauf() { return vtWocheListe().slice(-8).map((x) => `<div class="sch-balken"><span>${esc(new Date(x.t * 864e5).toLocaleDateString("de-DE", { day: "numeric", month: "numeric", timeZone: "UTC" }))}</span><span class="sch-bahn"><span style="width:${Math.max(0, Math.min(100, x.p * 10))}%"></span></span><b>${Number(x.p)}</b></div>`).join(""); }
 function vtWoche() {
-  if (!vtWocheBereit()) return toast("Lerne zuerst die Runden 1 und 2. Dann ist der Wochen-Check für dich da.");
+  if (!vtWocheBereit()) return toast("Lerne zuerst die Runden 1 bis 4. Dann ist der Wochen-Check für dich da.");
   const alt = vtWocheLetzter();
   vtSchFenster("📈 Wochen-Check", `<div class="panel space-y-2"><div class="big">10 Fragen, etwa 4 Minuten</div><div>Nur Sätze und Muster, die du schon gelernt hast. Was noch nicht sitzt, kommt danach öfter.</div></div>${vtWocheListe().length ? `<div class="font-black">Deine letzten Ergebnisse</div><div>${vtWocheVerlauf()}</div>` : ""}<div id="sch-nav" class="grid gap-2"></div>`);
   $("sch-nav").append(btn(alt && !vtWocheDran() ? "▶ Zur Übung starten (zählt nicht)" : "▶ Starten", () => vtWocheLauf(vtWocheDran()), "duo-btn-primary py-3"), btn("← Übersicht", openSchalter, "duo-btn-secondary py-3"));
@@ -4363,6 +4375,67 @@ function vtWocheLauf(zaehlt) {
     $("sch-nav").append(btn("Zur Übersicht", openSchalter, "duo-btn-secondary py-3"));
   };
   schritt();
+}
+/* LERNEN UND SCHLAF: Was heute neu oder unsicher war, kommt abends noch einmal (ab 17 Uhr, frühestens 45 Minuten nach dem Lernen) und am nächsten Morgen wieder. */
+function vtSchHeuteNeu() { const n = userStats.schalterNeu; return isObj(n) && n.t === dayStamp() && Array.isArray(n.ids) ? VT_SCH.filter((e) => n.ids.includes(e.id) && vtSchGelernt(e)) : []; }
+function vtSchNeuVormerken(id) { const n = userStats.schalterNeu, ids = isObj(n) && n.t === dayStamp() && Array.isArray(n.ids) ? n.ids : []; if (ids.includes(id)) return; userStats.schalterNeu = { t: dayStamp(), um: Date.now(), ids: [...ids, id] }; delete userStats.abendTag; /* später Gelerntes bekommt noch eine Abendrunde */ }
+const vtStunde = () => (Number.isInteger(window.vtStundeTest) ? window.vtStundeTest : new Date().getHours()); /* vtStundeTest nur für die Prüfung */
+/* abends gelernt: noch vor Mitternacht eine Abendrunde möglich? */
+const vtAbendSpaeter = () => vtStunde() >= 17 && vtSchHeuteNeu().length > 0 && userStats.abendTag !== dayStamp() && !vtAbendDran() && new Date(Number(userStats.schalterNeu.um || 0) + 45 * 60000).getDate() === new Date().getDate();
+const vtAbendDran = () => vtStunde() >= 17 && vtSchHeuteNeu().length > 0 && (userStats.abendTag === dayStamp() || Date.now() - Number(userStats.schalterNeu.um || 0) >= 45 * 60000);
+/* WECHSELNDE STIMMEN: Bekannte Hörsätze klingen mal britisch, mal anders, je nachdem, was auf dem Gerät installiert ist (höchstens vier Akzente) */
+function vtSchAkzent() {
+  let v = []; try { v = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (_) {}
+  const da = ["en-GB", "en-US", "en-IN", "en-AU"].filter((a) => v.some((x) => vtVoiceLang(x) === a.toLowerCase()));
+  return da.length > 1 ? da[Math.floor(Math.random() * da.length)] : null;
+}
+/* BLITZRUNDE: Antwort in wenigen Sekunden, wie am Schalter. Nur gelernte Sätze; Unsicheres kommt am nächsten Tag wieder. */
+const VT_SCH_BLITZ_SEK = [8, 12]; /* ohne und mit Hörsatz (das Vorlesen zählt mit) */
+function vtSchBlitz() {
+  const da = VT_SCH.filter(vtSchGelernt);
+  if (da.length < 8) return toast("Lerne zuerst die Runden 1 und 2. Dann kannst du die Blitzrunde spielen.");
+  const fr = shuffle(da).slice(0, 8); let i = 0, gut = 0;
+  const schritt = () => {
+    const e = fr[i], h = e.hoert ? e.hoert[Math.floor(Math.random() * e.hoert.length)] : null, akz = h ? vtSchAkzent() : null, sek = VT_SCH_BLITZ_SEK[h ? 1 : 0]; let auf = false;
+    vtSchFenster(`⏱️ Blitzrunde · ${i + 1} von ${fr.length}`, `<div class="panel space-y-2"><div class="muted">${h ? "👂 Hör zu und antworte sofort laut" : "Sag sofort laut, was passt"}. Du hast ${sek} Sekunden.</div>${h && window.vtMuted ? `<div class="font-black" lang="en">${esc(h[0])}</div>` : ""}${h ? "" : `<div class="big">${esc(e.wann)}</div>`}<div id="sch-ton"></div></div><div class="sch-zeit" aria-hidden="true"><span style="animation-duration:${sek}s"></span></div><div id="sch-lsg" class="space-y-2" aria-live="polite"></div>`);
+    const zeig = (zuSpaet) => {
+      if (auf || $("modal").classList.contains("hidden") || !$("sch-lsg")) return; auf = true; TimerManager.clearAll(); const z = document.querySelector(".sch-zeit"); if (z) z.remove();
+      $("sch-lsg").innerHTML = `<div class="panel space-y-2">${zuSpaet ? `<div class="muted">⏱️ Zeit vorbei. So geht es:</div>` : ""}${h ? `<div class="muted" lang="en">${vtSchMarkiert(h[0], e.wort)}</div>` : ""}${vtSchSatz(e.en, e.de, e.laut)}</div><div class="font-black">Hast du es rechtzeitig gesagt?</div><div id="sch-nav" class="grid grid-cols-2 gap-2"></div>`;
+      const weiter = (ok) => { if (ok && !zuSpaet) gut++; else if (!ok) vtSchMerken(e, false); i++; i < fr.length ? schritt() : ende(); };
+      $("sch-nav").append(btn("🔁 Nein", () => weiter(false), "duo-btn-secondary py-3"), btn("✅ Ja", () => weiter(true), "duo-btn-primary py-3")); vtSchSprich(e.en);
+    };
+    if (h) { $("sch-ton").append(vtSchTon(h[0], akz)); TimerManager.set(() => vtSchSprich(h[0], 0.9, akz), 200); }
+    $("sch-lsg").append(btn("Gesagt! Lösung zeigen", () => zeig(false), "duo-btn-primary w-full py-3"));
+    TimerManager.set(() => zeig(true), sek * 1000);
+  };
+  const ende = () => {
+    const best = Math.max(0, Math.min(8, Number(userStats.blitz) || 0)); userStats.blitz = Math.max(best, gut); vtHeuteErledigt();
+    vtSchFenster("⏱️ Blitzrunde geschafft!", `<div class="panel space-y-2"><div class="big">🏆 ${gut} von ${fr.length} rechtzeitig</div><div>${gut > best ? "Neuer Rekord!" : "Dein Rekord: " + best + " von 8"}</div></div><div id="sch-nav" class="grid gap-2"></div>`);
+    if (vtHeuteOffen()) $("sch-nav").append(btn("☀️ Weiter mit Heute", closeModal, "duo-btn-primary py-3"));
+    $("sch-nav").append(btn("Noch einmal", vtSchBlitz, "duo-btn-secondary py-3"), btn("Zur Übersicht", openSchalter, "duo-btn-secondary py-3"));
+  };
+  schritt();
+}
+/* RÜCKBLICK NACH DEM DIENST: antippen, was vorkam. Schweres kommt am nächsten Tag wieder, Häufiges steht im Spickzettel oben (userStats.schalterOft). */
+function vtSchOft(id) { const o = userStats.schalterOft; return isObj(o) ? Number(o[id]) || 0 : 0; }
+function vtSchRueckblick() {
+  const wahl = new Map(), zeichen = ["", "👍 ging gut", "😓 war schwer"], liste = [...VT_SCH_FAELLE, ...VT_SCH_RETTUNG.slice(1)];
+  vtSchFenster("🧾 Was war heute am Schalter?", `<div>Tippe an, was vorkam: einmal = <b>ging gut</b>, zweimal = <b>war schwer</b>. Schweres kommt bald wieder.</div><div id="sch-liste" class="grid gap-2"></div><div id="sch-nav" class="grid gap-2"></div>`);
+  liste.forEach((e) => { const name = e.titel ? `${e.icon} ${e.titel}` : `🆘 ${e.wann}`, b = btn("", () => { const s = ((wahl.get(e.id) || 0) + 1) % 3; s ? wahl.set(e.id, s) : wahl.delete(e.id); mal(); }, "btn w-full text-left"); const mal = () => { const s = wahl.get(e.id) || 0; b.innerHTML = `<span class="block">${esc(name)}</span>${s ? `<span class="block muted">${zeichen[s]}</span>` : ""}`; b.classList.toggle("sch-ich", s === 1); b.classList.toggle("sch-schwer", s === 2); }; mal(); $("sch-liste").append(b); });
+  $("sch-nav").append(btn("Speichern", () => {
+    if (!wahl.size) return toast("Tippe zuerst an, was heute vorkam.");
+    if (!isObj(userStats.schalterOft)) userStats.schalterOft = {};
+    const ot = userStats.schalterOftTag, heute = isObj(ot) && ot.t === dayStamp() && Array.isArray(ot.ids) ? ot.ids : []; let n = 0, r = -1;
+    for (const [id, s] of wahl) {
+      if (!heute.includes(id)) { userStats.schalterOft[id] = vtSchOft(id) + 1; heute.push(id); } /* je Tag einmal zählen */
+      if (s !== 2) continue;
+      const e = VT_SCH.find((x) => x.id === id);
+      if (vtSchGelernt(e)) { vtSchStand()[id] = vtSchNeuerStand(vtSchStand()[id], false); n++; } /* noch nie gelernt: nicht als gelernt eintragen, sondern seine Runde vorziehen */
+      else if (r < 0) { r = VT_SCH_RUNDEN.findIndex((x) => x.x.includes(e)); userStats.schalterVor = id; }
+    }
+    userStats.schalterOftTag = { t: dayStamp(), ids: heute };
+    save.stats(); closeModal(); if (vtHeuteOffen()) vtHeuteZeichnen(); toast(["Gespeichert.", n ? `${n === 1 ? "Ein Satz kommt" : n + " Sätze kommen"} morgen wieder.` : "", r >= 0 ? `Den schweren Satz lernst du in Runde ${r + 1}. ${vtSchOffeneRunde() === r ? "Sie kommt als Nächstes." : "Zuerst kommt Runde 1."}` : "", n || r >= 0 ? "" : "Gut gemacht!"].filter(Boolean).join(" "));
+  }, "duo-btn-primary py-3"), btn("Abbrechen", closeModal, "duo-btn-secondary py-3"));
 }
 /* Namen, Nummern, Daten und Beträge heraushören: erfundene Angaben */
 const VT_SCH_ZIFFERN = "zero one two three four five six seven eight nine".split(" ");
@@ -4416,44 +4489,52 @@ function vtAnsicht(w) {
   window.scrollTo(0, 0);
 }
 function vtHeuteErledigt() { userStats.schalterTag = dayStamp(); save.stats(); }
+/* Nächste offene Runde (-1 = alle gelernt): Runde 1 zuerst, danach die Runde mit dem Satz, der am Schalter schwer war */
+function vtSchOffeneRunde() {
+  const r = VT_SCH_RUNDEN.findIndex((x) => !x.x.every(vtSchGelernt)), vor = VT_SCH_RUNDEN.findIndex((x) => x.x.some((e) => e.id === userStats.schalterVor && !vtSchGelernt(e)));
+  return r > 0 && vor > 0 ? vor : r;
+}
 /* Nächster Schritt im Schnellkurs: erst die Runden, dann die Gespräche, danach die Probe */
 function vtSchNaechstes() {
-  const r = VT_SCH_RUNDEN.findIndex((x) => !x.x.every(vtSchGelernt));
+  const r = vtSchOffeneRunde();
   if (r >= 0) return { text: `Runde ${r + 1}: ${VT_SCH_RUNDEN[r].t}`, los: () => vtSchRunde(r) };
   const st = (g) => Number(vtSchG()[g.id]) || 0, g = VT_SCH_GESPRAECHE.find((x) => st(x) === 1) || VT_SCH_GESPRAECHE.find((x) => !st(x));
   if (g) return { text: `Gespräch: ${g.titel}`, los: () => (st(g) ? vtSchFuehren(g, true) : vtSchGWahl(g)) };
+  if (vtSchTag() % 2) return { text: "Blitzrunde: schnell antworten", los: vtSchBlitz };
   return { text: "Probe am Schalter", los: () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true) };
 }
 function vtHeuteStand() {
   const f = vtSchFaellig(), n = vtSchNaechstes(), pl = vtPlanState(), geuebt = userStats.schalterTag === dayStamp(), wdh = userStats.schalterWdh === dayStamp();
-  /* Grammatik erst, wenn die Rettungssätze sitzen; nur an Tagen mit einem neuen oder fälligen Muster */
-  const grHeute = userStats.schalterGrTag === dayStamp(), gr = VT_SCH_RUNDEN[0].x.every(vtSchGelernt) ? vtSchGrNaechstes() || (grHeute ? VT_SCH_GRAM[0] : null) : null;
+  /* Grammatik erst nach den vier Runden und nicht am Tag einer neuen Runde, damit der Tag kurz bleibt; nur mit neuem oder fälligem Muster */
+  const grHeute = userStats.schalterGrTag === dayStamp(), gr = VT_SCH_RUNDEN.every((r) => r.x.every(vtSchGelernt)) && userStats.schalterRunde !== dayStamp() ? vtSchGrNaechstes() || (grHeute ? VT_SCH_GRAM[0] : null) : null;
   const wocheHeute = Boolean(vtWocheLetzter()) && vtWocheLetzter().t === vtSchTag(), woche = vtWocheDran() || wocheHeute;
   /* Alles Fällige an einem Ort: Schalter, Uni-Start, Lernpfad (dort eine Runde am Tag) */
   const od = vtOtherDue(), vc = window.vtCourse || {}, quellen = [[f.length, "vom Schalter", () => vtSchUeben(f, "Wiederholen")], [userStats.uniTag === dayStamp() ? 0 : od.uni, "aus dem Uni-Start", () => vc.uniRepeat()], [userStats.pfadTag === dayStamp() ? 0 : od.path, "aus dem Lernpfad", () => vc.trainCards(true)]].filter((x) => x[0] > 0);
   return [
-    ...(quellen.length || wdh ? [{ icon: "🔁", titel: "Wiederholen", text: quellen.length ? quellen.map((x) => `${x[0]} ${x[1]}`).join(" · ") : "Für heute geschafft", fertig: !quellen.length, los: () => { userStats.schalterWdh = dayStamp(); save.stats(); quellen[0][2](); } }] : []),
+    ...(quellen.length || wdh ? [{ icon: "🔁", titel: vtStunde() < 10 ? "Vor dem Dienst wiederholen" : "Wiederholen", text: quellen.length ? quellen.map((x) => `${x[0]} ${x[1]}`).join(" · ") : "Für heute geschafft", fertig: !quellen.length, los: () => { userStats.schalterWdh = dayStamp(); save.stats(); quellen[0][2](); } }] : []),
     { icon: "⚡", titel: "Für den Schalter", text: geuebt ? "Für heute geschafft" : n.text, fertig: geuebt, los: n.los },
     ...(gr ? [{ icon: "🧩", titel: "Grammatik in 3 Minuten", text: grHeute ? "Für heute geschafft" : gr.titel, fertig: grHeute, los: () => vtSchGrammatik(gr) }] : []),
     { icon: "🌱", titel: "Wörter", text: pl.step === "done" ? "Für heute geschafft" : pl.label, fertig: pl.step === "done", los: () => vtPlanNext() },
+    ...(vtAbendDran() ? [{ icon: "🌙", titel: "Abendrunde", text: userStats.abendTag === dayStamp() ? "Für heute geschafft" : `${vtSchHeuteNeu().length} ${vtSchHeuteNeu().length === 1 ? "Satz" : "Sätze"} von heute, etwa 2 Minuten`, fertig: userStats.abendTag === dayStamp(), los: () => vtSchUeben(vtSchHeuteNeu(), "Abendrunde") }] : []),
     ...(woche ? [{ icon: "📈", titel: "Wochen-Check", text: wocheHeute ? `${vtWocheLetzter().p} von 10` : "10 Fragen zu deinen Sätzen", fertig: wocheHeute, los: vtWoche }] : [])
   ];
 }
 function vtHeuteZeichnen() {
   const box = $("heute"); if (!box) return;
-  vtHeuteTag = dayStamp();
+  vtHeuteTag = vtHeuteMarke();
   const st = vtHeuteStand(), jetzt = st.find((x) => !x.fertig), n = st.filter((x) => x.fertig).length;
   box.innerHTML = `<div class="heute-kopf"><h1>☀️ Heute</h1><span class="muted">${n} von ${st.length} geschafft${userStats.streakDays > 1 ? " · 🔥 " + Number(userStats.streakDays) + " Tage" : ""}</span></div><div id="heute-los"></div><div id="heute-schritte" class="grid gap-2"></div><div class="font-black mt-2">Im Dienst</div><div id="heute-dienst" class="grid gap-2"></div><div id="heute-mehr" class="grid gap-2"></div>`;
   if (jetzt) $("heute-los").append(btn(n ? "▶ Weiter" : "▶ Jetzt lernen", () => vtHeuteStart(jetzt), "duo-btn-primary w-full py-3"));
-  else $("heute-los").innerHTML = `<div class="panel"><div class="big">🏆 Für heute geschafft!</div><div class="muted">Morgen geht es hier weiter. Kurz und jeden Tag wirkt besser als selten und lang.</div></div>`;
+  else $("heute-los").innerHTML = `<div class="panel"><div class="big">🏆 Für heute geschafft!</div><div class="muted">${vtAbendSpaeter() ? "In etwa 45 Minuten wartet hier noch eine kurze Abendrunde: 2 Minuten. Wenn du schon schläfst, macht das nichts." : vtStunde() < 17 && vtSchHeuteNeu().length && userStats.abendTag !== dayStamp() ? "Öffne die App heute Abend ab 17 Uhr noch einmal: 2 Minuten Abendrunde. Abends üben, schlafen und morgens wiederholen hilft beim Behalten." : "Morgen geht es hier weiter. Kurz und jeden Tag wirkt besser als selten und lang."}</div></div>`;
   st.forEach((x) => { const b = btn("", () => vtHeuteStart(x), "btn w-full text-left heute-schritt" + (x === jetzt ? " heute-jetzt" : "")); b.innerHTML = `<span aria-hidden="true">${x.fertig ? "✅" : x.icon}</span><span><b>${esc(x.titel)}</b><span class="block muted">${esc(x.text)}</span></span>`; if (x.fertig && x.icon !== "⚡") b.disabled = true; $("heute-schritte").append(b); });
-  $("heute-dienst").append(btn("📋 Spickzettel: Satz suchen", vtSchZettel, "duo-btn-secondary w-full py-3"));
+  $("heute-dienst").append(btn("📋 Spickzettel: Satz suchen", vtSchZettel, "duo-btn-secondary w-full py-3"), btn("🧾 Was war heute am Schalter?", vtSchRueckblick, "btn w-full"));
   try { updateSmartHero(); } catch (_) {}
   if ($("backup-reminder") && $("backup-reminder").classList.contains("show")) $("heute-mehr").append(btn("💾 Lernstand sichern", openData, "btn w-full heute-jetzt"));
   $("heute-mehr").append(btn("⚡ Alle Runden und Gespräche", openSchalter, "btn w-full"), btn("☰ Alle Übungen und Menü", () => { vtAnsicht("alle"); toast("Zurück geht es mit „☀️ Einfache Ansicht“."); }, "btn w-full"));
 }
 function vtHeuteStart(x) { x.los(); }
 let vtHeuteTag = "";
+const vtHeuteMarke = () => dayStamp() + "|" + vtAbendDran();
 function vtHeute() { closeModal(); window.hideExtra?.(); stopEverything(); document.body.classList.add("heute-offen"); vtHeuteZeichnen(); window.scrollTo(0, 0); }
 window.vtUniFertig = () => { userStats.uniTag = dayStamp(); save.stats(); }; /* nur noch heute falsch beantwortete Sätze übrig: morgen weiter */
 window.vtPfadFertig = (n) => { if (n > 0) { userStats.pfadTag = dayStamp(); save.stats(); } };
@@ -4463,7 +4544,7 @@ function vtNavName() { const b = document.querySelector('#app-nav [data-nav="pra
 const vtHeuteOffen = () => document.body.classList.contains("heute-offen");
 document.addEventListener("click", (e) => { const t = e.target.closest && e.target.closest("[data-ansicht]"); if (t) { t.dataset.ansicht === "heute" ? vtHeute() : vtAnsicht("einfach"); } });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && vtHeuteOffen() && $("modal").classList.contains("hidden")) vtHeuteZeichnen(); });
-setInterval(() => { if (vtHeuteOffen() && vtHeuteTag !== dayStamp() && $("modal").classList.contains("hidden")) vtHeuteZeichnen(); }, 60000); /* neuer Tag um Mitternacht */
+setInterval(() => { if (vtHeuteOffen() && vtHeuteTag !== vtHeuteMarke() && $("modal").classList.contains("hidden")) vtHeuteZeichnen(); }, 60000); /* neuer Tag um Mitternacht */
 /* Wörter für den Schalter zuerst: Diese Karten kommen als neue Wörter gleich nach den ersten 15 Grundwörtern (nur A1 und A2) */
 const VT_SCH_WOERTER = ["karte::card", "student/in::student", "brauchen::to need", "adresse::address", "problem::problem", "warten::to wait", "hier::here", "zeigen::to show", "unterlagen / dokumente::documents", "verstehen::to understand",
   "moment / augenblick::moment", "wiederholen::to repeat", "schreiben::to write", "kollege::colleague", "büro::office", "verlieren::to lose", "bewerbung::application", "bescheinigung::certificate", "hochladen::to upload", "senden / schicken::to send",
@@ -8296,6 +8377,7 @@ const VT_REVIEWED = {
 // Ausschnitt: mindestens 8 Zeichen, so kurz wie möglich, aber eindeutig falsch (kommt in keinem richtigen Text vor).
 // Wortpaare brauchen keinen Eintrag: Für sie prüft die Umbenennungsliste, dass das alte Paar nicht wieder aktiv ist.
 const VT_NIE_WIEDER = [
+  ["Brauchst du einen Strohhalm.", "22.12.2026, Meldung #7 (Fragezeichen fehlte, Testfehler)"],
   ["Wo verschickt Murat die E-Mails", "22.12.2026, Meldung #4 (senden: wohin, nicht wo)"],
   ["Die Schachtel ist viereckig.", "22.12.2026, Meldung #4 (Quadrat)"],
   ["Seine Gefallsucht gegenüber dem Chef", "22.12.2026, Meldung #4 (Unterwürfigkeit)"],
@@ -9401,6 +9483,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-22", "Lernmethoden aus der Forschung: neue Sätze zweimal aus dem Kopf, Abendrunde vor dem Schlafen, Wenn-dann-Pläne, wechselnde Stimmen, Blitzrunde und „Was war heute am Schalter?“."],
   ["2026-12-22", "„Heute“ sammelt jetzt die Wiederholungen aus Schalter, Uni-Start und Lernpfad. Neu: „🎤 Sprechen prüfen“ (freiwillig) und „📈 Wochen-Check“ mit 10 Fragen."],
   ["2026-12-22", "Neu: „🧩 Grammatik in 3 Minuten“. Acht einfache Muster aus deinen Schalter-Sätzen. In „Heute“ kommt jeden Tag höchstens eines, neu oder zur Wiederholung."],
   ["2026-12-22", "Neu: einfache Ansicht „☀️ Heute“. Ein Knopf führt dich durch den Tag, Wörter für den Schalter kommen zuerst. Alles andere findest du unter „Alle Übungen und Menü“."],
@@ -14847,7 +14930,7 @@ SOFTWARE.
       /\bi have (\d{1,2}|twenty|thirty|forty|fifty|sixty) years old\b/i,
       'I am \u2026 years old',
       'Das Alter wird im Englischen mit be ausgedr\xFCckt.',
-      ['I ___ thirty years old.|am|have|has', 'She ___ ten.|is|has|have', 'How old ___ you?|are|have|do'],
+      ['I ___ thirty years old.|am|have|has', 'She ___ ten years old.|is|has|have', 'How old ___ you?|are|have|do'],
     ],
     [
       /\bdo(?:es)? (?:you|he|she|it|we|they|i) (?:can|must|should|will|may)\b/i,
