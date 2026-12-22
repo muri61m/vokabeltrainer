@@ -1079,6 +1079,7 @@
    "text": "Bewerbung über uni-assist",
    "stelle": "uni-assist",
    "grund": "Eigenname (Verein uni-assist) (geprüft am 22.12.2026)"
-  }
+  },
+  {"sprache": "en", "regel": "UPPERCASE_SENTENCE_START", "text": "for ten minutes", "stelle": "for", "grund": "Satzstück aus einer Lücken-Übung (___ ten minutes), kein ganzer Satz, deshalb klein (geprüft am 22.12.2026)"}
  ]
 }
