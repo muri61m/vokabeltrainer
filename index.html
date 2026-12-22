@@ -612,6 +612,7 @@ body.sb-focus main{padding-top:6px}
 .field{width:100%}
 .field:focus,.select:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 .panel{background:var(--bg-card);border:2px solid var(--border-default);border-radius:20px;padding:18px;text-align:center}
+body.einfach #btn-beginner{display:none!important}
 #heute,#btn-zu-heute,body.einfach #btn-einfach,body.course-open #btn-einfach{display:none}
 body.einfach #ctrl-panel,body.einfach #vt-plan-bar,body.einfach #btn-schalter{display:none!important}
 body.einfach:not(.heute-offen):not(.course-open) #btn-zu-heute{display:block;margin:0 0 10px}
@@ -635,6 +636,10 @@ body.heute-offen:not(.course-open) #heute{display:grid;gap:12px;padding-top:8px}
 #modal-body .sch-falsch{opacity:.55;text-decoration:line-through}
 #modal-body [hidden]{display:none!important}
 .sch-wort{margin-top:8px;font-weight:600}
+.sch-balken{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}
+.sch-balken>span:first-child{flex:0 0 48px}
+.sch-bahn{flex:1;height:12px;border-radius:6px;background:var(--border-default);overflow:hidden}
+.sch-bahn>span{display:block;height:100%;background:#58cc02}
 .sch-stumm{grid-column:1/-1;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
 .sch-laut{font-size:14px;color:var(--muted)}
 #modal-body mark{background:#ffc800;color:#131f24;border-radius:4px;padding:0 3px}
@@ -4008,7 +4013,7 @@ function vtSchMerken(e, ok) {
   if (ok && vtSchGelernt(e) && !vtSchIstFaellig(e)) return; /* heute schon geübt: Der Abstand wächst erst, wenn der Satz wieder fällig ist */
   vtSchStand()[e.id] = vtSchNeuerStand(vtSchStand()[e.id], ok); save.stats();
 }
-function vtSchSprich(en, rate) { speech.unlock(); speech.speak(en, { lang: "en", force: true, rate: rate || 0.8, fromUserGesture: true }); }
+function vtSchSprich(en, rate) { try { if (recognizer) { recognizer.abort(); recognizer = null; } } catch (_) {} speech.unlock(); speech.speak(en, { lang: "en", force: true, rate: rate || 0.8, fromUserGesture: true }); }
 function vtSchTon(en) { const r = document.createElement("div"); r.className = "grid grid-cols-2 gap-2"; r.append(btn("🔊 Anhören", () => vtSchSprich(en), "duo-btn-secondary py-3"), btn("🐢 Langsam", () => vtSchSprich(en, 0.55), "duo-btn-secondary py-3")); if (window.vtMuted) { const h = document.createElement("div"); h.className = "sch-stumm"; h.innerHTML = "🔇 Der Ton ist aus. Hier einschalten: " + muteBtnHtml(); h.querySelector(".mute-btn").addEventListener("click", () => setTimeout(() => { h.hidden = !window.vtMuted; }, 0)); r.append(h); } return r; }
 const vtSchSatz = (en, de, laut) => `<div class="big text-[#49c0f8]" lang="en">${esc(en)}</div>${laut ? `<div class="sch-laut">Sprich ungefähr: <b>${esc(laut)}</b></div>` : ""}<div class="font-bold">${esc(de)}</div>`;
 function vtSchMarkiert(en, woerter) {
@@ -4035,7 +4040,8 @@ function openSchalter() {
   else if (gOffen) s.append(btn(`▶ Gespräch: ${gOffen.titel}`, () => vtSchGWahl(gOffen), "duo-btn-primary py-3"));
   s.append(btn("📋 Spickzettel für den Dienst", vtSchZettel, z));
   VT_SCH_RUNDEN.forEach((r, i) => $("sch-runden").append(btn(`${r.x.every(vtSchGelernt) ? "✅" : i + 1 + "."} ${r.t}`, () => vtSchRunde(i), li)));
-  $("sch-hoeren").append(btn("🎧 Probe: Was will die Person?", () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true), li), btn("🔢 Namen, Nummern, Datum, Betrag", vtSchHoeren, li));
+  $("sch-hoeren").append(btn("🎧 Probe: Was will die Person?", () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true), li), btn("🔢 Namen, Nummern, Datum, Betrag", vtSchHoeren, li), btn(`📈 Wochen-Check${vtWocheLetzter() ? " · zuletzt " + vtWocheLetzter().p + " von 10" : ""}`, vtWoche, li));
+  if (vtSchRec()) $("sch-hoeren").append(btn(`🎤 Sprechen prüfen: ${userStats.sprechen === true ? "an" : "aus"}`, () => { if (userStats.sprechen === true) userStats.sprechen = false; else delete userStats.sprechen; save.stats(); toast(userStats.sprechen === false ? "Sprechen prüfen ist aus." : "Tippe beim nächsten Satz auf „🎤 Sprechen prüfen“."); openSchalter(); }, li));
   VT_SCH_GRAM.forEach((m) => $("sch-gram").append(btn(`${vtSchGrDa(m) ? "✅" : "🧩"} ${m.titel}`, () => vtSchGrammatik(m), li)));
   $("sch-ges").append(btn(`💬 ${VT_SCH_GESPRAECHE.length} Gespräche ansehen und führen`, vtSchGespraeche, li));
 }
@@ -4048,7 +4054,7 @@ function vtSchRunde(nr) {
       `<div class="panel space-y-2"><div class="muted">💬 Das sagst du</div>${vtSchSatz(e.en, e.de, e.laut)}<div id="sch-ton"></div></div>` +
       (e.mehr ? `<details class="sch-info"><summary>Danach oft nützlich</summary><p><b lang="en">${esc(e.mehr[0])}</b><br>${esc(e.mehr[1])}</p></details>` : "") + `<div class="muted">Hör den Satz an und sag ihn zweimal laut.</div><div id="sch-nav" class="grid grid-cols-2 gap-2"></div>`);
     (e.hoert || []).forEach(([a, b]) => { const z = btn("", () => vtSchSprich(a), "btn w-full text-left mt-2"); z.innerHTML = `<span lang="en">🔊 ${vtSchMarkiert(a, e.wort)}</span><span class="block muted">${esc(b)}</span>`; $("sch-h").append(z); });
-    $("sch-ton").append(vtSchTon(e.en));
+    $("sch-ton").append(vtSchSatzTon(e.en));
     $("sch-nav").append(btn(i ? "← Zurück" : "Übersicht", () => { if (i) { i--; zeig(); } else openSchalter(); }, "duo-btn-secondary py-3"), btn(i < r.x.length - 1 ? "Weiter →" : "Jetzt üben →", () => { if (i < r.x.length - 1) { i++; zeig(); } else vtSchUeben(r.x, "Runde " + (nr + 1)); }, "duo-btn-primary py-3"));
     TimerManager.set(() => vtSchSprich(e.en), 200);
     return box;
@@ -4074,7 +4080,7 @@ function vtSchUeben(liste, name, probe) {
       <div class="panel space-y-2"><div class="big">Was sagst du?</div>${probe ? "" : `<div>${esc(e.de)}</div>`}<div class="muted">Sag es laut auf Englisch. Dann vergleiche.</div></div><div id="sch-lsg" class="space-y-2" aria-live="polite"></div>`);
     $("sch-lsg").append(btn("Antwort zeigen", () => {
       $("sch-lsg").innerHTML = `<div class="panel space-y-2">${vtSchSatz(e.en, e.de, e.laut)}<div id="sch-ton"></div></div><div id="sch-nav" class="grid grid-cols-2 gap-2"></div>`;
-      $("sch-ton").append(vtSchTon(e.en));
+      $("sch-ton").append(vtSchSatzTon(e.en));
       $("sch-nav").append(btn("🔁 Noch unsicher", () => weiter(x, false), "duo-btn-secondary py-3"), btn("✅ Konnte ich", () => weiter(x, ok), "duo-btn-primary py-3"));
       vtSchSprich(e.en); $("sch-nav").scrollIntoView({ block: "nearest" });
     }, "duo-btn-primary w-full py-3"));
@@ -4086,7 +4092,7 @@ function vtSchUeben(liste, name, probe) {
     vtSchFenster(titel(), `<div class="panel space-y-2"><div class="muted">👂 Eine Person sagt etwas. Worum geht es?</div><div id="sch-ton"></div><div id="sch-text"></div></div><div id="sch-wahl" class="grid gap-2"></div>`);
     $("sch-ton").append(vtSchTon(x.h[0]));
     $("sch-text").append(btn("Text zeigen", () => { $("sch-text").innerHTML = `<div class="big" lang="en">${esc(x.h[0])}</div>`; }, "chip"));
-    shuffle([e, ...shuffle(VT_SCH_FAELLE.filter((y) => y !== e && !y.wort.some(([w]) => x.h[0].toLowerCase().includes(w)))).slice(0, 3)]).forEach((y) => $("sch-wahl").append(btn(`${y.icon} ${y.titel}`, () => { toast(y === e ? "✅ Richtig erkannt!" : `Es ging um: ${e.titel}`); antwort(x, y === e); }, "btn w-full text-left")));
+    shuffle([e, ...shuffle(VT_SCH_FAELLE.filter((y) => y !== e && !(VT_WOCHE_NAH[e.id] || []).includes(y.id) && !y.wort.some(([w]) => x.h[0].toLowerCase().includes(w)))).slice(0, 3)]).forEach((y) => $("sch-wahl").append(btn(`${y.icon} ${y.titel}`, () => { toast(y === e ? "✅ Richtig erkannt!" : `Es ging um: ${e.titel}`); antwort(x, y === e); }, "btn w-full text-left")));
     TimerManager.set(() => vtSchSprich(x.h[0]), 250);
   };
   const ende = () => {
@@ -4175,7 +4181,7 @@ function vtSchFuehren(g, frei) {
       TimerManager.set(() => vtSchSprich(z[0]), 250);
     }
     const weiter = (ok) => { if (ok) gut++; i++; i < g.x.length ? schritt() : ende(); };
-    const loesung = () => { $("sch-lsg").innerHTML = `<div class="panel space-y-2"><div class="big text-[#49c0f8]" lang="en">${esc(z[2])}</div><div id="sch-ton2"></div></div><div id="sch-nav" class="grid grid-cols-2 gap-2"></div>`; $("sch-ton2").append(vtSchTon(z[2])); vtSchSprich(z[2]); };
+    const loesung = () => { $("sch-lsg").innerHTML = `<div class="panel space-y-2"><div class="big text-[#49c0f8]" lang="en">${esc(z[2])}</div><div id="sch-ton2"></div></div><div id="sch-nav" class="grid grid-cols-2 gap-2"></div>`; $("sch-ton2").append(vtSchSatzTon(z[2])); vtSchSprich(z[2]); };
     if (frei) {
       $("sch-lsg").append(btn("Laut gesagt · Lösung zeigen", () => { loesung(); $("sch-nav").append(btn("🔁 Noch unsicher", () => weiter(false), "duo-btn-secondary py-3"), btn("✅ Konnte ich", () => weiter(true), "duo-btn-primary py-3")); $("sch-nav").scrollIntoView({ block: "nearest" }); }, "duo-btn-primary py-3"));
     } else {
@@ -4248,7 +4254,7 @@ function vtSchGrUeben(m) {
       if (w !== richtig) { sauber = false; b.disabled = true; b.classList.add("sch-falsch"); $("sch-lsg").innerHTML = `<div class="panel"><b>Noch nicht.</b> ${esc(m.regel)}</div>`; return; }
       if (sauber) gut++;
       $("sch-wahl").innerHTML = ""; $("sch-lsg").innerHTML = `<div class="panel space-y-2"><div>✅ Richtig</div><div class="big text-[#49c0f8]" lang="en">${esc(ganz)}</div><div id="sch-ton"></div></div><div id="sch-nav" class="grid gap-2"></div>`;
-      $("sch-ton").append(vtSchTon(ganz)); $("sch-nav").append(btn("Laut nachgesprochen · Weiter →", () => { i++; i < reihe.length ? schritt() : ende(); }, "duo-btn-primary py-3")); vtSchSprich(ganz); $("sch-nav").scrollIntoView({ block: "nearest" });
+      $("sch-ton").append(vtSchSatzTon(ganz)); $("sch-nav").append(btn("Laut nachgesprochen · Weiter →", () => { i++; i < reihe.length ? schritt() : ende(); }, "duo-btn-primary py-3")); vtSchSprich(ganz); $("sch-nav").scrollIntoView({ block: "nearest" });
     }, "btn w-full"); b.lang = "en"; $("sch-wahl").append(b); });
   };
   const ende = () => {
@@ -4257,6 +4263,104 @@ function vtSchGrUeben(m) {
     vtSchFenster("🧩 Geschafft!", `<div class="panel space-y-2"><div class="big">🏆 ${gut} von ${reihe.length} auf Anhieb</div><div>${esc(m.regel)}</div></div><div id="sch-nav" class="grid gap-2"></div>`);
     if (vtHeuteOffen()) $("sch-nav").append(btn("☀️ Weiter mit Heute", closeModal, "duo-btn-primary py-3"));
     $("sch-nav").append(btn("Noch einmal üben", () => vtSchGrUeben(m), "duo-btn-secondary py-3"), btn("Zur Übersicht", openSchalter, "duo-btn-secondary py-3"));
+  };
+  schritt();
+}
+/* SPRECHEN PRÜFEN (freiwillig): Der Browser wandelt Gesprochenes in Text um, die App zeigt, welche Wörter ankamen.
+   userStats.sprechen: true = an, false = aus, sonst noch nicht gefragt. Zählt nie für den Lernstand. */
+const vtSchRec = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const VT_SCH_KURZ = [[/\bcan't\b/g, "cannot"], [/\bcan not\b/g, "cannot"], [/\bwon't\b/g, "will not"], [/n't\b/g, " not"], [/'ll\b/g, " will"], [/'ve\b/g, " have"], [/'re\b/g, " are"], [/\bi'm\b/g, "i am"], [/\b(it|that|what|where|who|he|she|here|there)'s\b/g, "$1 is"], [/\bi'd\b/g, "i would"], [/\bok\b/g, "okay"], [/\be-mail/g, "email"], [/\benrollment\b/g, "enrolment"], [/\bpercent\b/g, "per cent"]];
+const VT_SCH_ZAHLWORT = (() => { const m = new Map(); "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ").forEach((w, i) => m.set(w, i)); "zeroth first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth".split(" ").forEach((w, i) => m.set(w, i)); [["twenty", 20], ["thirty", 30], ["forty", 40], ["fifty", 50], ["sixty", 60], ["twentieth", 20], ["thirtieth", 30]].forEach(([w, n]) => m.set(w, n)); return m; })();
+/* „thirty“, „30“ und „30th“ sind dieselbe Zahl */
+function vtSchZahl(w) { if (!w) return null; const z = /^(\d+)(st|nd|rd|th)?$/.exec(w); return z ? Number(z[1]) : VT_SCH_ZAHLWORT.has(w) ? VT_SCH_ZAHLWORT.get(w) : null; }
+function vtSchNormSatz(x) { let t = String(x || "").toLowerCase().replace(/[’`´]/g, "'"); for (const [a, b] of VT_SCH_KURZ) t = t.replace(a, b); t = t.replace(/€\s*(\d+)/g, "$1 euros").replace(/(\d+)\s*€/g, "$1 euros");
+  const w = (t.match(/[a-z0-9']+/g) || []).map((x) => x.replace(/^'+|'+$/g, "")).filter(Boolean), aus = [];
+  for (let i = 0; i < w.length; i++) { let z = vtSchZahl(w[i]); if (z >= 20 && z < 100 && z % 10 === 0 && !/^\d/.test(w[i])) { const e = vtSchZahl(w[i + 1]); if (e > 0 && e < 10) { z += e; i++; } } aus.push(z === null ? w[i] : String(z)); }
+  return aus;
+}
+/* Längste gemeinsame Wortfolge: Welche Wörter des Satzes kamen in der richtigen Reihenfolge an? */
+function vtSchVergleich(soll, gehoert) {
+  const a = [], teile = String(soll).split(/\s+/); teile.forEach((w, i) => vtSchNormSatz(w).forEach((x) => a.push([x, i])));
+  const b = vtSchNormSatz(gehoert), n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i][0] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const da = new Array(n).fill(false); for (let i = 0, j = 0; i < n && j < m;) { if (a[i][0] === b[j]) { da[i] = true; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+  return { woerter: teile.map((w, i) => { const x = a.map((y, k) => (y[1] === i ? da[k] : null)).filter((y) => y !== null); return [w, !x.length || x.every(Boolean)]; }), anteil: n ? da.filter(Boolean).length / n : 0 };
+}
+function vtSchMikro(en) {
+  const box = document.createElement("div"); box.className = "sch-mikro space-y-2";
+  if (!vtSchRec() || userStats.sprechen === false) return box;
+  const aus = document.createElement("div"); aus.setAttribute("aria-live", "polite");
+  const hoere = () => {
+    try { if (recognizer) recognizer.abort(); } catch (_) {}
+    speech.unlock(); speech.stop(); let da = false;
+    try {
+      const r = new (vtSchRec())(); recognizer = r; r.lang = speech.accent || "en-GB"; r.maxAlternatives = 5; r.interimResults = false;
+      aus.innerHTML = `<div class="muted">🎙️ Ich höre zu … Sprich jetzt den Satz.</div>`;
+      r.onresult = (ev) => {
+        da = true; if (!aus.isConnected) return;
+        const best = [...ev.results[0]].map((x) => vtSchVergleich(en, x.transcript)).sort((x, y) => y.anteil - x.anteil)[0], nein = best.woerter.some(([w, ok]) => !ok && /\b(not|cannot)\b/.test(vtSchNormSatz(w).join(" "))), gut = best.anteil >= 0.8 && !nein; /* ohne „not“ sagt der Satz das Gegenteil */
+        aus.innerHTML = `<div>${best.anteil === 1 ? "✅ Alles angekommen!" : gut ? "✅ Gut zu verstehen." : "Noch nicht alles kam an."}</div><div class="font-black" lang="en">${best.woerter.map(([w, ok]) => (ok ? esc(w) : `<mark>${esc(w)}</mark>`)).join(" ")}</div>${best.anteil === 1 ? "" : `<div class="muted">Gelb = nicht erkannt. Hör diese Wörter langsam an und sprich sie noch einmal.</div>`}`;
+      };
+      r.onerror = (ev) => { da = true; if (!aus.isConnected) return; if (ev.error === "aborted") { if (recognizer !== r) aus.innerHTML = ""; return; } aus.innerHTML = `<div class="muted">${ev.error === "no-speech" ? "Ich habe nichts gehört. Versuch es noch einmal." : ev.error === "network" ? "Die Spracherkennung braucht Internet." : ev.error === "audio-capture" ? "Kein Mikrofon gefunden. Sprich den Satz laut und vergleiche selbst." : "Das Mikrofon ist nicht freigegeben. Sprich den Satz laut und vergleiche selbst."}</div>`; };
+      r.onend = () => { if (!da && recognizer !== r) { aus.innerHTML = ""; return; } if (!da && aus.isConnected) aus.innerHTML = `<div class="muted">Ich habe nichts gehört. Versuch es noch einmal.</div>`; };
+      r.start();
+    } catch (_) { aus.innerHTML = `<div class="muted">Die Spracherkennung geht hier nicht. Sprich den Satz laut und vergleiche selbst.</div>`; }
+  };
+  const knopf = btn("🎤 Sprechen prüfen", () => {
+    if (userStats.sprechen === true) return hoere();
+    aus.innerHTML = `<div class="sch-l">Die App zeigt dir, welche Wörter ankamen. Dafür schickt dein Browser die Aufnahme meist an seinen Anbieter, zum Beispiel Google oder Apple. Sprich nur Übungssätze, keine echten Namen oder Nummern.</div><div class="grid gap-2 sch-frage"></div>`;
+    aus.querySelector(".sch-frage").append(btn("Nein, danke", () => { userStats.sprechen = false; save.stats(); box.innerHTML = `<div class="muted">Ausgeschaltet. Einschalten kannst du es in der Übersicht des Schnellkurses.</div>`; }, "duo-btn-secondary py-3"), btn("Einschalten", () => { userStats.sprechen = true; save.stats(); hoere(); }, "duo-btn-primary py-3"));
+  }, "btn w-full");
+  box.append(knopf, aus); return box;
+}
+function vtSchSatzTon(en) { const d = document.createElement("div"); d.className = "space-y-2"; d.append(vtSchTon(en), vtSchMikro(en)); return d; }
+/* WOCHEN-CHECK: einmal in der Woche 10 Fragen zu schon gelernten Sätzen. userStats.wochenCheck = [{t: Tag, p: Punkte}], neueste zuletzt */
+function vtWocheListe() { const l = userStats.wochenCheck; return Array.isArray(l) ? l.filter((x) => isObj(x) && Number.isFinite(x.t) && Number.isFinite(x.p) && x.p >= 0 && x.p <= 10 && x.t > 0 && x.t <= vtSchTag()) : []; }
+const vtWocheBereit = () => VT_SCH_RUNDEN.slice(0, 2).every((r) => r.x.every(vtSchGelernt));
+const vtWocheLetzter = () => vtWocheListe().slice(-1)[0] || null;
+const vtWocheDran = () => vtWocheBereit() && (!vtWocheLetzter() || vtSchTag() - vtWocheLetzter().t >= 7);
+/* Themen, die zu einem Hörsatz ebenfalls denkbar wären: dort nicht als falsche Antwort anbieten */
+const VT_WOCHE_NAH = { f3: ["f4", "f11"], f4: ["f3"], f6: ["f12"], f11: ["f3", "f4", "f7", "f10"] };
+function vtWocheFragen() {
+  const da = VT_SCH.filter(vtSchGelernt), f = shuffle(da.filter((e) => e.hoert)).slice(0, 4), gr = shuffle(VT_SCH_GRAM.filter(vtSchGrDa)).slice(0, 2);
+  const satz = shuffle(da.filter((e) => !f.includes(e))).slice(0, 10 - 1 - f.length - gr.length);
+  return shuffle([
+    ...f.map((e) => { const h = e.hoert[Math.floor(Math.random() * e.hoert.length)]; return { art: "hoeren", e, frage: "Worum geht es?", ton: h[0], richtig: `${e.icon} ${e.titel}`, wahl: shuffle(VT_SCH_FAELLE.filter((y) => y !== e && !(VT_WOCHE_NAH[e.id] || []).includes(y.id) && !y.wort.some(([w]) => h[0].toLowerCase().includes(w)))).slice(0, 2).map((y) => `${y.icon} ${y.titel}`), loesung: h[0], de: h[1] }; }),
+    ...satz.map((e) => ({ art: "satz", e, frage: `Wie sagst du das? „${e.de}“`, richtig: e.en, wahl: shuffle(VT_SCH.filter((y) => y.en !== e.en && y.de !== e.de)).slice(0, 2).map((y) => y.en), loesung: e.en, de: e.de })),
+    ...gr.map((m) => { const u = m.ueb[Math.floor(Math.random() * m.ueb.length)]; return { art: "gram", m, frage: u[0], unter: u[4], richtig: u[1], wahl: [u[2], u[3]], loesung: u[0].replace("___", u[1]), de: u[4] }; }),
+    (() => { const a = vtSchHoerAufgabe(Math.random() < 0.5 ? "betrag" : "datum"); return { art: "nummer", frage: a.frage, ton: a.en, richtig: a.loesung, wahl: a.wahl.filter((x) => x !== a.loesung).slice(0, 2), loesung: a.en, de: a.loesung }; })()
+  ]);
+}
+function vtWocheVerlauf() { return vtWocheListe().slice(-8).map((x) => `<div class="sch-balken"><span>${esc(new Date(x.t * 864e5).toLocaleDateString("de-DE", { day: "numeric", month: "numeric", timeZone: "UTC" }))}</span><span class="sch-bahn"><span style="width:${Math.max(0, Math.min(100, x.p * 10))}%"></span></span><b>${Number(x.p)}</b></div>`).join(""); }
+function vtWoche() {
+  if (!vtWocheBereit()) return toast("Lerne zuerst die Runden 1 und 2. Dann ist der Wochen-Check für dich da.");
+  const alt = vtWocheLetzter();
+  vtSchFenster("📈 Wochen-Check", `<div class="panel space-y-2"><div class="big">10 Fragen, etwa 4 Minuten</div><div>Nur Sätze und Muster, die du schon gelernt hast. Was noch nicht sitzt, kommt danach öfter.</div></div>${vtWocheListe().length ? `<div class="font-black">Deine letzten Ergebnisse</div><div>${vtWocheVerlauf()}</div>` : ""}<div id="sch-nav" class="grid gap-2"></div>`);
+  $("sch-nav").append(btn(alt && !vtWocheDran() ? "▶ Zur Übung starten (zählt nicht)" : "▶ Starten", () => vtWocheLauf(vtWocheDran()), "duo-btn-primary py-3"), btn("← Übersicht", openSchalter, "duo-btn-secondary py-3"));
+}
+function vtWocheLauf(zaehlt) {
+  const fr = vtWocheFragen(), schwach = []; let i = 0, p = 0;
+  const schritt = () => {
+    const q = fr[i];
+    vtSchFenster(`📈 Wochen-Check · ${i + 1} von ${fr.length}`, `<div class="panel space-y-2"><div class="${q.art === "gram" ? "big" : "font-bold"}"${q.art === "gram" ? ' lang="en"' : ""}>${esc(q.frage)}</div>${q.unter ? `<div class="muted">${esc(q.unter)}</div>` : ""}<div id="sch-ton"></div></div><div id="sch-wahl" class="grid gap-2"></div><div id="sch-lsg" class="space-y-2" aria-live="polite"></div>`);
+    if (q.ton) { $("sch-ton").append(vtSchTon(q.ton)); const tx = document.createElement("div"); tx.className = "mt-2"; tx.append(btn("Text zeigen", () => { tx.innerHTML = `<div class="font-black" lang="en">${esc(q.ton)}</div>`; }, "chip")); $("sch-ton").append(tx); TimerManager.set(() => vtSchSprich(q.ton), 250); }
+    shuffle([q.richtig, ...q.wahl]).forEach((w) => $("sch-wahl").append(btn(w, () => {
+      const ok = w === q.richtig; if (ok) p++; else schwach.push(q);
+      $("sch-wahl").innerHTML = ""; $("sch-lsg").innerHTML = `<div class="panel space-y-2"><div>${ok ? "✅ Richtig" : `Richtig ist: <b>${esc(q.richtig)}</b>`}</div><div class="font-black" lang="en">${esc(q.loesung)}</div><div class="muted">${esc(q.de)}</div></div><div id="sch-nav" class="grid gap-2"></div>`;
+      $("sch-nav").append(btn(i < fr.length - 1 ? "Weiter →" : "Ergebnis", () => { i++; i < fr.length ? schritt() : ende(); }, "duo-btn-primary py-3"));
+    }, "btn w-full")));
+  };
+  const ende = () => {
+    const vor = vtWocheLetzter(), n = Math.round((p / fr.length) * 10);
+    if (zaehlt) {
+      userStats.wochenCheck = [...vtWocheListe(), { t: vtSchTag(), p: n }].slice(-52);
+      for (const q of schwach) { if (q.e) vtSchStand()[q.e.id] = vtSchNeuerStand(vtSchStand()[q.e.id], false); if (q.m) vtSchGr()[q.m.id] = vtSchNeuerStand(vtSchGr()[q.m.id], false); }
+      save.stats();
+    }
+    const v = vor && zaehlt ? n - vor.p : 0;
+    vtSchFenster("📈 Dein Ergebnis", `<div class="panel space-y-2"><div class="big">🏆 ${n} von 10</div><div>${!zaehlt ? "Nur zur Übung, das Ergebnis wird nicht gespeichert." : !vor ? "Das ist dein Startwert. Nächste Woche siehst du, wie du dich verbessert hast." : v > 0 ? `${v} mehr als beim letzten Mal. Sehr gut!` : v < 0 ? "Etwas weniger als beim letzten Mal. Die schwachen Sätze kommen jetzt öfter." : "Genauso viel wie beim letzten Mal."}</div>${zaehlt && schwach.some((q) => q.e || q.m) ? `<div class="muted">Das kommt morgen wieder: ${[...new Set(schwach.filter((q) => q.e || q.m).map((q) => (q.e ? q.e.en : q.m.titel)))].map(esc).join(" · ")}</div>` : ""}</div>${vtWocheListe().length ? vtWocheVerlauf() : ""}<div id="sch-nav" class="grid gap-2"></div>`);
+    if (vtHeuteOffen()) $("sch-nav").append(btn("☀️ Weiter mit Heute", closeModal, "duo-btn-primary py-3"));
+    $("sch-nav").append(btn("Zur Übersicht", openSchalter, "duo-btn-secondary py-3"));
   };
   schritt();
 }
@@ -4307,7 +4411,7 @@ const VT_ANSICHT_KEY = "vt_ansicht_v1";
 function vtEinfach() { let w = window.__vtAnsicht || ""; if (!w) try { w = localStorage.getItem(VT_ANSICHT_KEY) || ""; } catch (_) {} return w !== "alle"; }
 function vtAnsicht(w) {
   window.__vtAnsicht = w; try { localStorage.setItem(VT_ANSICHT_KEY, w); } catch (_) {}
-  document.body.classList.toggle("einfach", w !== "alle"); vtOrderCache = null;
+  document.body.classList.toggle("einfach", w !== "alle"); vtOrderCache = null; vtNavName();
   if (w !== "alle") { window.hideExtra?.(); vtHeute(); } else { document.body.classList.remove("heute-offen"); if (!document.body.classList.contains("course-open")) restartMode(); updateSmartHero(); }
   window.scrollTo(0, 0);
 }
@@ -4324,11 +4428,15 @@ function vtHeuteStand() {
   const f = vtSchFaellig(), n = vtSchNaechstes(), pl = vtPlanState(), geuebt = userStats.schalterTag === dayStamp(), wdh = userStats.schalterWdh === dayStamp();
   /* Grammatik erst, wenn die Rettungssätze sitzen; nur an Tagen mit einem neuen oder fälligen Muster */
   const grHeute = userStats.schalterGrTag === dayStamp(), gr = VT_SCH_RUNDEN[0].x.every(vtSchGelernt) ? vtSchGrNaechstes() || (grHeute ? VT_SCH_GRAM[0] : null) : null;
+  const wocheHeute = Boolean(vtWocheLetzter()) && vtWocheLetzter().t === vtSchTag(), woche = vtWocheDran() || wocheHeute;
+  /* Alles Fällige an einem Ort: Schalter, Uni-Start, Lernpfad (dort eine Runde am Tag) */
+  const od = vtOtherDue(), vc = window.vtCourse || {}, quellen = [[f.length, "vom Schalter", () => vtSchUeben(f, "Wiederholen")], [userStats.uniTag === dayStamp() ? 0 : od.uni, "aus dem Uni-Start", () => vc.uniRepeat()], [userStats.pfadTag === dayStamp() ? 0 : od.path, "aus dem Lernpfad", () => vc.trainCards(true)]].filter((x) => x[0] > 0);
   return [
-    ...(f.length || wdh ? [{ icon: "🔁", titel: "Sätze wiederholen", text: f.length ? `${f.length} ${f.length === 1 ? "Satz" : "Sätze"} vom Schalter` : "Für heute geschafft", fertig: !f.length, los: () => vtSchUeben(f, "Wiederholen") }] : []),
+    ...(quellen.length || wdh ? [{ icon: "🔁", titel: "Wiederholen", text: quellen.length ? quellen.map((x) => `${x[0]} ${x[1]}`).join(" · ") : "Für heute geschafft", fertig: !quellen.length, los: () => { userStats.schalterWdh = dayStamp(); save.stats(); quellen[0][2](); } }] : []),
     { icon: "⚡", titel: "Für den Schalter", text: geuebt ? "Für heute geschafft" : n.text, fertig: geuebt, los: n.los },
     ...(gr ? [{ icon: "🧩", titel: "Grammatik in 3 Minuten", text: grHeute ? "Für heute geschafft" : gr.titel, fertig: grHeute, los: () => vtSchGrammatik(gr) }] : []),
-    { icon: "🌱", titel: "Wörter", text: pl.step === "done" ? "Für heute geschafft" : pl.label, fertig: pl.step === "done", los: () => vtPlanNext() }
+    { icon: "🌱", titel: "Wörter", text: pl.step === "done" ? "Für heute geschafft" : pl.label, fertig: pl.step === "done", los: () => vtPlanNext() },
+    ...(woche ? [{ icon: "📈", titel: "Wochen-Check", text: wocheHeute ? `${vtWocheLetzter().p} von 10` : "10 Fragen zu deinen Sätzen", fertig: wocheHeute, los: vtWoche }] : [])
   ];
 }
 function vtHeuteZeichnen() {
@@ -4347,6 +4455,11 @@ function vtHeuteZeichnen() {
 function vtHeuteStart(x) { x.los(); }
 let vtHeuteTag = "";
 function vtHeute() { closeModal(); window.hideExtra?.(); stopEverything(); document.body.classList.add("heute-offen"); vtHeuteZeichnen(); window.scrollTo(0, 0); }
+window.vtUniFertig = () => { userStats.uniTag = dayStamp(); save.stats(); }; /* nur noch heute falsch beantwortete Sätze übrig: morgen weiter */
+window.vtPfadFertig = (n) => { if (n > 0) { userStats.pfadTag = dayStamp(); save.stats(); } };
+const vtHeuteKnopf = () => (vtEinfach() ? '<button type="button" class="duo-btn-primary w-full py-3" data-ansicht="heute">☀️ Weiter mit Heute</button>' : "");
+/* In der einfachen Ansicht heißt der Bereich oben „Heute“ */
+function vtNavName() { const b = document.querySelector('#app-nav [data-nav="practice"]'); if (b) b.textContent = vtEinfach() ? "☀️ Heute" : "Üben"; }
 const vtHeuteOffen = () => document.body.classList.contains("heute-offen");
 document.addEventListener("click", (e) => { const t = e.target.closest && e.target.closest("[data-ansicht]"); if (t) { t.dataset.ansicht === "heute" ? vtHeute() : vtAnsicht("einfach"); } });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && vtHeuteOffen() && $("modal").classList.contains("hidden")) vtHeuteZeichnen(); });
@@ -7868,6 +7981,7 @@ function restoreBackup(text) {
   if (!isObj(userStats.history)) userStats.history = {};
   if (!isObj(userStats.confusions)) userStats.confusions = {};
   if (!isObj(userStats.pathDone)) userStats.pathDone = {};
+  if (userStats.sprechen === true) delete userStats.sprechen; /* Mikrofon: auf jedem Gerät neu fragen */
   userStats.beginnerMode = Boolean(userStats.beginnerMode);
   save.custom(); save.srs(); save.fav(); save.notes(); save.stats();
 }
@@ -9287,6 +9401,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-22", "„Heute“ sammelt jetzt die Wiederholungen aus Schalter, Uni-Start und Lernpfad. Neu: „🎤 Sprechen prüfen“ (freiwillig) und „📈 Wochen-Check“ mit 10 Fragen."],
   ["2026-12-22", "Neu: „🧩 Grammatik in 3 Minuten“. Acht einfache Muster aus deinen Schalter-Sätzen. In „Heute“ kommt jeden Tag höchstens eines, neu oder zur Wiederholung."],
   ["2026-12-22", "Neu: einfache Ansicht „☀️ Heute“. Ein Knopf führt dich durch den Tag, Wörter für den Schalter kommen zuerst. Alles andere findest du unter „Alle Übungen und Menü“."],
   ["2026-12-22", "Neu: „⚡ Schalter-Schnellkurs“ ganz oben. Front Office ab null mit 18 kurzen Sätzen, 15 ganzen Gesprächen, Übung für Namen und Nummern und Spickzettel für den Dienst."],
@@ -9780,7 +9895,7 @@ try {
   wordOfDay();
   startSession("cat_01_start");
   window.__vtAnsicht = vtEinfach() ? "einfach" : "alle"; /* gilt für diesen Tab, auch wenn ein zweiter umschaltet */
-  document.body.classList.toggle("einfach", vtEinfach());
+  document.body.classList.toggle("einfach", vtEinfach()); vtNavName();
   if ($("welcome-card")) $("welcome-card").classList.remove("hidden");
   selfTest();
   { const vtDiagStart = () => setTimeout(diagBadge, 1500); if (document.readyState === "complete") vtDiagStart(); else window.addEventListener("load", vtDiagStart, { once: true }); }
@@ -13508,8 +13623,8 @@ SOFTWARE.
       J && (Zt(), (J = null), (Ee = []), Te.close(), T.leave())
     },
     dueCards: () => qe().length,
-    trainCards() {
-      Qe()
+    trainCards(nurFaellig) {
+      Qe(!1, nurFaellig === true)
     },
     level: Wn,
     rememberLevel(e) {
@@ -14156,19 +14271,20 @@ SOFTWARE.
         })
       }).join('')),2)
   }
-  function Qe(e = !1) {
+  function Qe(e = !1, nurFaellig = !1) {
     let t = e
       ? Object.entries(l.saved)
       : [
           ...qe().map((i) => [i, l.cards[i].de]),
-          ...ze(tt.filter(([i, r, s]) => s === l.l && !Object.hasOwn(l.cards, i) && i.length < 45)),
+          ...(nurFaellig ? [] : ze(tt.filter(([i, r, s]) => s === l.l && !Object.hasOwn(l.cards, i) && i.length < 45))),
         ]
     t = t.slice(0, Math.min(20, l.min))
     function n(i) {
       if (!t[i])
         return y(
           () =>
-            C('Trainer', t.length ? 'Runde beendet' : 'Keine Karten bereit') +
+            (window.vtPfadFertig(i), C('Trainer', t.length ? 'Runde beendet' : 'Keine Karten bereit')) +
+            vtHeuteKnopf() +
             S(v(i + ' Karten bearbeitet.') + Z('Trainer', () => y(Xe, 2))),
           2,
         )
@@ -15611,7 +15727,7 @@ const uni = (()=>{
    if(!pool.length)return home()
    let pos=0
    const ask=()=>pos===pool.length?
-     open(()=>C('Uni-Start','Wiederholung beendet')+S(v(pool.length+(pool.length===1?' Satz':' Sätze')+' geübt. '+(due().length?due().length+' noch fällig.':'Für heute ist alles wiederholt.'))+btn('Zur Übersicht',home))):
+     (onlyDue&&due().every(f=>state().review[f.id].rank===0)&&window.vtUniFertig(),0)||open(()=>C('Uni-Start','Wiederholung beendet')+S(v(pool.length+(pool.length===1?' Satz':' Sätze')+' geübt. '+(due().length?due().length+' noch fällig.':'Für heute ist alles wiederholt.'))+btn('Zur Übersicht',home))+vtHeuteKnopf()):
      question(pool[pos],false,()=>top(back(),F('Wiederholen · '+(pos+1)+' / '+pool.length))+A('Wie sagst du das auf Englisch?'),()=>{pos++;ask()})
    ask()
  }
