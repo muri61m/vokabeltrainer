@@ -272,6 +272,40 @@ await step("Fehler melden", async () => {
   await page.check('.rep-k[value="graded"]'); await page.fill("#rep-note", "Prüfung 1 2 3"); await page.click("#rep-save"); await page.waitForTimeout(300);
   const r = await page.evaluate(() => window.vtReports());
   check(r.length === 1 && r[0].en === karte && r[0].typed === "qqqq" && r[0].kinds[0] === "graded", "Meldung mit Karte und Eingabe gespeichert", r[0] ? r[0].de + " – " + r[0].en : "keine");
+  // Gemeldete Karte macht Pause: Fenster, aus der Runde, nicht fällig, nicht in neuen Runden
+  const pf = await page.evaluate(() => ({ t: document.getElementById("modal-title").textContent, ok: !!document.getElementById("pause-ok") }));
+  check(pf.ok && /pausiert/.test(pf.t), "Nach dem Melden erscheint das Fenster „Karte pausiert“", pf.t);
+  await page.click("#pause-ok"); await page.waitForTimeout(400);
+  const ps = await page.evaluate(() => {
+    const r = window.vtReports()[0], p = ALL.find((x) => makePairId(x) === r.id), nach = S.queue.slice(S.idx).some((x) => makePairId(x) === r.id);
+    const alt = srsMap[r.id]; srsMap[r.id] = { level: 1, nextDue: 1, errors: 1 }; const due = isDue(p);
+    startSession(p.rubric); const runde = S.queue.some((x) => makePairId(x) === r.id), n = S.queue.length;
+    if (alt) srsMap[r.id] = alt; else delete srsMap[r.id];
+    return { paused: vtPaused(p), nach, due, runde, n };
+  });
+  check(ps.paused && !ps.nach && !ps.due && !ps.runde && ps.n > 0, "Gemeldete Karte kommt nicht mehr dran (laufende Runde, Fällige, neue Runde)", JSON.stringify(ps));
+  const pe = await page.evaluate(() => {
+    const r = window.vtReports()[0], p = ALL.find((x) => makePairId(x) === r.id), z = (d) => new Date(Date.parse(r.t) + d).toISOString().slice(0, 16) + "Z", o = {};
+    const mit = (f) => { __pause.ids = null; const x = f(); __pause.ids = null; return x; };
+    VT_GEPRUEFT.unshift([r.id, z(-3600000), "stimmt"]); o.vorher = mit(() => vtPaused(p)); VT_GEPRUEFT.shift();
+    VT_GEPRUEFT.unshift([r.id, z(3600000), "korrigiert"]); o.nachher = mit(() => vtPaused(p)); vtRepNews(); o.leiste = (document.getElementById("vt-rep-news") || {}).innerText || ""; VT_GEPRUEFT.shift();
+    const l = document.getElementById("vt-rep-news"); if (l) l.remove();
+    const a = vtReports(), t = a[0].t; a[0].t = new Date(Date.now() - 15 * 864e5).toISOString(); vtSaveReports(a); o.alt = vtPaused(p); a[0].t = t; vtSaveReports(a); o.wieder = vtPaused(p);
+    return o;
+  });
+  check(pe.vorher && !pe.nachher && /geprüft/.test(pe.leiste) && /korrigiert/.test(pe.leiste) && !pe.alt && pe.wieder, "Pause endet nach der Prüfung (mit Hinweis) und spätestens nach 14 Tagen", JSON.stringify(pe).slice(0, 220));
+  // Tagesplan und die übrigen Kartenquellen: Eine pausierte Karte darf nichts blockieren und nirgends auftauchen
+  const pp = await page.evaluate(() => {
+    const sich = JSON.stringify(srsMap), alt = vtReports(), modus = S.mode, tag = (p) => ({ t: new Date().toISOString(), id: makePairId(p), de: p.de, en: p.en, kinds: ["trans"], pause: true }), o = {};
+    for (const k in srsMap) delete srsMap[k]; vtSaveReports([]);
+    const a = vtNewOrder().filter((p) => byLevel([p]).length).slice(0, 6), x = a[0], xid = makePairId(x), hat = (l) => l.some((p) => makePairId(p) === xid);
+    o.neuVorher = hat(vtNewCandidates(1)); vtSaveReports([tag(x)]); o.neu = hat(vtNewCandidates(5));
+    srsMap[xid] = { level: 1, nextDue: 1, errors: 1, wrong: 9 }; const st = vtPlanState(); o.faellig = hat(st.dueLeft); o.schritt = st.step; o.problem = hat(vtProblemWords());
+    vtSaveReports([]); S.mode = "cards"; startSession("all_mixed", a); o.rundeVorher = hat(S.pool); vtSaveReports([tag(x)]); vtDropFromRound(xid); o.runde = hat(S.pool) || hat(S.queue);
+    const zukunft = tag(x); zukunft.t = new Date(Date.now() + 864e5).toISOString(); vtSaveReports([zukunft]); o.uhr = vtPaused(x);
+    for (const k in srsMap) delete srsMap[k]; Object.assign(srsMap, JSON.parse(sich)); vtSaveReports(alt); S.mode = modus; return o;
+  });
+  check(pp.neuVorher && !pp.neu && !pp.faellig && pp.schritt !== "due" && !pp.problem && pp.rundeVorher && !pp.runde && !pp.uhr, "Pausierte Karte hält den Tagesplan nicht auf (fällig, neu, Problemwörter, Runde)", JSON.stringify(pp));
   await page.click("#btn-report"); await page.waitForTimeout(300);
   check(await page.evaluate(() => /Fehler melden/.test(document.getElementById("modal-title").textContent)), "„⚑ Melden“ oben in der Übung öffnet das Meldefenster");
   check(await page.evaluate(() => !!document.getElementById("rep-gh")), "Meldefenster bietet „Speichern und auf GitHub melden“");
@@ -293,6 +327,12 @@ await step("Fehler melden", async () => {
   check(/gemeldete Fehler \(1\)/.test(txt) && txt.includes(karte), "Meldungen als Datei speichern", d ? d.suggestedFilename() : "kein Download");
   await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2000);
   check(await page.evaluate(() => window.vtReports().length === 1), "Meldung bleibt nach dem Neuladen erhalten");
+  const frei = await page.evaluate(() => {
+    const p = ALL.find((x) => makePairId(x) === window.vtReports()[0].id), vor = vtPaused(p);
+    openReportList(); const b = [...document.querySelectorAll("#rep-list button")].find((x) => /Wieder üben/.test(x.textContent)); if (b) b.click();
+    const nach = vtPaused(p); dismissModal(); return { vor, knopf: !!b, nach };
+  });
+  check(frei.vor && frei.knopf && !frei.nach, "Pause bleibt nach dem Neuladen und lässt sich mit „▶ Wieder üben“ beenden", JSON.stringify(frei));
   // Dieselbe Antwort zweimal bei derselben Karte nicht anerkannt: einmal „⚑ Melden“ anbieten, mit dieser Karte
   { const vp = page.viewportSize() || { width: 400, height: 800 }; await page.mouse.click(Math.round(vp.width / 2), Math.round(vp.height / 2)); await page.waitForTimeout(1800); } // Startbild antippen
   await page.evaluate(() => { const a = [...document.querySelectorAll("button.mode-cat")].find((b) => b.innerText.trim() === "Alle"); if (a) a.click(); });

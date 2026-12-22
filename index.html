@@ -3430,7 +3430,7 @@ function touchDay() {
 const rec = (p) => srsMap[makePairId(p)];
 const isMastered = (p) => Boolean(rec(p) && rec(p).level >= 1);
 const isWeak = (p) => Boolean(rec(p) && rec(p).errors > 0);
-const isDue = (p) => Boolean(rec(p) && rec(p).nextDue <= Date.now());
+const isDue = (p) => Boolean(rec(p) && rec(p).nextDue <= Date.now() && !vtPaused(p));
 
 /* ---------- Lernlogik (Stand 18.12.2026) ----------
    - „begonnen“ = schon einmal richtig (Stufe 1+), „sicher“ = Stufe 3+ (7 Tage Abstand) und mindestens einmal selbst abgerufen
@@ -3538,7 +3538,7 @@ function vtNewCandidates(n) {
   const list = vtNewOrder(), ids = vtOrderCache.ids;
   for (let i = 0; i < list.length; i++) {
     const p = list[i], id = ids[i];
-    if (srsMap[id] || seen.has(id)) continue;
+    if (srsMap[id] || seen.has(id) || vtPaused(p)) continue;
     if (S.level !== "alle" && !byLevel([p]).length) continue;
     seen.add(id); out.push(p);
     if (out.length >= n) break;
@@ -3550,7 +3550,7 @@ function vtSentCandidates() {
     const pl = vtPlan(), ids = [...new Set([...pl.fresh, ...pl.seen])];
     if (!ids.length) return [];
     const idx = vtPairIndex();
-    return shuffle(byLevel(ids.map((id) => idx.get(id)).filter((p) => p && hasCloze(p)))).slice(0, 3);
+    return shuffle(byLevel(ids.map((id) => idx.get(id)).filter((p) => p && hasCloze(p) && !vtPaused(p)))).slice(0, 3);
   } catch (_) { return []; }
 }
 function vtPlanState() {
@@ -3558,7 +3558,7 @@ function vtPlanState() {
   let due = 0, tomorrow = 0; const dueLeft = [];
   for (const id in srsMap) {
     const r = srsMap[id];
-    if (!r || !idx.has(id) || !byLevel([idx.get(id)]).length) continue;
+    if (!r || !idx.has(id) || !byLevel([idx.get(id)]).length || vtPaused(idx.get(id))) continue;
     if (r.nextDue <= now) { due++; if (!seen.has(id)) dueLeft.push(idx.get(id)); }
     else if (r.nextDue <= tEnd) tomorrow++;
   }
@@ -3580,8 +3580,7 @@ function vtPlanStart(step) {
     const n = userStats.size || st.dueLeft.length;
     const list = st.dueLeft.slice().sort((a, b) => ((rec(b).errors || 0) - (rec(a).errors || 0)) || (rec(a).nextDue - rec(b).nextDue)).slice(0, n);
     S.mode = "write";
-    startSession("due", list, "due");
-    toast(`⏰ Fällige Wörter selbst eintippen · ${list.length} von ${st.dueLeft.length}`);
+    if (startSession("due", list, "due")) toast(`⏰ Fällige Wörter selbst eintippen · ${list.length} von ${st.dueLeft.length}`);
     return;
   }
   if (step === "new") {
@@ -3591,8 +3590,7 @@ function vtPlanStart(step) {
     if (!batch.length) return toast(S.level === "alle" ? "Alle Wörter sind schon begonnen." : "Auf diesem Niveau sind alle Wörter schon begonnen. Wähle oben ein anderes Niveau.");
     vtIntroWords(batch, () => {
       S.mode = "write";
-      startSession("unlearned_only", batch, "new");
-      toast("✍️ Jetzt selbst eintippen – 💡 Tipp zeigt den Anfang.");
+      if (startSession("unlearned_only", batch, "new")) toast("✍️ Jetzt selbst eintippen – 💡 Tipp zeigt den Anfang.");
     });
     return;
   }
@@ -3600,8 +3598,7 @@ function vtPlanStart(step) {
     const list = vtSentCandidates();
     if (!list.length) { pl.sent = true; save.stats(); return vtPlanStart(vtPlanState().step); }
     S.mode = "sentence";
-    startSession("examples", list, "sent");
-    toast("💬 Zum Schluss: Lückensätze mit deinen Wörtern von heute");
+    if (startSession("examples", list, "sent")) toast("💬 Zum Schluss: Lückensätze mit deinen Wörtern von heute");
     return;
   }
   vtPlanDone();
@@ -3714,7 +3711,7 @@ function vtCorrection(p, then, s) {
 /* ---------- Problemwörter: ab 4 Fehlern, mit Gegenüberstellung und Merkhilfe ---------- */
 function vtProblemWords() {
   const out = [], idx = vtPairIndex();
-  for (const [id, r] of Object.entries(srsMap)) if (r && (r.wrong || 0) >= 4 && (r.errors || 0) > 0) { const p = idx.get(id); if (p) out.push(p); }
+  for (const [id, r] of Object.entries(srsMap)) if (r && (r.wrong || 0) >= 4 && (r.errors || 0) > 0) { const p = idx.get(id); if (p && !vtPaused(p)) out.push(p); }
   return out.sort((a, b) => (rec(b).wrong || 0) - (rec(a).wrong || 0));
 }
 function vtConfusionPartner(p) {
@@ -3977,9 +3974,9 @@ function startSession(key, fixedList, planStep) {
   S.planStep = planStep || null;
   if(key==='frontoffice'&&!['cards','quiz','write','dictate','match','listen','speak','exam','memory','puzzle','sprint'].includes(S.mode))S.mode='cards';
   if (!SMART[key] && !BY_ID[key]) key = "cat_01_start";
-  const list = fixedList || listFor(key);
+  const alle = fixedList || listFor(key), list = alle.filter((p) => !vtPaused(p));
   if (!list.length) {
-    toast(key === "custom_only" ? "Lege zuerst eigene Vokabeln an." : key === "favorites_only" ? "⭐ Markiere zuerst Favoriten im Wörterbuch." : "🎉 Hier ist gerade nichts offen!");
+    toast(alle.length ? "⏸ Diese Karten sind gerade pausiert, weil du sie gemeldet hast (☰ Menü → ⚑ Gemeldete Fehler)." : key === "custom_only" ? "Lege zuerst eigene Vokabeln an." : key === "favorites_only" ? "⭐ Markiere zuerst Favoriten im Wörterbuch." : "🎉 Hier ist gerade nichts offen!");
     if (key === "custom_only") openDictionary("own");
     return false;
   }
@@ -4003,6 +4000,7 @@ function restartMode() {
   if (!RUBRIC_MODES.has(S.mode)) S.planStep = null;
   stopEverything();
   if (document.activeElement && document.activeElement.tagName === "BUTTON") document.activeElement.blur();
+  S.pool = S.pool.filter((p) => !vtPaused(p));
   Object.assign(S, { queue: S.pool.map((p) => ({ ...p })), idx: 0, wave: 0, waves: [], combo: 0, xp: 0, ok: 0, tries: 0, wrong: new Map(), rq: new Set(), start: Date.now(), locked: false });
   syncModeGroupFor(S.mode);
   document.body.classList.remove("sb-focus");
@@ -4559,8 +4557,8 @@ function sentenceQueue() {
   let q = S.queue.filter(hasCloze);
   if (q.length < 5 && !(S.planStep && q.length)) {
     const have = new Set(q.map(makePairId));
-    q = [...q, ...shuffle(byLevel(ALL).filter((p) => hasCloze(p) && !have.has(makePairId(p))))].slice(0, 10);
-    if (q.length < 5) q = shuffle(ALL.filter(hasCloze)).slice(0, 10);
+    q = [...q, ...shuffle(byLevel(ALL).filter((p) => hasCloze(p) && !vtPaused(p) && !have.has(makePairId(p))))].slice(0, 10);
+    if (q.length < 5) q = shuffle(ALL.filter((p) => hasCloze(p) && !vtPaused(p))).slice(0, 10);
     toast("Für diese Auswahl gibt es wenige Beispielsätze – ich ergänze passende Sätze.");
   }
   return q;
@@ -4777,10 +4775,11 @@ function renderSprint() {
     speech.unlock();
     let score = 0, streak = 0, left = 60;
     const mult = () => (streak >= 12 ? 4 : streak >= 7 ? 3 : streak >= 3 ? 2 : 1);
-    const pool = S.pool.length >= 4 ? S.pool : byLevel(ALL);
+    const src = S.pool.length >= 4 ? S.pool : byLevel(ALL);
     el(`<div class="row"><span>⏱️ <span id="t">60</span> s</span><span id="m">1x</span><span>Punkte: <span id="sc">0</span></span></div><div class="panel"><div id="q" class="big"></div></div><div id="opts" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>`);
     const hud = () => { $("t").textContent = left; $("sc").textContent = score; $("m").textContent = mult() + "x"; progress(60 - left, 60, "Arcade"); };
     const ask = () => {
+      const live = src.filter((x) => !vtPaused(x)), pool = live.length ? live : byLevel(ALL).filter((x) => !vtPaused(x));
       const p = pool[Math.floor(Math.random() * pool.length)];
       const s = sides(p);
       let wait = false;
@@ -5510,7 +5509,7 @@ function buildDaily() {
   const grItems = shuffle(weak.flatMap((t) => t.items.map((it) => Object.assign([...it, t.id], { _k: "gr" })))).slice(0, 3)
     .concat(shuffle(grPool.flatMap((t) => t.items.map((it) => Object.assign([...it, t.id], { _k: "gr" })))).slice(0, 3));
   const tag = (arr, k) => arr.map((x) => Object.assign(Array.isArray(x) ? [...x] : { ...x }, { _k: k }));
-  const vocBase = ALL.filter((p) => !p.level || lvOk(p.level));
+  const vocBase = ALL.filter((p) => (!p.level || lvOk(p.level)) && !vtPaused(p));
   const dueBase = combined().filter((p) => isDue(p) && (!p.level || lvOk(p.level)));
   let voc = shuffle(dueBase).slice(0, 3);
   if (voc.length < 3) voc = voc.concat(shuffle(vocBase.filter((p) => !voc.includes(p))).slice(0, 3 - voc.length));
@@ -5708,8 +5707,8 @@ let PIC_ALL = null;
 const picAll = () => PIC_ALL || (PIC_ALL = ALL.filter((p) => picOf(p)));
 const PIC = { hide: false, reverse: false };
 function buildPics() {
-  let own = S.pool.filter((p) => picOf(p));
-  if (own.length < 8) own = own.concat(shuffle(byLevel(ALL).filter((p) => picOf(p) && !own.includes(p))).slice(0, 12 - own.length));
+  let own = S.pool.filter((p) => picOf(p) && !vtPaused(p));
+  if (own.length < 8) own = own.concat(shuffle(byLevel(ALL).filter((p) => picOf(p) && !vtPaused(p) && !own.includes(p))).slice(0, 12 - own.length));
   S.queue = Object.assign(shuffle(own).slice(0, userStats.size || 20), { _pic: true });
   S.idx = 0;
 }
@@ -5823,7 +5822,7 @@ function pathPairsFor(lesson) {
   return out;
 }
 function openWordIntro(lesson) {
-  const all = pathPairsFor(lesson);
+  const all = pathPairsFor(lesson).filter((p) => !vtPaused(p));
   const unlearned = all.filter((p) => !isMastered(p));
   const batch = shuffle(unlearned.length ? unlearned : all).slice(0, 5);
   if (!batch.length) return toast("Keine Wörter in dieser Lektion.");
@@ -7171,11 +7170,11 @@ function toast(msg) {
 function openCoach() {
   let srcKey = "pool", pauseMs = 2500, repeatEn = 1;
   const pickList = () => {
-    const all = combined();
+    const frei = (l) => l.filter((p) => !vtPaused(p)), all = frei(combined());
     if (srcKey === "due") { const l = all.filter(isDue); if (l.length) return shuffle(l); }
     if (srcKey === "weak") { const l = all.filter(isWeak); if (l.length) return shuffle(l); }
     if (srcKey === "fav") { const l = all.filter((p) => favoriteIds.has(makePairId(p))); if (l.length) return shuffle(l); }
-    return S.pool.length ? S.pool : ALL.slice(0, 20);
+    const pool = frei(S.pool); return pool.length ? pool : frei(ALL).slice(0, 20);
   };
   let list = pickList();
   openModal("", `<div class="co-card"><div class="co-pill" id="c-phase">Bereit zum Starten</div><div class="co-de" id="c-de"></div><div class="co-en" id="c-en"></div><div class="co-count" id="c-count"></div></div>
@@ -7211,7 +7210,7 @@ function openCoach() {
   };
   const phase = (t) => { if ($("c-phase")) $("c-phase").textContent = t; };
   const show = () => {
-    if (!list.length) list = S.pool;
+    if (!list.length) list = pickList();
     i = i % list.length;
     $("c-de").textContent = list[i].de;
     $("c-en").textContent = list[i].en;
@@ -8367,6 +8366,9 @@ function runDiagnostics(opts = {}) {
   { const has = "speechSynthesis" in window; const vs = (has ? window.speechSynthesis.getVoices() : []) || []; const en = vs.filter((v) => vtVoiceLang(v).startsWith("en")).length, de = vs.filter((v) => vtVoiceLang(v).startsWith("de")).length;
     add("Technik", "Stimmen für Englisch und Deutsch gefunden", !has || !vs.length ? "info" : en && de ? "ok" : "warn", !has ? "keine Sprachausgabe – 🩺 Ton-Check unter 🔊 Stimmen" : !vs.length ? "Liste noch leer (manche Geräte melden Stimmen erst beim ersten Vorlesen)" : "EN " + en + " · DE " + de + (en && de ? "" : " – fehlende Stimme installieren, siehe 🩺 Ton-Check")); }
   { const e = vtNeuOk(); add("Technik", "Neuigkeiten-Liste (Stand der App)", e ? "fail" : "ok", e ? e + " – Liste VT_NEU in index.html" : "Version " + vtNeuVersion() + " · Stand " + vtNeuStand() + " – ☰ Menü → 🆕 Neuigkeiten"); }
+  { const ids = new Set(ALL.map(makePairId)), REN = DB.renamed || {};
+    const bad = VT_GEPRUEFT.filter((e) => !Array.isArray(e) || e.length !== 3 || !(ids.has(e[0]) || ids.has(REN[e[0]])) || !/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(e[1]) || isNaN(Date.parse(e[1])) || !/^(korrigiert|stimmt)$/.test(e[2]));
+    add("Technik", "Ergebnisse geprüfter Meldungen gültig", bad.length ? "fail" : "ok", bad.length ? bad.slice(0, 3).map(String).join("; ") : VT_GEPRUEFT.length + " Einträge"); }
   { const nRep = vtReports().length; add("Technik", "Gemeldete Fehler auf diesem Gerät", nRep ? "info" : "ok", nRep ? nRep + (nRep === 1 ? " Meldung" : " Meldungen") + " – ☰ Menü → ⚑ Gemeldete Fehler" : "keine Meldungen"); }
   add("Technik", "Vorlesen hat in dieser Sitzung geklappt", vtTts.fails && !vtTts.okCount ? "warn" : vtTts.okCount ? "ok" : "info", vtTts.okCount ? vtTts.okCount + "× gesprochen" + (vtTts.fails ? ", " + vtTts.fails + "× ohne Ton" : "") : vtTts.fails ? vtTts.fails + "× ohne Ton – 🩺 Ton-Check unter 🔊 Stimmen" : "noch nichts vorgelesen");
   const nav = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
@@ -8690,7 +8692,51 @@ window.__diagBadge = diagBadge;
 const VT_REP_KEY = "vt_reports_v1";
 const VT_REP_KINDS = [["trans", "Übersetzung falsch"], ["spell", "Rechtschreibung / Tippfehler"], ["example", "Beispielsatz falsch oder unpassend"], ["graded", "Meine Antwort war richtig, wurde aber als falsch gewertet"], ["audio", "Aussprache / Ton"], ["other", "Sonstiges"]];
 function vtReports() { try { const a = JSON.parse(localStorage.getItem(VT_REP_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
-function vtSaveReports(a) { try { localStorage.setItem(VT_REP_KEY, JSON.stringify(a)); vtReportBadge(); return true; } catch (_) { toast("Speichern nicht möglich – der Browserspeicher ist voll oder gesperrt."); return false; } }
+function vtSaveReports(a) { try { localStorage.setItem(VT_REP_KEY, JSON.stringify(a)); __pause.ids = null; vtReportBadge(); return true; } catch (_) { toast("Speichern nicht möglich – der Browserspeicher ist voll oder gesperrt."); return false; } }
+/* Gemeldete Karten pausieren: Sie kommen nicht mehr dran, bis die Meldung geprüft ist (Eintrag in VT_GEPRUEFT),
+   du sie selbst freigibst oder VT_PAUSE_TAGE vorbei sind. So lernst du nichts, was dir falsch vorkam. */
+const VT_PAUSE_TAGE = 14;
+/* GEPRÜFTE MELDUNGEN: Ergebnis zu einer App-Meldung, neueste oben, Einträge nie löschen. Je Zeile
+   ["deutsch::englisch" (klein geschrieben, wie beim Melden), "JJJJ-MM-TTThh:mmZ" (Weltzeit), "korrigiert" oder "stimmt"]. */
+const VT_GEPRUEFT = [
+];
+var __pause = { ids: null, bis: 0 };
+function vtPausable(id) { return Boolean(id) && ALL.some((p) => makePairId(p) === id); }
+/* Ergebnis der Prüfung zu einer Meldung: null, solange sie offen ist */
+function vtRepResult(r) { const t = Date.parse(r.t); return VT_GEPRUEFT.find((e) => e[0] === r.id && Date.parse(e[1]) >= t) || null; }
+function vtRepPaused(r) {
+  if (!r || typeof r !== "object" || !r.id || r.pause !== true || r.frei) return false;
+  const t = Date.parse(r.t); if (!(t > 0) || t > Date.now() + 3e5) return false; /* Uhr ging vor: nicht pausieren */
+  return Date.now() < t + VT_PAUSE_TAGE * 864e5 && !vtRepResult(r);
+}
+function vtPaused(p) {
+  if (!__pause.ids || Date.now() > __pause.bis) __pause = { ids: new Set(vtReports().filter(vtRepPaused).map((r) => (DB.renamed || {})[r.id] || r.id)), bis: Date.now() + 60000 };
+  return __pause.ids.size > 0 && __pause.ids.has(makePairId(p));
+}
+/* Gemeldete Karte auch aus der laufenden Runde nehmen (bei Paaren und Memory erst ab der nächsten Runde) */
+function vtDropFromRound(id) {
+  if (Array.isArray(S.pool)) S.pool = S.pool.filter((p) => makePairId(p) !== id);
+  if (!Array.isArray(S.queue) || (S.waves && S.waves.length)) return;
+  const ab = S.idx + (S.locked ? 1 : 0);
+  for (let i = S.queue.length - 1; i >= ab; i--) { const q = S.queue[i]; if (q && typeof q.en === "string" && typeof q.de === "string" && makePairId(q) === id) S.queue.splice(i, 1); }
+}
+function vtPauseInfo(r, gh) {
+  openModal("⏸ Karte pausiert", `<div class="panel"><div class="big">${esc(r.de)} – ${esc(r.en)}</div></div>` +
+    `<div>Danke! Diese Karte kommt nicht mehr dran, bis sie geprüft ist, höchstens ${VT_PAUSE_TAGE} Tage.</div>` +
+    `<div class="muted">${gh ? "GitHub hat sich in einem neuen Fenster geöffnet. Bitte dort absenden, erst dann wird die Meldung geprüft." : "Geprüft wird sie erst, wenn du sie auch auf GitHub meldest."} Das Ergebnis zeigt dir die App nach dem Update.</div><div id="pause-btns" class="grid gap-2"></div>`);
+  const box = $("pause-btns");
+  if (!gh && VT_ISSUE_URL) box.appendChild(btn("🌐 Jetzt auf GitHub melden", () => { vtOpenIssue(r); dismissModal(); }, "duo-btn-secondary py-3"));
+  const ok = btn("Weiter lernen", dismissModal, "duo-btn-primary py-3"); ok.id = "pause-ok"; box.appendChild(ok);
+}
+/* Nach einem Update einmal zeigen, was aus den eigenen Meldungen geworden ist */
+function vtRepNews() {
+  const neu = vtReports().filter((r) => r && typeof r === "object" && r.pause === true && !r.gesehen && vtRepResult(r));
+  if (!neu.length) return;
+  if (document.querySelector(".vt-bar")) { setTimeout(vtRepNews, 3000); return; } /* erst nach der Update-Leiste */
+  const text = neu.slice(0, 3).map((r) => `„${esc(r.de)} – ${esc(r.en)}“: ${vtRepResult(r)[2] === "korrigiert" ? "korrigiert" : "geprüft, der Text stimmt"}`).join("; ") + (neu.length > 3 ? ` und ${neu.length - 3} weitere` : "");
+  const gesehen = () => { const a = vtReports(); a.forEach((r) => { if (r && neu.some((n) => n.t === r.t && n.id === r.id)) r.gesehen = true; }); vtSaveReports(a); };
+  vtBar("vt-rep-news", `⚑ <b>Deine Meldung wurde geprüft.</b> ${text}. Die Karte kommt wieder dran.`, [["OK", gesehen, true]]);
+}
 function vtReportBadge() { const b = document.getElementById("btn-reports"); if (b) { const n = vtReports().length; b.textContent = "⚑ Gemeldete Fehler" + (n ? " (" + n + ")" : ""); } }
 function vtCardTarget(p) {
   if (!p || typeof p.en !== "string" || typeof p.de !== "string") return null;
@@ -8710,7 +8756,7 @@ function openReport(pref) {
   const li = window.__vtLastInput, typed = li && li.p && vtCardTarget(li.p) ? { input: li.input.slice(0, 120), id: makePairId(li.p) } : null;
   const showT = (t) => t.id ? `<div class="big">${esc(t.de)} – ${esc(t.en)}</div>${t.ex ? `<div class="muted">${esc(t.ex)}</div>` : ""}${t.topic ? `<div class="muted text-xs">${esc(t.topic)}</div>` : ""}` : `<div class="muted">${esc(t.text || "")}</div>`;
   openModal("⚑ Fehler melden",
-    `<div class="muted">Was stimmt nicht? Die Meldung bleibt auf diesem Gerät – es wird nichts automatisch verschickt.</div>` +
+    `<div class="muted">Was stimmt nicht? Die Meldung bleibt auf diesem Gerät – es wird nichts automatisch verschickt. Eine gemeldete Karte der App macht Pause, bis sie geprüft ist (nicht, wenn nur der Ton stört).</div>` +
     (targets.length > 1 ? `<div class="grid gap-1" role="radiogroup" aria-label="Welche Aufgabe?">${targets.map((t, i) => `<label class="flex items-center gap-2 text-sm font-bold"><input type="radio" name="rep-t" value="${i}"${i ? "" : " checked"}> ${esc(t.label)}${t.id ? ": " + esc(t.de) + " – " + esc(t.en) : ""}</label>`).join("")}</div>` : "") +
     `<div id="rep-show" class="panel space-y-1"></div>` +
     `<div class="grid gap-1">${VT_REP_KINDS.map(([k, l]) => `<label class="flex items-center gap-2 text-sm font-bold"><input type="checkbox" class="rep-k" value="${k}"> ${esc(l)}</label>`).join("")}</div>` +
@@ -8729,9 +8775,13 @@ function openReport(pref) {
     if (!kinds.length && !note) { toast("Bitte kreuze an, was nicht stimmt, oder schreibe kurz dazu."); return; }
     const t = pick();
     const entry = { t: new Date().toISOString(), mode: vtModeLabel(), id: t.id || "", de: t.de || "", en: t.en || "", ex: t.ex || "", topic: t.topic || "", text: t.id ? "" : (t.text || ""), kinds, note: note.slice(0, 600), typed: typed && typed.id && typed.id === t.id ? typed.input : "" };
+    /* Nur „Aussprache / Ton“ betrifft nicht den Text: dann nicht pausieren */
+    entry.pause = vtPausable(entry.id) && !(kinds.length === 1 && kinds[0] === "audio");
     const all = vtReports(); all.push(entry);
     if (gh) vtOpenIssue(entry);
-    if (vtSaveReports(all)) { dismissModal(); toast(gh ? "⚑ Gespeichert. GitHub öffnet sich in einem neuen Fenster – dort absenden." : "⚑ Danke! Meldung gespeichert (" + all.length + " insgesamt)."); }
+    if (vtSaveReports(all)) {
+      if (entry.pause) { vtDropFromRound(entry.id); vtPauseInfo(entry, gh); return; }
+      dismissModal(); toast(gh ? "⚑ Gespeichert. GitHub öffnet sich in einem neuen Fenster – dort absenden." : "⚑ Danke! Meldung gespeichert (" + all.length + " insgesamt)."); }
   };
   $("rep-save").addEventListener("click", () => save(false));
   if ($("rep-gh")) $("rep-gh").addEventListener("click", () => save(true));
@@ -8740,6 +8790,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-22", "Gemeldete Karten machen Pause: Nach „⚑ Melden“ kommt die Karte nicht mehr dran, bis sie geprüft ist. Danach zeigt dir die App das Ergebnis."],
   ["2026-12-22", "Helles Design und große Schrift sind überall gut lesbar. Der Selbsttest findet mehr Fehler: vertauschte Übersetzungen, falsche Nomen, falscher Fall, doppelte Wörter, fehlende Satzzeichen."],
   ["2026-12-21", "Mehr Schutz vor Fehlern: Behobene Fehler kommen nicht zurück, zweite Sprachprüfung auf GitHub, Melden-Hinweis bei zweimal abgelehnter Antwort."],
   ["2026-12-21", "Version steht jetzt auch unten auf der Übungsseite; täglich werden 150 Sätze und 150 Wörter gegengelesen."],
@@ -8848,6 +8899,9 @@ function openReportList() {
       (r.id ? `<div class="font-black">${esc(r.de)} – ${esc(r.en)}</div>` : `<div class="text-sm">${esc((r.text || "").slice(0, 160))}</div>`) +
       (r.kinds && r.kinds.length ? `<div class="text-xs text-[#ffc800] font-bold">${esc(r.kinds.map((k) => kindLabel[k] || k).join(" · "))}</div>` : "") +
       (r.typed ? `<div class="text-xs">Meine Eingabe: „${esc(r.typed)}“</div>` : "") + (r.note ? `<div class="text-xs">${esc(r.note)}</div>` : "");
+    const erg = r.pause === true && vtRepResult(r), ruht = vtRepPaused(r);
+    if (erg || ruht) { const z = document.createElement("div"); z.className = "text-xs font-bold"; z.textContent = erg ? (erg[2] === "korrigiert" ? "✅ Geprüft und korrigiert" : "✅ Geprüft: Der Text stimmt") : "⏸ Pausiert bis zur Prüfung, höchstens bis " + new Date(Date.parse(r.t) + VT_PAUSE_TAGE * 864e5).toLocaleDateString("de-DE"); box.appendChild(z); }
+    if (ruht) box.appendChild(btn("▶ Wieder üben", () => { const a = vtReports(); if (a[i]) a[i].frei = true; if (vtSaveReports(a)) openReportList(); }, "chip"));
     if (VT_ISSUE_URL) box.appendChild(btn("🌐 Auf GitHub melden", () => vtOpenIssue(r), "chip text-[#49c0f8]"));
     box.appendChild(btn("🗑️ Löschen", () => { const a = vtReports(); a.splice(i, 1); if (vtSaveReports(a)) openReportList(); }, "chip text-[#ff7373]"));
     $("rep-list").appendChild(box);
@@ -9131,6 +9185,7 @@ function bind() {
   if ($("btn-reports")) { $("btn-reports").addEventListener("click", openReportList); vtReportBadge(); }
   if ($("btn-news")) $("btn-news").addEventListener("click", openNews);
   try { vtNewsInit(); } catch (_) {}
+  try { vtRepNews(); } catch (_) {}
   if ($("btn-report")) $("btn-report").addEventListener("click", () => openReport(null));
   if ($("btn-voices")) $("btn-voices").addEventListener("click", openVoicesModal);
   if ($("btn-beginner")) $("btn-beginner").addEventListener("click", () => applyBeginnerMode(!userStats.beginnerMode));
@@ -10044,8 +10099,8 @@ function run(m,list){
 const chosen=()=>stories.find(t=>t[0]===D.level&&!D.done[t[3]])||campus(LEVELS.indexOf(D.level)*550+Math.floor(Date.now()/86400000)%550)
 function daily(){
  D.goal=userStats.dailyGoal||D.goal;
- let todo=[...all().filter(isDue).slice(0,10),...shuffle(byLevel().filter(p=>!rec(p))).slice(0,5)]
- let q=[...new Map([...todo,...shuffle(byLevel())].map(p=>[makePairId(p),p])).values()].slice(0,Math.max(1,Math.min(15,D.goal-todayCount()>0?D.goal-todayCount():5))),i=0,correct=0
+ let todo=[...all().filter(isDue).slice(0,10),...shuffle(byLevel().filter(p=>!rec(p)&&!vtPaused(p))).slice(0,5)]
+ let q=[...new Map([...todo,...shuffle(byLevel().filter(p=>!vtPaused(p)))].map(p=>[makePairId(p),p])).values()].slice(0,Math.max(1,Math.min(15,D.goal-todayCount()>0?D.goal-todayCount():5))),i=0,correct=0
  S.mode='quiz'
  function step(){
  if(i>=q.length){page.innerHTML=box('<h2>'+correct+' von '+i+' richtig</h2><p>Als Nächstes hörst du einen Text und beantwortest eine Frage dazu.</p>'+cta('Zum Text →',()=>read(chosen(),1)));return}

@@ -35,7 +35,7 @@ Es gibt drei Arten von Meldungen unter „Issues“:
 
 ## Grenzen (immer)
 
-- **Nur Lerninhalt in `index.html` ändern.** Dazu gehören Beispielsätze und ihre Übersetzungen, Wortpaare, Lektions- und Übungstexte, Lösungen und falsche Antworten der Übungen, Erklärungen, die Listen „VON HAND GEPRÜFT“ und „NIE WIEDER“ (siehe Schritt 2) und eine neue Zeile in der Liste `VT_NEU` (Neuigkeiten, siehe Schritt 2).
+- **Nur Lerninhalt in `index.html` ändern.** Dazu gehören Beispielsätze und ihre Übersetzungen, Wortpaare, Lektions- und Übungstexte, Lösungen und falsche Antworten der Übungen, Erklärungen, die Listen „VON HAND GEPRÜFT“ und „NIE WIEDER“ (siehe Schritt 2), eine neue Zeile in der Liste `VT_NEU` (Neuigkeiten, siehe Schritt 2) und neue Zeilen in der Liste `VT_GEPRUEFT` (Ergebnisse zu App-Meldungen, siehe Schritt 2).
 - **Einzige Ausnahme außerhalb von `index.html`:** neue Einträge unter `bekannt` in `tests/sprachpruefung_bekannt.json` (geprüfte Fehlalarme der Sprachprüfung, siehe Schritt 2). Sonst nichts in dieser Datei ändern, vor allem keine Regeln oder Kategorien abschalten.
 - **Nie ändern:**
   - Programmlogik und Prüfregeln
@@ -167,7 +167,18 @@ Lässt sich kein konkreter Grund nennen, ist es **kein** echter Fehler: Fehlalar
 - Bei Wortpaaren nicht nötig: Dort sorgt die Umbenennungsliste `renamed` dafür, dass das alte Paar nicht wieder aktiv wird (siehe unten).
 - Nie einen Eintrag löschen. Der Selbsttest („Behobene Fehler kommen nicht zurück“) wird rot, wenn ein Ausschnitt wieder vorkommt.
 
-**App-Meldung ohne echten Fehler** (der Text ist richtig): nichts ändern. In Schritt 6 erklären, warum der Text stimmt.
+**App-Meldung ohne echten Fehler** (der Text ist richtig): den Text nicht ändern. In Schritt 6 erklären, warum er stimmt.
+
+**Ergebnis eintragen (bei jeder erledigten `meldung` mit einer Karte, auch ohne echten Fehler):** Die App pausiert eine gemeldete Karte auf dem Gerät, bis das Ergebnis in `index.html` steht (sonst 14 Tage). Oben in die Liste `const VT_GEPRUEFT = [` eine Zeile einfügen:
+```js
+["deutsch::englisch", "JJJJ-MM-TTThh:mmZ", "korrigiert"],
+```
+- Karten-ID: die Zeile „Karte“ der Meldung (Deutsch – Englisch), beide Seiten klein geschrieben, mit `::` dazwischen. Wurde das Wortpaar geändert, die **alte** ID nehmen; sie muss dann in `renamed` stehen.
+- Zeit: jetzt in Weltzeit (`date -u +%Y-%m-%dT%H:%MZ`). Sie muss nach dem Absenden der Meldung liegen.
+- Nur für Karten, die in `index.html` stehen oder in `renamed`. Eigene Vokabeln (nicht in der App) und Meldungen ohne Karte bekommen keinen Eintrag, sonst wird der Selbsttest rot.
+- Ergebnis: `"korrigiert"` oder `"stimmt"` (kein Fehler). Nie einen Eintrag löschen.
+- Auch ein reines „stimmt“ wird veröffentlicht: Kontrolle 1 und 2 und Schritte 5–6 wie sonst, ohne Neuigkeiten-Zeile. Commit: `Meldung #NR geprüft: Text stimmt`.
+- Bleibt die Meldung wegen einer Rückfrage offen, noch nichts eintragen.
 
 Für jeden Fund festhalten: Quelle, alter Text, neuer Text bzw. Eintrag, **Begründung**.
 
