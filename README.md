@@ -32,7 +32,7 @@ Bei jeder Änderung, zweimal täglich (früh und nachmittags; GitHub startet gep
 
 **Darstellung:** Jede Ansicht auf 10 Bildschirmgrößen (kleines Handy bis großer Monitor, quer, hell und dunkel, große und sehr große Schrift): Nichts ragt heraus, nichts ist verdeckt oder abgeschnitten, alles ist lesbar und antippbar.
 
-**Echte Browser** (Actions → **Echte Browser**): Nach jeder Änderung an der App und einmal täglich prüft GitHub zusätzlich in Safari auf dem Mac, Safari im iPhone-Simulator, Edge auf Windows und Chrome auf einem Android-Gerät (Emulator). Fehler der App erscheinen unter **Issues** als „Echte Browser: Fehler gefunden“. Startet nur der Prüfrechner nicht, wird der Lauf rot, aber es gibt keine Meldung.
+**Echte Browser** (Actions → **Echte Browser**): Nach jeder Änderung an der App und einmal täglich prüft GitHub zusätzlich in Safari auf dem Mac, Safari im iPhone-Simulator, Edge auf Windows und Chrome auf einem Android-Gerät (Emulator). Fehler der App erscheinen unter **Issues** als „Echte Browser: Fehler gefunden“. Startet nur der Prüfrechner nicht, wird der Lauf rot, aber es gibt keine Meldung. War nur kein Mac frei, holt die Aufgabe **Mac nachholen** diesen Teil bis zu dreimal selbst nach.
 
 **Zweite Grammatikprüfung (LanguageTool):** Nach jeder Inhaltsänderung und zweimal täglich prüft GitHub alle englischen und deutschen Lerntexte zusätzlich mit dem freien Prüfprogramm LanguageTool (feste Version, von Maven Central). Es läuft nur auf dem GitHub-Prüfrechner, kein Text verlässt ihn, und in der App ändert sich dadurch nichts. Neue Hinweise erscheinen unter **Issues** als „Sprachprüfung (LanguageTool): N neue Hinweise“ (Kennzeichnung `pruefung`). Von Hand geprüfte Fehlalarme stehen mit Grund in `tests/sprachpruefung_bekannt.json`.
 
@@ -79,6 +79,7 @@ Die Sprachausgabe wird dabei simuliert: geprüft wird, was die App an das Gerät
 | `.github/workflows/pruefung.yml` | Zeitplan und Browser der Prüfung |
 | `.github/workflows/sprachpruefung.yml` | Zeitplan der Sprachprüfung (LanguageTool) |
 | `.github/workflows/echte_browser.yml` | Zeitplan und Geräte der Prüfung in echten Browsern |
+| `.github/workflows/mac_nachholen.yml` | holt den Safari-Teil nach, wenn GitHub keinen Mac frei hatte |
 
 ## Quellen
 

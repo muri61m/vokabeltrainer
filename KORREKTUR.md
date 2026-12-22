@@ -80,7 +80,7 @@ gh api "repos/muri61m/vokabeltrainer/issues?labels=lektorat&state=open" --jq '.[
     fi
   done
   ```
-- **Echte Browser einmal am Tag:** Ist der letzte Lauf von „Echte Browser“ älter als 20 Stunden, auch ihn starten. Auf sein Ergebnis nicht warten (Macs sind bei GitHub oft knapp); eine Meldung daraus bearbeitet der nächste Lauf.
+- **Echte Browser einmal am Tag:** Ist der letzte Lauf von „Echte Browser“ älter als 20 Stunden, auch ihn starten. Auf sein Ergebnis nicht warten (Macs sind bei GitHub oft knapp; fehlt nur der Mac, holt der Lauf „Mac nachholen“ ihn selbst nach); eine Meldung daraus bearbeitet der nächste Lauf.
   ```bash
   letzte=$(gh api "repos/muri61m/vokabeltrainer/actions/workflows/echte_browser.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0].created_at // "1970-01-01T00:00:00Z"')
   if [ $(( $(date +%s) - $(date -d "$letzte" +%s) )) -gt 72000 ]; then
