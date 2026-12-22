@@ -138,6 +138,7 @@ Lässt sich kein konkreter Grund nennen, ist es **kein** echter Fehler: Fehlalar
 **Wo der Text steht (Quelle im Fund):**
 - „Lesebibliothek Campus-Text N“: Diese Texte setzt die App aus Bausteinen zusammen (Zeilen in `roles`, `issues`, `needs` und `frames`, je „Englisch|Deutsch“). Den ganzen Text gibt es in `index.html` nicht. Den fehlerhaften Baustein einmal korrigieren. Bei `frames` alle fünf `needs` gedanklich einsetzen und jeden entstehenden Satz prüfen.
 - „Grammatik-Lektion …“: Der Text steht als HTML in einer Zeichenkette. Nur den Wortlaut ändern, Auszeichnungen und Zeichen wie `’` oder `„“` stehen lassen.
+- „Schalter-Schnellkurs …“: Die Texte stehen in `VT_SCH_RETTUNG`, `VT_SCH_FAELLE`, `VT_SCH_KLEIN` und `VT_SCH_GESPRAECHE`. Antworten in den Gesprächen kommen meist wörtlich aus `officeGroups`; einen solchen Satz überall gleich ändern (auch in `VT_SCH_FAELLE`). Die Sätze kurz und auf A1-Niveau halten; die Schlüsselwörter in `wort` müssen genau so in `hoert` vorkommen. Bei einer Änderung auch `laut` (ungefähre Aussprache) anpassen.
 - „Gesprächssimulator …“ und „E-Mail-Baustein …“: Die Texte stehen in den Listen `SCEN` und `MAILS`.
 
 **Fehlalarm:**

@@ -386,6 +386,65 @@ await step("Neuigkeiten", async () => {
   await ctx.close();
 });
 
+// Schalter-Schnellkurs: Knopf, Runde ganz durchspielen, Lernstand, Fälligkeit, Sicherung, Spickzettel
+await step("Schalter-Schnellkurs", async () => {
+  const { ctx, page, errors } = await openApp("normal");
+  await page.evaluate(() => { try { closeModal(); } catch (_) {} document.querySelector('#app-nav [data-nav="practice"]').click(); }); await page.waitForTimeout(300);
+  await page.click("#btn-schalter"); await page.waitForTimeout(300);
+  check(await page.evaluate(() => /Schalter-Schnellkurs/.test(document.getElementById("modal-title").textContent) && !!document.getElementById("sch-start")), "Knopf „⚡ Schalter-Schnellkurs“ öffnet den Kurs");
+  const alt = await page.evaluate(() => JSON.stringify(userStats.schalter || null));
+  const r = await page.evaluate(() => {
+    const b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = {};
+    userStats.schalter = {}; vtSchRunde(1); for (let i = 0; i < 3; i++) b(/Weiter/).click(); b(/Jetzt üben/).click();
+    let n = 0, falsch = false; const erste = new Set();
+    while (document.getElementById("sch-wahl") && n++ < 30) {
+      const kn = [...document.querySelectorAll("#sch-wahl button")]; o.vier = kn.length === 4 && o.vier !== false;
+      b(/Text zeigen/).click(); const t = document.querySelector("#sch-text [lang=en]").textContent, e = VT_SCH_FAELLE.find((x) => x.hoert.some((h) => h[0] === t));
+      const richtig = kn.find((x) => x.textContent.includes(e.titel)), f = !falsch && kn.find((x) => x !== richtig); if (f) { falsch = e.id; }
+      (f || richtig).click(); if (f) o.hilfe = !!document.querySelector("#modal-body mark"); b(/Antwort zeigen/).click(); o.loesung = document.getElementById("sch-lsg").textContent.includes(e.en) && o.loesung !== false; b(/Konnte ich/).click(); erste.add(e.id);
+    }
+    const st = userStats.schalter, h = vtSchTag(); o.n = n; o.ende = document.getElementById("modal-title").textContent; o.gelernt = Object.keys(st).length; o.wieder = n === 5; o.morgen = Object.values(st).every((x) => x.on === h + 1);
+    o.faelligHeute = vtSchFaellig().length; st[falsch].on = h; o.faelligSpaeter = vtSchFaellig().length;
+    vtSchMerken(VT_SCH[0], true); vtSchMerken(VT_SCH[0], true); vtSchMerken(VT_SCH[0], true); o.zweimal = st.r1.on === h + 1; delete st.r1;
+    st[falsch] = { b: -9, on: 1e99 }; const wieFaellig = vtSchFaellig().length === 1; vtSchMerken(VT_SCH.find((x) => x.id === falsch), true); o.heil = wieFaellig && st[falsch].b === 1 && st[falsch].on === h + 1;
+    o.klar = VT_SCH_FAELLE.every((e) => e.hoert.every(([t]) => e.wort.some(([w]) => t.toLowerCase().includes(w)) && VT_SCH_FAELLE.filter((y) => y !== e && !y.wort.some(([w]) => t.toLowerCase().includes(w))).length >= 3));
+    const sich = backupData(); userStats.schalter = {}; restoreBackup(sich); o.sicherung = Object.keys(userStats.schalter).length;
+    userStats.schalter = "kaputt"; openSchalter(); o.kaputt = !!document.getElementById("sch-start");
+    vtSchZettel(); const s = document.getElementById("sch-suche"); const suche = (q) => { s.value = q; s.dispatchEvent(new Event("input")); return [...document.querySelectorAll("#sch-f details")].filter((d) => !d.hidden).map((d) => d.querySelector("summary").textContent); };
+    o.lost = suche("lost"); o.frist = suche("Frist"); o.nichts = suche("xyz").length === 0 && /write that down/.test(document.getElementById("sch-leer").textContent); o.mehrwort = suche("lost card").length === 1 && suche("password").length === 1; suche("Vollmacht"); o.vollmacht = [...document.querySelectorAll("#sch-m button")].filter((x) => !x.hidden).some((x) => /We need a power of attorney/.test(x.textContent)); return o;
+  });
+  check(r.vier && r.hilfe && r.loesung && r.wieder && /Geschafft/.test(r.ende), "Runde: Thema am Schlüsselwort erkennen, Antwort zeigen, Unsicheres kommt noch einmal", JSON.stringify(r));
+  check(r.gelernt === 4 && r.morgen && r.faelligHeute === 0 && r.faelligSpaeter === 1 && r.zweimal && r.heil && r.klar && r.sicherung === 4 && r.kaputt, "Lernstand, Wiederholung am nächsten Tag und Sicherung", JSON.stringify(r));
+  check(r.lost.length === 1 && /Karte verloren/.test(r.lost[0]) && r.frist.length === 1 && r.nichts && r.vollmacht && r.mehrwort, "Spickzettel findet deutsche und englische Schlüsselwörter", JSON.stringify([r.lost, r.frist]));
+  await page.evaluate((a) => { const v = JSON.parse(a); if (v) userStats.schalter = v; else delete userStats.schalter; save.stats(); closeModal(); vtCourse.open("uni"); }, alt); await page.waitForTimeout(400);
+  await page.click("#vp [data-schalter]"); await page.waitForTimeout(300);
+  check(await page.evaluate(() => !!document.getElementById("sch-start") && !document.getElementById("modal").classList.contains("hidden")), "Schnellkurs öffnet sich auch aus dem Uni-Start");
+  const g = await page.evaluate(() => {
+    const b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = { fehlt: vtSchFehlend(), kaputt: [] };
+    userStats.schalterG = {};
+    for (const x of VT_SCH_GESPRAECHE) for (const frei of [false, true]) {
+      vtSchFuehren(x, frei);
+      for (const z of x.x) {
+        if (z[0]) { b(/Text zeigen/).click(); b(/Auf Deutsch/).click(); const t = document.getElementById("sch-gesagt").textContent; if (!t.includes(z[0]) || !t.includes(z[1])) o.kaputt.push(x.id + " Text"); }
+        const kn = [...document.querySelectorAll("#sch-lsg > button")];
+        if (frei) { kn[0].click(); b(/Konnte ich/).click(); }
+        else { const ok = kn.filter((y) => y.textContent === z[2]); if (kn.length !== 3 || ok.length !== 1) { o.kaputt.push(x.id + " Auswahl"); break; } kn.find((y) => y !== ok[0]).click(); ok[0].click(); b(/Weiter/).click(); }
+      }
+      if (!/Gespräch geführt/.test(document.getElementById("modal-title").textContent) || userStats.schalterG[x.id] !== (frei ? 2 : 1)) o.kaputt.push(x.id + " Ende " + frei);
+    }
+    { const x = VT_SCH_GESPRAECHE[0]; userStats.schalterG = {}; vtSchFuehren(x, true); for (const z of x.x) { document.querySelector("#sch-lsg > button").click(); b(/Noch unsicher/).click(); } o.unsicher = userStats.schalterG[x.id] === 1 && !!b(/Noch einmal frei/); for (const y of VT_SCH_GESPRAECHE) userStats.schalterG[y.id] = 2; save.stats(); }
+    openSchalter(); vtSchGespraeche(); o.haken = [...document.querySelectorAll("#sch-liste button")].filter((y) => /✅/.test(y.textContent)).length;
+    o.sicher = JSON.parse(backupData()).stats.schalterG.g1 === 2; o.n = VT_SCH_GESPRAECHE.length;
+    let aufg = 0; for (let i = 0; i < 400; i++) { const a = vtSchHoerAufgabe(["nummer", "name", "datum", "betrag"][i % 4]); const zahl = i % 4 ? 1 : a.en.replace(/[.,]/g, "").split(" ").reduce((q, w) => q[0] ? [0, q[1] + 2] : w === "double" ? [1, q[1]] : [0, q[1] + 1], [0, 0])[1] === 6; if (!zahl || !a.en || !a.loesung || (a.wahl && (new Set(a.wahl).size !== 4 || !a.wahl.includes(a.loesung)))) o.kaputt.push("Höraufgabe " + a.en); aufg++; }
+    vtSchHoeren(); b(/8 Aufgaben/).click(); let n = 0;
+    while (document.getElementById("sch-ein") && n++ < 12) { const w = document.getElementById("sch-in"); if (w) { w.value = "falsch"; b(/Prüfen/).click(); } else document.querySelector("#sch-ein button").click(); b(/Weiter|Ergebnis/).click(); }
+    o.hoeren = n === 8 && /Fertig/.test(document.getElementById("modal-title").textContent); delete userStats.schalterG; save.stats(); return o;
+  });
+  check(!g.fehlt.length && !g.kaputt.length && g.haken === g.n && g.sicher && g.unsicher, "Alle Gespräche lassen sich mit Auswahl und frei führen und enthalten jeden Leitfaden-Satz", JSON.stringify(g).slice(0, 400));
+  check(g.hoeren, "Übung „Namen und Nummern“: 8 Aufgaben bis zum Ergebnis");
+  check(!errors.length, "Schnellkurs ohne Skriptfehler", errors.join("; ").slice(0, 300));
+  await ctx.close();
+});
 // 11) Heute fällig: fällige Lernkarten (Lernpfad) und Sätze (Uni-Start) erscheinen im Tagesplan
 await step("Heute fällig", async () => {
   const ctx = await browser.newContext(contextOptions());

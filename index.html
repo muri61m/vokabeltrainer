@@ -612,6 +612,19 @@ body.sb-focus main{padding-top:6px}
 .field{width:100%}
 .field:focus,.select:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 .panel{background:var(--bg-card);border:2px solid var(--border-default);border-radius:20px;padding:18px;text-align:center}
+.sch-cta{display:block;width:100%;margin:0 0 10px;padding:12px 14px;border-radius:14px;border:2px solid #ffc800;background:var(--bg-card);color:var(--text);font-weight:900;font-size:16px;text-align:center;min-height:48px}
+.sch-cta small{display:block;font-weight:600;font-size:12px;color:var(--muted)}
+.focus-mode .sch-cta{display:none}
+#modal-body .sch-l,#modal-body .sch-info{text-align:left}
+#modal-body .sch-info summary{cursor:pointer;font-weight:800;min-height:32px}
+#modal-body .sch-info p{margin:6px 0}
+#modal-body .sch-ich{border-color:#58cc02}
+#modal-body .sch-falsch{opacity:.55;text-decoration:line-through}
+#modal-body [hidden]{display:none!important}
+.sch-wort{margin-top:8px;font-weight:600}
+.sch-stumm{grid-column:1/-1;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.sch-laut{font-size:14px;color:var(--muted)}
+#modal-body mark{background:#ffc800;color:#131f24;border-radius:4px;padding:0 3px}
 .big{font-size:1.6rem;font-weight:500;overflow-wrap:anywhere}
 .muted{color:var(--muted);font-weight:500;font-size:.8rem}
 .ok{background:rgba(88,204,2,.15);border:1px solid var(--green);color:#7ee32f;border-radius:14px;padding:10px;text-align:center;font-weight:500}
@@ -1509,6 +1522,7 @@ body.ud-open.focus-mode .ud-nav{display:none!important}
     <button id="readMore" type="button" class="btn text-[#49c0f8]">📚 Lesetexte</button>
     <button type="button" class="btn text-[#7ee32f]" data-course="uni">🏫 Uni-Start ab null</button>
     <button type="button" class="btn text-[#49c0f8]" data-course="phrasebook">💬 Sätze für Bewerbungen</button>
+    <button type="button" class="btn text-[#ffc800]" data-schalter>⚡ Schalter-Schnellkurs</button>
     <button id="office-entry" class="btn text-[#49c0f8]" type="button">🏫 Front Office</button>
     <button id="moreTools" type="button" class="btn text-[#7ee32f]">➕ Lern-Studio</button>
     <button id="btn-stats" type="button" class="btn text-[#7ee32f]">📊 Fortschritt</button>
@@ -1566,6 +1580,7 @@ body.ud-open.focus-mode .ud-nav{display:none!important}
 </section>
 
 <main class="w-full max-w-4xl mx-auto px-3.5 pb-10 flex-1">
+  <button type="button" id="btn-schalter" class="sch-cta" data-schalter>⚡ Schalter-Schnellkurs <small>Front Office ab null: Sätze, Gespräche, Spickzettel</small></button>
   <div id="vt-plan-bar" class="vt-plan-bar" role="region" aria-label="Tagesplan">
     <span class="vt-plan-txt"><b>📅 Tagesplan</b> <span id="vt-plan-text">wird berechnet …</span></span>
     <span class="vt-plan-acts"><button id="btn-quick-pathdue" type="button" class="chip text-[#49c0f8]" hidden title="Fällige Lernkarten im Lernpfad wiederholen">🗺️ Lernpfad</button><button id="btn-quick-unidue" type="button" class="chip text-[#7ee32f]" hidden title="Fällige Sätze im Uni-Start wiederholen">🏫 Uni-Start</button><button id="vt-plan-problem" type="button" class="chip text-[#ff7373]" hidden>🧩 Problemwörter</button><button id="vt-plan-go" type="button" class="duo-btn-primary px-3.5 py-2 text-xs">▶ Heute lernen</button></span>
@@ -3897,11 +3912,307 @@ function shuffle(a) { const r = [...a]; for (let i = r.length - 1; i > 0; i--) {
 const prioritized = (list) => [
   ...shuffle(list.filter((p) => rec(p) && isDue(p))), ...shuffle(list.filter((p) => !rec(p))), ...shuffle(list.filter((p) => rec(p) && !isDue(p)))
 ];
+/* ===== SCHALTER-SCHNELLKURS (Front Office ab null) =====
+   Für Anfänger, die am Schalter sofort reagieren müssen: wenige feste Sätze statt vieler Vokabeln.
+   Methode: Schlüsselwort hören → Thema erkennen → einen kurzen, immer gleichen Satz laut sagen; Abruf aus dem Kopf,
+   Unsicheres kommt in derselben Runde wieder, dann nach 1, 3, 7, 14 und 30 Tagen. Lernstand: userStats.schalter (in der Sicherung enthalten).
+   laut = ungefähre Aussprache für Deutsche, GROSS = betont. */
+const VT_SCH_RETTUNG = [
+  { id: "r1", wann: "Jemand kommt an den Schalter.", en: "Hello, how can I help you?", de: "Hallo, wie kann ich Ihnen helfen?", laut: "he-LOU, hau kän ai HELP ju?" },
+  { id: "r2", wann: "Du hast nichts verstanden.", en: "Could you repeat that, please?", de: "Könnten Sie das bitte wiederholen?", laut: "kud ju ri-PIET dät, pliis?" },
+  { id: "r3", wann: "Die Person spricht zu schnell.", en: "Could you speak more slowly, please?", de: "Könnten Sie bitte langsamer sprechen?", laut: "kud ju spiik mor SLOU-li, pliis?" },
+  { id: "r4", wann: "Ein Name oder eine Nummer ist unklar.", en: "Could you write that down, please?", de: "Könnten Sie das bitte aufschreiben?", laut: "kud ju rait dät DAUN, pliis?" },
+  { id: "r5", wann: "Du brauchst Zeit zum Nachsehen.", en: "One moment, please.", de: "Einen Moment, bitte.", laut: "uan MOU-ment, pliis" },
+  { id: "r6", wann: "Du weißt nicht weiter.", en: "I'll ask my colleague.", de: "Ich frage meine Kollegin.", laut: "ail aask mai KOL-iig" }
+];
+const VT_SCH_FAELLE = [
+  { id: "f1", such: "stolen theft geklaut ausweis card", icon: "🪪", titel: "Karte verloren", hoert: [["I've lost my student card.", "Ich habe meinen Studierendenausweis verloren."], ["Someone stole my card.", "Jemand hat meine Karte gestohlen."]], wort: [["lost", "verloren"], ["stole", "hat gestohlen"]],
+    en: "I can print a new card for you.", de: "Ich kann Ihnen eine neue Karte drucken.", laut: "ai kän print e njuu KAAD for ju", mehr: ["Could you tell me your name, please?", "Könnten Sie mir bitte Ihren Namen nennen?"] },
+  { id: "f2", such: "password passwort error fehler broken kaputt computer", icon: "🔧", titel: "Etwas funktioniert nicht", hoert: [["My card isn't working.", "Meine Karte funktioniert nicht."], ["I can't log in to the portal.", "Ich kann mich nicht im Portal anmelden."]], wort: [["isn't working", "funktioniert nicht"], ["log in", "anmelden"]],
+    en: "Could you show me, please?", de: "Könnten Sie es mir bitte zeigen?", laut: "kud ju SCHOU mi, pliis?", mehr: ["Could you try again now?", "Könnten Sie es jetzt noch einmal versuchen?"] },
+  { id: "f3", such: "received complete vollständig dokumente", icon: "📄", titel: "Sind meine Unterlagen da?", hoert: [["Did you receive my documents?", "Haben Sie meine Unterlagen erhalten?"], ["Is anything missing?", "Fehlt noch etwas?"]], wort: [["documents", "Unterlagen"], ["missing", "fehlt"]],
+    en: "Let me check.", de: "Ich schaue kurz nach.", laut: "let mi TSCHEK", mehr: ["Could you give me your student ID number, please?", "Könnten Sie mir bitte Ihre Matrikelnummer nennen?"] },
+  { id: "f4", such: "upload hochladen dokumente", icon: "📤", titel: "Unterlagen abgeben", hoert: [["Where can I submit my documents?", "Wo kann ich meine Unterlagen einreichen?"], ["How do I send you my papers?", "Wie schicke ich Ihnen meine Unterlagen?"]], wort: [["submit", "einreichen"], ["send", "schicken"]],
+    en: "Please upload your documents online.", de: "Bitte laden Sie Ihre Unterlagen online hoch.", laut: "pliis ap-LOUD jor DOK-ju-ments ON-lain", mehr: ["Please upload all pages as a single PDF file.", "Bitte laden Sie alle Seiten als eine einzige PDF-Datei hoch."] },
+  { id: "f5", such: "transfer überweisung pay bezahlen geld money", icon: "💶", titel: "Zahlung", hoert: [["I've paid the semester fee.", "Ich habe den Semesterbeitrag bezahlt."], ["Did you receive my payment?", "Haben Sie meine Zahlung erhalten?"]], wort: [["paid", "bezahlt"], ["fee", "Beitrag"], ["payment", "Zahlung"]],
+    en: "Could you show me your proof of payment, please?", de: "Könnten Sie mir bitte Ihren Zahlungsbeleg zeigen?", laut: "kud ju schou mi jor pruuf ov PEI-ment, pliis?", mehr: ["We haven't received your payment yet.", "Wir haben Ihre Zahlung noch nicht erhalten."] },
+  { id: "f6", such: "enrollment immatrikulation confirmation bestätigung", icon: "📝", titel: "Bescheinigung", hoert: [["I need a certificate of enrolment.", "Ich brauche eine Immatrikulationsbescheinigung."], ["Where can I get a certificate?", "Wo bekomme ich eine Bescheinigung?"]], wort: [["certificate", "Bescheinigung"], ["enrolment", "Einschreibung"]],
+    en: "You can download it from the student portal.", de: "Sie können sie im Studierendenportal herunterladen.", laut: "ju kän daun-LOUD it from de STJUU-dent por-tl", mehr: ["Would you like me to show you?", "Soll ich es Ihnen zeigen?"] },
+  { id: "f7", such: "late date termin", icon: "📅", titel: "Frist", hoert: [["When is the deadline?", "Wann ist die Frist?"], ["Am I too late?", "Bin ich zu spät dran?"]], wort: [["deadline", "Frist"], ["too late", "zu spät"]],
+    en: "You can find the deadline on our website.", de: "Die Frist finden Sie auf unserer Webseite.", laut: "ju kän faind de DED-lain on aue UEB-sait", mehr: ["I'll show you the page.", "Ich zeige Ihnen die Seite."] },
+  { id: "f8", such: "test results ergebnis klausur", icon: "🎓", titel: "Prüfungen und Noten", hoert: [["I have a question about my exam.", "Ich habe eine Frage zu meiner Prüfung."], ["Where can I see my grades?", "Wo kann ich meine Noten sehen?"]], wort: [["exam", "Prüfung"], ["grades", "Noten"]],
+    en: "Please contact the Examinations Office.", de: "Bitte wenden Sie sich an das Prüfungsamt.", laut: "pliis KON-täkt di ig-sä-mi-NEI-schens of-fis", mehr: ["Would you like me to write down the email address for you?", "Soll ich Ihnen die E-Mail-Adresse aufschreiben?"] },
+  { id: "f9", such: "erasmus international", icon: "🌍", titel: "Austausch und Ausland", hoert: [["I'm an exchange student.", "Ich bin im Austauschprogramm."], ["I'd like to study abroad.", "Ich möchte im Ausland studieren."]], wort: [["exchange", "Austausch"], ["abroad", "im Ausland"]],
+    en: "Please contact the Global Office.", de: "Bitte wenden Sie sich an das Global Office.", laut: "pliis KON-täkt de GLOU-bl of-fis", mehr: ["Please send the team an email.", "Bitte schreiben Sie dem Team eine E-Mail."] },
+  { id: "f10", such: "sister schwester mother father mutter vater vollmacht attorney", icon: "👥", titel: "Frage für eine andere Person", hoert: [["I'm asking for my friend.", "Ich frage für einen Freund."], ["It's about my brother's application.", "Es geht um die Bewerbung meines Bruders."]], wort: [["friend", "Freund, Freundin"], ["brother", "Bruder"]],
+    en: "We need a power of attorney for that.", de: "Dafür benötigen wir eine Vollmacht.", laut: "ui niid e pau-er ov e-TÖÖ-ni for dät", mehr: ["We cannot give out information about other people.", "Wir dürfen keine Auskunft über andere Personen geben."] },
+  { id: "f11", such: "apply bewerben status", icon: "📬", titel: "Stand der Bewerbung", hoert: [["What is the status of my application?", "Wie ist der Stand meiner Bewerbung?"], ["When will I get an answer?", "Wann bekomme ich eine Antwort?"]], wort: [["application", "Bewerbung"], ["answer", "Antwort"]],
+    en: "Could you give me your application number, please?", de: "Könnten Sie mir bitte Ihre Bewerbungsnummer nennen?", laut: "kud ju giv mi jor äp-li-KEI-schen nam-ber, pliis?", mehr: ["Your application is still being processed.", "Ihre Bewerbung wird noch bearbeitet."] },
+  { id: "f12", such: "map plan room raum building gebäude way library canteen", icon: "🧭", titel: "Weg", hoert: [["Where is the library?", "Wo ist die Bibliothek?"], ["How do I get to the canteen?", "Wie komme ich zur Mensa?"]], wort: [["where is", "wo ist"], ["get to", "hinkommen"]],
+    en: "I'll show you on the map.", de: "Ich zeige es Ihnen auf dem Plan.", laut: "ail SCHOU ju on de MÄP", mehr: ["It's on the ground floor.", "Es ist im Erdgeschoss."] }
+];
+const VT_SCH = VT_SCH_RETTUNG.concat(VT_SCH_FAELLE);
+const VT_SCH_RUNDEN = [["Die 6 Rettungssätze", "r1 r2 r3 r4 r5 r6"], ["Karte, Technik, Unterlagen", "f1 f2 f3 f4"], ["Zahlung, Bescheinigung, Frist, Prüfung", "f5 f6 f7 f8"], ["Austausch, Vollmacht, Bewerbung, Weg", "f9 f10 f11 f12"]].map(([t, ids]) => ({ t, x: ids.split(" ").map((id) => VT_SCH.find((e) => e.id === id)) }));
+const VT_SCH_ABSTAND = [0, 1, 3, 7, 14, 30];
+(window.vtTextHooks = window.vtTextHooks || []).push(() => {
+  const pairs = [], texts = [];
+  for (const e of VT_SCH) {
+    const q = "Schalter-Schnellkurs „" + (e.titel || e.wann) + "“";
+    pairs.push([e.en, e.de, q], ...(e.hoert || []).map(([a, b]) => [a, b, q]), ...(e.mehr ? [[e.mehr[0], e.mehr[1], q]] : []));
+    texts.push(e.titel ? [q, "de", e.titel, false] : [q, "de", e.wann, true]);
+    for (const [a, b] of e.wort || []) texts.push([q, "en", a, false], [q, "de", b, false]);
+  }
+  for (const [en, de] of VT_SCH_KLEIN) pairs.push([en, de, "Schalter-Schnellkurs „Kleine Wörter“"]);
+  for (const g of VT_SCH_GESPRAECHE) {
+    const q = "Schalter-Schnellkurs, Gespräch „" + g.titel + "“"; texts.push([q, "de", g.titel, false]);
+    for (const z of g.x) { if (z[0]) pairs.push([z[0], z[1], q]); if (z[3]) pairs.push([z[2], z[3], q]); }
+  }
+  for (const [a, b, q] of pairs) texts.push([q, "en", a, true], [q, "de", b, true]);
+  return { pairs, texts };
+});
+const vtSchTag = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5); };
+function vtSchStand() { if (!isObj(userStats.schalter)) userStats.schalter = {}; return userStats.schalter; }
+const vtSchGelernt = (e) => isObj(vtSchStand()[e.id]);
+/* Liegt der Termin weiter als der größte Abstand in der Zukunft, ist er beschädigt (oder die Uhr ging vor): dann fällig */
+const vtSchIstFaellig = (e) => { const on = Number(vtSchStand()[e.id].on), h = vtSchTag(); return !(on > h && on <= h + 30); };
+const vtSchFaellig = () => VT_SCH.filter((e) => vtSchGelernt(e) && vtSchIstFaellig(e));
+/* Nur die erste Antwort des Durchgangs zählt für den Abstand; Unsicheres kommt morgen wieder */
+function vtSchMerken(e, ok) {
+  const alt = vtSchStand()[e.id], heute = vtSchTag();
+  if (ok && vtSchGelernt(e) && !vtSchIstFaellig(e)) return; /* heute schon geübt: Der Abstand wächst erst, wenn der Satz wieder fällig ist */
+  const st = Math.max(0, Math.min(VT_SCH_ABSTAND.length - 1, Math.floor(Number(alt && alt.b)) || 0)), b = ok ? Math.min(VT_SCH_ABSTAND.length - 1, st + 1) : 1;
+  vtSchStand()[e.id] = { b, on: heute + VT_SCH_ABSTAND[b] }; save.stats();
+}
+function vtSchSprich(en, rate) { speech.unlock(); speech.speak(en, { lang: "en", force: true, rate: rate || 0.8, fromUserGesture: true }); }
+function vtSchTon(en) { const r = document.createElement("div"); r.className = "grid grid-cols-2 gap-2"; r.append(btn("🔊 Anhören", () => vtSchSprich(en), "duo-btn-secondary py-3"), btn("🐢 Langsam", () => vtSchSprich(en, 0.55), "duo-btn-secondary py-3")); if (window.vtMuted) { const h = document.createElement("div"); h.className = "sch-stumm"; h.innerHTML = "🔇 Der Ton ist aus. Hier einschalten: " + muteBtnHtml(); h.querySelector(".mute-btn").addEventListener("click", () => setTimeout(() => { h.hidden = !window.vtMuted; }, 0)); r.append(h); } return r; }
+const vtSchSatz = (en, de, laut) => `<div class="big text-[#49c0f8]" lang="en">${esc(en)}</div>${laut ? `<div class="sch-laut">Sprich ungefähr: <b>${esc(laut)}</b></div>` : ""}<div class="font-bold">${esc(de)}</div>`;
+function vtSchMarkiert(en, woerter) {
+  let h = esc(en);
+  for (const [w] of woerter) h = h.replace(new RegExp("(^|[^\\p{L}])(" + esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")(?![\\p{L}])", "iu"), "$1<mark>$2</mark>");
+  return h;
+}
+const vtSchWorte = (e) => `<div class="sch-wort">🔑 ${e.wort.map(([a, b]) => `<b lang="en">${esc(a)}</b> = ${esc(b)}`).join(" · ")}</div>`;
+function vtSchFenster(titel, html) { openModal(titel, html); $("modal-body").scrollTop = 0; return $("modal-body"); }
+function openSchalter() {
+  const faellig = vtSchFaellig(), offen = VT_SCH_RUNDEN.findIndex((r) => !r.x.every(vtSchGelernt)), n = VT_SCH.filter(vtSchGelernt).length;
+  const gN = VT_SCH_GESPRAECHE.filter((g) => vtSchG()[g.id]).length, gOffen = VT_SCH_GESPRAECHE.find((g) => !vtSchG()[g.id]) || VT_SCH_GESPRAECHE.find((g) => vtSchG()[g.id] !== 2);
+  vtSchFenster("⚡ Schalter-Schnellkurs", `<div>Du musst nicht jedes Wort verstehen: <b>Erkenne das Schlüsselwort und antworte mit einem festen Satz.</b></div>
+    <div id="sch-start" class="grid gap-2"></div>
+    <div class="font-black">1. Kurze Sätze lernen <span class="muted">${n} von ${VT_SCH.length}</span></div><div id="sch-runden" class="grid gap-2"></div>
+    <div class="font-black">2. Verstehen üben</div><div id="sch-hoeren" class="grid gap-2"></div>
+    <div class="font-black">3. Ganze Gespräche führen <span class="muted">${gN} von ${VT_SCH_GESPRAECHE.length}</span></div><div id="sch-ges" class="grid gap-2"></div>
+    <details class="panel sch-info"><summary>So lernst du am schnellsten</summary><p>1. Satz anhören und zweimal laut nachsprechen. In der Lautschrift ist GROSS betont. Der Ton zeigt es genauer.</p><p>2. Aus dem Kopf sagen, erst dann nachsehen. Unsicheres kommt gleich noch einmal.</p><p>3. Jeden Tag eine Runde oder ein Gespräch, dazu die fälligen Sätze.</p><p>4. Im Dienst den Spickzettel offen lassen.</p></details>
+    <div class="muted text-xs">Gebühren, Fristen und Zuständigkeiten sind Beispiele. Prüfe mit deinem Team, was bei euch gilt. Tippe keine echten Namen oder Nummern ein.</div>`);
+  const s = $("sch-start"), z = "duo-btn-secondary py-3", li = "btn w-full text-left";
+  if (faellig.length) s.append(btn(`🔁 ${faellig.length} ${faellig.length === 1 ? "Satz" : "Sätze"} wiederholen`, () => vtSchUeben(faellig, "Wiederholen"), "duo-btn-primary py-3"));
+  else if (offen >= 0) s.append(btn(`▶ Runde ${offen + 1} starten`, () => vtSchRunde(offen), "duo-btn-primary py-3"));
+  else if (gOffen) s.append(btn(`▶ Gespräch: ${gOffen.titel}`, () => vtSchGWahl(gOffen), "duo-btn-primary py-3"));
+  s.append(btn("📋 Spickzettel für den Dienst", vtSchZettel, z));
+  VT_SCH_RUNDEN.forEach((r, i) => $("sch-runden").append(btn(`${r.x.every(vtSchGelernt) ? "✅" : i + 1 + "."} ${r.t}`, () => vtSchRunde(i), li)));
+  $("sch-hoeren").append(btn("🎧 Probe: Was will die Person?", () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true), li), btn("🔢 Namen, Nummern, Datum, Betrag", vtSchHoeren, li));
+  $("sch-ges").append(btn(`💬 ${VT_SCH_GESPRAECHE.length} Gespräche ansehen und führen`, vtSchGespraeche, li));
+}
+/* Kennenlernen: hören, Schlüsselwort sehen, Antwort nachsprechen */
+function vtSchRunde(nr) {
+  const r = VT_SCH_RUNDEN[nr]; let i = 0;
+  const zeig = () => {
+    const e = r.x[i];
+    const box = vtSchFenster(`⚡ Runde ${nr + 1} · ${i + 1} von ${r.x.length}`, (e.hoert ? `<div class="font-black">${e.icon} ${esc(e.titel)}</div><div class="panel sch-l"><div class="muted">👂 Das hörst du</div><div id="sch-h"></div>${vtSchWorte(e)}</div>` : `<div class="font-black">${esc(e.wann)}</div>`) +
+      `<div class="panel space-y-2"><div class="muted">💬 Das sagst du</div>${vtSchSatz(e.en, e.de, e.laut)}<div id="sch-ton"></div></div>` +
+      (e.mehr ? `<details class="sch-info"><summary>Danach oft nützlich</summary><p><b lang="en">${esc(e.mehr[0])}</b><br>${esc(e.mehr[1])}</p></details>` : "") + `<div class="muted">Hör den Satz an und sag ihn zweimal laut.</div><div id="sch-nav" class="grid grid-cols-2 gap-2"></div>`);
+    (e.hoert || []).forEach(([a, b]) => { const z = btn("", () => vtSchSprich(a), "btn w-full text-left mt-2"); z.innerHTML = `<span lang="en">🔊 ${vtSchMarkiert(a, e.wort)}</span><span class="block muted">${esc(b)}</span>`; $("sch-h").append(z); });
+    $("sch-ton").append(vtSchTon(e.en));
+    $("sch-nav").append(btn(i ? "← Zurück" : "Übersicht", () => { if (i) { i--; zeig(); } else openSchalter(); }, "duo-btn-secondary py-3"), btn(i < r.x.length - 1 ? "Weiter →" : "Jetzt üben →", () => { if (i < r.x.length - 1) { i++; zeig(); } else vtSchUeben(r.x, "Runde " + (nr + 1)); }, "duo-btn-primary py-3"));
+    TimerManager.set(() => vtSchSprich(e.en), 200);
+    return box;
+  };
+  zeig();
+}
+/* Üben: erst Thema am Schlüsselwort erkennen, dann die Antwort aus dem Kopf laut sagen */
+function vtSchUeben(liste, name, probe) {
+  const reihe = shuffle(liste).map((e) => ({ e, mal: 0 })), gesamt = reihe.length, sicher = new Set(), neu = new Set(liste.filter((e) => !vtSchGelernt(e)).map((e) => e.id));
+  let fertig = 0;
+  const titel = () => `⚡ ${name} · ${Math.min(fertig + 1, gesamt)} von ${gesamt}`;
+  const weiter = (x, ok) => {
+    /* Die Probe zählt nur für Sätze, die schon gelernt sind */
+    if (!x.mal && (!probe || !neu.has(x.e.id))) vtSchMerken(x.e, ok);
+    if (!x.mal && ok) sicher.add(x.e.id);
+    x.mal++; reihe.shift();
+    if (ok || x.mal >= 3) fertig++; else reihe.splice(Math.min(2, reihe.length), 0, x);
+    reihe.length ? frage() : ende();
+  };
+  const antwort = (x, ok) => {
+    const e = x.e;
+    vtSchFenster(titel(), `<div class="font-black">${e.icon ? e.icon + " " + esc(e.titel) : esc(e.wann)}</div>${ok ? "" : `<div class="panel sch-l"><div class="muted">Achte auf das Schlüsselwort</div><div lang="en">${vtSchMarkiert(x.h[0], e.wort)}</div><div class="muted">${esc(x.h[1])}</div>${vtSchWorte(e)}</div>`}
+      <div class="panel space-y-2"><div class="big">Was sagst du?</div>${probe ? "" : `<div>${esc(e.de)}</div>`}<div class="muted">Sag es laut auf Englisch. Dann vergleiche.</div></div><div id="sch-lsg" class="space-y-2" aria-live="polite"></div>`);
+    $("sch-lsg").append(btn("Antwort zeigen", () => {
+      $("sch-lsg").innerHTML = `<div class="panel space-y-2">${vtSchSatz(e.en, e.de, e.laut)}<div id="sch-ton"></div></div><div id="sch-nav" class="grid grid-cols-2 gap-2"></div>`;
+      $("sch-ton").append(vtSchTon(e.en));
+      $("sch-nav").append(btn("🔁 Noch unsicher", () => weiter(x, false), "duo-btn-secondary py-3"), btn("✅ Konnte ich", () => weiter(x, ok), "duo-btn-primary py-3"));
+      vtSchSprich(e.en); $("sch-nav").scrollIntoView({ block: "nearest" });
+    }, "duo-btn-primary w-full py-3"));
+  };
+  const frage = () => {
+    const x = reihe[0], e = x.e;
+    if (!e.hoert) return antwort(x, true);
+    x.h = e.hoert[Math.floor(Math.random() * e.hoert.length)];
+    vtSchFenster(titel(), `<div class="panel space-y-2"><div class="muted">👂 Eine Person sagt etwas. Worum geht es?</div><div id="sch-ton"></div><div id="sch-text"></div></div><div id="sch-wahl" class="grid gap-2"></div>`);
+    $("sch-ton").append(vtSchTon(x.h[0]));
+    $("sch-text").append(btn("Text zeigen", () => { $("sch-text").innerHTML = `<div class="big" lang="en">${esc(x.h[0])}</div>`; }, "chip"));
+    shuffle([e, ...shuffle(VT_SCH_FAELLE.filter((y) => y !== e && !y.wort.some(([w]) => x.h[0].toLowerCase().includes(w)))).slice(0, 3)]).forEach((y) => $("sch-wahl").append(btn(`${y.icon} ${y.titel}`, () => { toast(y === e ? "✅ Richtig erkannt!" : `Es ging um: ${e.titel}`); antwort(x, y === e); }, "btn w-full text-left")));
+    TimerManager.set(() => vtSchSprich(x.h[0]), 250);
+  };
+  const ende = () => {
+    vtSchFenster("⚡ Geschafft!", `<div class="panel space-y-2"><div class="big">🏆 ${sicher.size} von ${gesamt} auf Anhieb</div><div>${probe && neu.size ? "Neue Sätze lernst du in den Runden 1 bis 4. Erst dann merkt sich die App deinen Stand." : sicher.size === gesamt ? "Sehr gut! Die App fragt dich in den nächsten Tagen noch einmal." : "Die unsicheren Sätze kommen morgen wieder."}</div></div><div id="sch-nav" class="grid gap-2"></div>`);
+    $("sch-nav").append(btn("Zur Übersicht", openSchalter, "duo-btn-primary py-3"), btn("📋 Spickzettel für den Dienst", vtSchZettel, "duo-btn-secondary py-3"));
+  };
+  if (reihe.length) frage(); else openSchalter();
+}
+/* Spickzettel: im Dienst Schlüsselwort suchen, antippen, Antwort vorlesen oder zeigen */
+function vtSchZettel() {
+  vtSchFenster("📋 Spickzettel", `<label for="sch-suche" class="font-black block">Was hast du gehört?</label><input id="sch-suche" type="search" class="select w-full" placeholder="z. B. lost, Frist, payment" autocomplete="off"><div id="sch-leer" class="muted" role="status"></div><div id="sch-rb" class="space-y-2"><div class="font-black">Passt fast immer</div><div id="sch-r" class="grid gap-2"></div><div class="font-black">Kleine Wörter</div><div id="sch-k" class="grid gap-2"></div><div class="font-black">Nach Thema</div></div><div id="sch-f" class="grid gap-2"></div><div id="sch-mb" class="space-y-2" hidden><div class="font-black">Weitere Sätze</div><div id="sch-m" class="grid gap-2"></div></div><div id="sch-nav" class="grid gap-2"></div>`);
+  const zeile = (en, de, wo) => { const z = btn("", () => vtSchSprich(en), "btn w-full text-left"); z.innerHTML = `<span lang="en" class="block text-[#49c0f8]">🔊 ${esc(en)}</span><span class="block muted">${esc(de)}</span>`; $(wo).append(z); return z; };
+  VT_SCH_RETTUNG.forEach((e) => zeile(e.en, e.wann, "sch-r"));
+  VT_SCH_KLEIN.forEach(([en, de]) => zeile(en, de, "sch-k"));
+  const mehr = [...VT_SCH_LEITFADEN, ...VT_SCH_RETTUNG.map((e) => [e.en, e.de]), ...VT_SCH_KLEIN].filter((x, i, a) => a.findIndex((y) => y[0] === x[0]) === i).map(([en, de]) => [zeile(en, de, "sch-m"), (en + " " + de).toLowerCase().replace(/[’]/g, "'")]);
+  const karten = VT_SCH_FAELLE.map((e) => {
+    const d = document.createElement("details"); d.className = "panel sch-info";
+    d.innerHTML = `<summary>${e.icon} ${esc(e.titel)}<span class="block muted" lang="en">${esc(e.wort.map((w) => w[0]).join(", "))}</span></summary><div class="space-y-2 mt-2">${vtSchSatz(e.en, e.de, e.laut)}<div class="sch-t1"></div><div class="font-black">Danach oft nützlich</div>${vtSchSatz(e.mehr[0], e.mehr[1])}<div class="sch-t2"></div></div>`;
+    d.querySelector(".sch-t1").append(vtSchTon(e.en)); d.querySelector(".sch-t2").append(vtSchTon(e.mehr[0]));
+    $("sch-f").append(d);
+    return [d, [e.titel, e.de, e.en, e.such, ...e.wort.flat(), ...e.hoert.flat()].join(" ").toLowerCase().replace(/[’]/g, "'")];
+  });
+  $("sch-suche").addEventListener("input", () => {
+    const q = $("sch-suche").value.trim().toLowerCase().replace(/[’]/g, "'"); let n = 0; const treffer = (t) => q.split(/\s+/).every((w) => t.includes(w));
+    karten.forEach(([d, t]) => { d.hidden = !treffer(t); if (!d.hidden) n++; });
+    let m = 0; mehr.forEach(([z, t]) => { z.hidden = !(q && treffer(t)); if (!z.hidden) m++; }); n += m; $("sch-mb").hidden = !m;
+    $("sch-rb").hidden = Boolean(q);
+    $("sch-leer").textContent = n ? "" : "Kein Treffer. Sag: „Could you write that down, please?“";
+  });
+  $("sch-nav").append(btn("← Übersicht", openSchalter, "duo-btn-secondary py-3"));
+}
+/* Kleine Wörter für den Anfang und das Ende eines Gesprächs */
+const VT_SCH_KLEIN = [["Good morning!", "Guten Morgen!"], ["Yes, of course.", "Ja, natürlich."], ["Here you are.", "Bitte schön."], ["Thank you for waiting.", "Danke fürs Warten."], ["You're welcome.", "Gern geschehen."], ["Have a nice day!", "Schönen Tag noch!"], ["Goodbye!", "Auf Wiedersehen!"]];
+/* GANZE GESPRÄCHE: zusammen enthalten sie jeden Satz des Front-Office-Leitfadens (officeGroups, ohne Glossar).
+   Je Schritt: [englischer Satz der Person am Schalter, deutsch, deine Antwort]. Die deutsche Fassung deiner Antwort
+   kommt aus dem Leitfaden oder steht als viertes Feld. Der Selbsttest meldet Leitfaden-Sätze, die fehlen. */
+const VT_SCH_TSCHUESS = "You're welcome. Have a nice day!", VT_SCH_TSCHUESS_DE = "Gern geschehen. Schönen Tag noch!";
+const VT_SCH_GESPRAECHE = [
+  { id: "g1", icon: "🪪", titel: "Karte verloren", x: [["", "", "Hello, how can I help you?"], ["I need a new student card.", "Ich brauche einen neuen Studierendenausweis.", "Have you lost your student card?"], ["Yes, I lost it yesterday.", "Ja, ich habe ihn gestern verloren.", "Could you tell me your name, please?"], ["My name is Laura Fischer.", "Ich heiße Laura Fischer.", "Could you give me your student ID number, please?"], ["Yes, here it is.", "Ja, hier ist sie.", "I can print a new card for you."], ["How much does it cost?", "Wie viel kostet das?", "A replacement card costs thirty euros."], ["That's fine. Thank you.", "Das ist in Ordnung. Danke.", VT_SCH_TSCHUESS, VT_SCH_TSCHUESS_DE]] },
+  { id: "g2", icon: "🚨", titel: "Karte gestohlen", x: [["Someone stole my student card.", "Jemand hat meinen Studierendenausweis gestohlen.", "Could you tell me exactly what happened?"], ["Someone took my bag in the canteen.", "Jemand hat in der Mensa meine Tasche genommen.", "Do you have a copy of the police report for the theft?"], ["Yes, here you are.", "Ja, bitte schön.", "I can print a new card for you."], ["What about the money on my old card?", "Was ist mit dem Geld auf meiner alten Karte?", "Was there any credit left on your old card?"], ["Yes, about twelve euros.", "Ja, ungefähr zwölf Euro.", "Please take this document to the information desk at the student cafeteria."], ["What will they do there?", "Was machen sie dort?", "The staff there can transfer your remaining credit to the new card."], ["Great, thank you.", "Super, danke.", VT_SCH_TSCHUESS, VT_SCH_TSCHUESS_DE]] },
+  { id: "g3", icon: "📮", titel: "Karte ist nicht angekommen", x: [["", "", "What can I do for you?"], ["My student card hasn't arrived.", "Mein Studierendenausweis ist nicht angekommen.", "Did you receive an email?"], ["No, I didn't. I only have an address in France.", "Nein, habe ich nicht. Ich habe nur eine Adresse in Frankreich.", "You need an address in Germany."], ["Here is my new address.", "Hier ist meine neue Adresse.", "We'll send your card to that address."], ["Thank you very much.", "Vielen Dank.", VT_SCH_TSCHUESS, VT_SCH_TSCHUESS_DE]] },
+  { id: "g4", icon: "💻", titel: "Das Portal funktioniert nicht", x: [["", "", "What seems to be the problem?"], ["The student portal isn't working.", "Das Studierendenportal funktioniert nicht.", "What exactly isn't working?"], ["I can't log in.", "Ich kann mich nicht anmelden.", "Could you show me the error message?"], ["Yes, here it is.", "Ja, hier ist sie.", "Could you try again now?"], ["OK, one moment.", "Okay, einen Moment.", "Does it work now?"], ["Yes, it works. Thank you!", "Ja, es klappt. Danke!", VT_SCH_TSCHUESS, VT_SCH_TSCHUESS_DE]] },
+  { id: "g5", icon: "👂", titel: "Du verstehst die Person nicht", x: [["Hi, I have a question about my enrolment.", "Hallo, ich habe eine Frage zu meiner Einschreibung.", "Could you repeat that, please?"], ["I have a question about my enrolment.", "Ich habe eine Frage zu meiner Einschreibung.", "May I see your student card, please?"], ["I don't have it with me.", "Ich habe ihn nicht dabei.", "Could you spell your surname, please?"], ["Yes. It's R, E, E, D.", "Ja. R, E, E, D.", "Let me check."], ["Is everything OK?", "Ist alles in Ordnung?", "You are now enrolled."], ["Great, thank you!", "Super, danke!", VT_SCH_TSCHUESS, VT_SCH_TSCHUESS_DE]] },
+  { id: "g6", icon: "👥", titel: "Frage für eine andere Person", x: [["I have a question about my brother's application.", "Ich habe eine Frage zur Bewerbung meines Bruders.", "We cannot give out information about other people."], ["He is ill. Can I collect his documents?", "Er ist krank. Kann ich seine Unterlagen abholen?", "We need a power of attorney for that."], ["Where can he send it?", "Wohin kann er sie schicken?", "Please send an email to studium@tum.de."], ["Sorry, what is the address?", "Entschuldigung, wie ist die Adresse?", "Would you like me to write down the email address for you?"], ["Yes, please.", "Ja, bitte.", "Here you are.", "Bitte schön."]] },
+  { id: "g7", icon: "🌐", titel: "Bewerbung über uni-assist", x: [["Is my application complete?", "Ist meine Bewerbung vollständig?", "Your VPD is still missing."], ["Where can I get it?", "Wo bekomme ich sie?", "Please contact uni-assist."], ["I've already applied for it.", "Ich habe sie schon beantragt.", "When did you apply for your VPD?"], ["Three weeks ago. How long does it take?", "Vor drei Wochen. Wie lange dauert das?", "It takes uni-assist four to six weeks to process your application."], ["When is the deadline?", "Wann ist die Frist?", "The deadline is the thirteenth of November."], ["Do I have enough time?", "Habe ich genug Zeit?", "You still have time to upload the documents."], ["Good. Thank you!", "Gut. Danke!", VT_SCH_TSCHUESS, VT_SCH_TSCHUESS_DE]] },
+  { id: "g8", icon: "📤", titel: "Unterlagen zur Einschreibung fehlen", x: [["Which documents are missing?", "Welche Unterlagen fehlen?", "Your application for enrolment is missing."], ["What should I do?", "Was soll ich tun?", "Please upload your application for enrolment."], ["Is anything else missing?", "Fehlt sonst noch etwas?", "Your proof of health insurance is still missing."], ["Do I really need it?", "Brauche ich ihn wirklich?", "We need proof of your health insurance."], ["Is that all?", "Ist das alles?", "Your degree certificate is missing."], ["Oh, I have it at home.", "Oh, ich habe sie zu Hause.", "Please upload your degree certificate."], ["OK, thank you.", "Okay, danke.", VT_SCH_TSCHUESS, VT_SCH_TSCHUESS_DE]] },
+  { id: "g9", icon: "🎓", titel: "Zeugnisse hochladen", x: [["Did you receive my certificates?", "Haben Sie meine Zeugnisse erhalten?", "Your bachelor's degree certificate is missing."], ["Can I send it by email?", "Kann ich es per E-Mail schicken?", "Please upload your bachelor's degree certificate."], ["Did you get my grades?", "Haben Sie meine Noten bekommen?", "Your transcript of records is missing."], ["Do you need it now?", "Brauchen Sie sie jetzt?", "You need to upload your transcript of records."], ["Can I upload photos?", "Kann ich Fotos hochladen?", "Please upload all pages as a single PDF file."], ["OK, I'll do that. Thank you.", "Okay, das mache ich. Danke.", VT_SCH_TSCHUESS, VT_SCH_TSCHUESS_DE]] },
+  { id: "g10", icon: "🗣️", titel: "Englischnachweis reicht nicht", x: [["Is my English certificate OK?", "Ist mein Englischzertifikat in Ordnung?", "Unfortunately, your proof of English proficiency does not meet the requirements."], ["Why not?", "Warum nicht?", "We only accept the English language certificates listed on our website."], ["Can someone check it again?", "Kann das noch einmal jemand prüfen?", "I'll forward your application to my colleague for review."], ["Thank you for your help.", "Danke für Ihre Hilfe.", VT_SCH_TSCHUESS, VT_SCH_TSCHUESS_DE]] },
+  { id: "g11", icon: "💶", titel: "Zahlung ist noch nicht da", x: [["I've paid the semester fee, but I'm not enrolled.", "Ich habe den Semesterbeitrag bezahlt, aber ich bin nicht eingeschrieben.", "When did you pay the semester fee?"], ["Last Monday.", "Letzten Montag.", "Could you show me your proof of payment, please?"], ["Yes, it's on my phone.", "Ja, er ist auf meinem Handy.", "Your payment isn't showing in our system yet."], ["How long does it take?", "Wie lange dauert das?", "It can take up to five days for the payment to appear in our system."], ["Who can I ask about the fee?", "Wen kann ich zum Beitrag fragen?", "Please contact the Department of Fees and Scholarships."], ["Thank you.", "Danke.", VT_SCH_TSCHUESS, VT_SCH_TSCHUESS_DE]] },
+  { id: "g12", icon: "⚠️", titel: "Beitrag nicht bezahlt", x: [["I got a letter from you. What's wrong?", "Ich habe einen Brief von Ihnen bekommen. Was ist los?", "We haven't received your payment yet."], ["I can't pay the fee. What happens now?", "Ich kann den Beitrag nicht bezahlen. Was passiert jetzt?", "You'll be deregistered at the end of the semester."], ["I don't understand. Who can help me?", "Ich verstehe das nicht. Wer kann mir helfen?", "Please ask my colleague over there."], ["Where is your colleague?", "Wo ist Ihre Kollegin?", "My colleague will be here in a moment."], ["Can I wait here?", "Kann ich hier warten?", "Please wait here for a moment."]] },
+  { id: "g13", icon: "🚪", titel: "Exmatrikuliert", x: [["I can't see my courses. Why?", "Ich sehe meine Kurse nicht. Warum?", "You were deregistered at the end of the semester."], ["Can you change that?", "Können Sie das ändern?", "I'm sorry, I can't resolve this here."], ["What can I do now?", "Was kann ich jetzt tun?", "I'm not sure. I'll ask my colleague."], ["OK, thank you.", "Okay, danke.", "Please wait here for a moment."]] },
+  { id: "g14", icon: "🌍", titel: "Austausch, Prüfung, Module", x: [["I have a question about my exchange semester.", "Ich habe eine Frage zu meinem Austauschsemester.", "Are you an exchange student?"], ["Yes, I'm here for one semester.", "Ja, ich bin für ein Semester hier.", "Please contact the Global Office."], ["Can I go there now?", "Kann ich jetzt dorthin gehen?", "They don't offer in-person office hours."], ["How can I contact them?", "Wie kann ich sie erreichen?", "Please send the team an email."], ["Who can help me with my exams?", "Wer kann mir bei meinen Prüfungen helfen?", "Please contact the Examinations Office."], ["Which modules should I choose?", "Welche Module soll ich wählen?", "Please contact the academic advisers at your school."], ["Thank you for your help.", "Danke für Ihre Hilfe.", VT_SCH_TSCHUESS, VT_SCH_TSCHUESS_DE]] },
+  { id: "g15", icon: "🔁", titel: "Rückmeldung zum nächsten Semester", x: [["Am I enrolled for the next semester?", "Bin ich für das nächste Semester eingeschrieben?", "Let me check."], ["Thank you.", "Danke.", "You have re-enrolled for the next semester."], ["When do the lectures start?", "Wann beginnen die Vorlesungen?", "I'm afraid I don't know."], ["No problem. Goodbye!", "Kein Problem. Auf Wiedersehen!", "Goodbye!", "Auf Wiedersehen!"]] }
+];
+/* Alle Sätze des Leitfadens (ohne Glossar), englisch → deutsch */
+const VT_SCH_LEITFADEN = new Map(officeGroups.filter((g) => !/Glossar/.test(g.title)).flatMap((g) => g.pairs.map(([de, en]) => [en, de])));
+const vtSchDeutsch = (z) => z[3] || VT_SCH_LEITFADEN.get(z[2]) || (VT_SCH.find((e) => e.en === z[2]) || {}).de || "";
+function vtSchFehlend() { const da = new Set(VT_SCH_GESPRAECHE.flatMap((g) => g.x.map((z) => z[2]))); return [...VT_SCH_LEITFADEN.keys()].filter((en) => !da.has(en)); }
+/* Stand je Gespräch: 1 = mit Auswahl geführt, 2 = frei gesprochen */
+function vtSchG() { if (!isObj(userStats.schalterG)) userStats.schalterG = {}; return userStats.schalterG; }
+function vtSchGespraeche() {
+  const n = VT_SCH_GESPRAECHE.filter((g) => vtSchG()[g.id]).length;
+  vtSchFenster("💬 Ganze Gespräche", `<div>Du sitzt am Schalter. Die Person spricht, du antwortest. Alle Sätze aus deinem Front-Office-Leitfaden kommen vor.</div><div class="muted">${n} von ${VT_SCH_GESPRAECHE.length} geführt · 🟡 mit Auswahl · ✅ frei gesprochen</div><div id="sch-liste" class="grid gap-2"></div><div id="sch-nav" class="grid gap-2"></div>`);
+  VT_SCH_GESPRAECHE.forEach((g) => $("sch-liste").append(btn(`${[g.icon, "🟡", "✅"][Number(vtSchG()[g.id]) || 0] || g.icon} ${g.titel}`, () => vtSchGWahl(g), "btn w-full text-left")));
+  $("sch-nav").append(btn("← Übersicht", openSchalter, "duo-btn-secondary py-3"));
+}
+function vtSchGWahl(g) {
+  vtSchFenster(`${g.icon} ${g.titel}`, `<div id="sch-start" class="grid gap-2"></div><div class="font-black">Zum Mitlesen (antippen und anhören)</div><div id="sch-text" class="grid gap-2"></div>`);
+  const st = Number(vtSchG()[g.id]) || 0, haupt = "duo-btn-primary py-3", neben = "duo-btn-secondary py-3";
+  $("sch-start").append(btn("1️⃣ Führen mit Auswahl", () => vtSchFuehren(g, false), st ? neben : haupt), btn("2️⃣ Frei sprechen", () => vtSchFuehren(g, true), st ? haupt : neben), btn("← Alle Gespräche", vtSchGespraeche, neben));
+  const zeile = (wer, en, de, ich) => { const b = btn("", () => vtSchSprich(en), "btn w-full text-left" + (ich ? " sch-ich" : "")); b.innerHTML = `<span class="block muted">${wer}</span><span class="block" lang="en">🔊 ${esc(en)}</span><span class="block muted">${esc(de)}</span>`; $("sch-text").append(b); };
+  g.x.forEach((z) => { if (z[0]) zeile("👤 Person", z[0], z[1]); zeile("💬 Du", z[2], vtSchDeutsch(z), true); });
+}
+function vtSchFuehren(g, frei) {
+  let i = 0, gut = 0;
+  const schritt = () => {
+    const z = g.x[i], de = vtSchDeutsch(z); let sauber = true;
+    vtSchFenster(`${g.icon} ${g.titel} · ${i + 1} von ${g.x.length}`, (z[0] ? `<div class="panel space-y-2"><div class="muted">👤 Die Person sagt etwas</div><div id="sch-ton"></div><div id="sch-hilfe" class="flex flex-wrap justify-center gap-2"></div><div id="sch-gesagt" aria-live="polite"></div></div>` : `<div class="muted">Eine Person kommt an den Schalter. Du fängst an.</div>`) +
+      `<div class="panel space-y-2"><div class="muted">💬 Du willst sagen</div><div class="font-bold">${esc(de)}</div></div><div id="sch-lsg" class="grid gap-2" aria-live="polite"></div>`);
+    if (z[0]) {
+      $("sch-ton").append(vtSchTon(z[0]));
+      const g1 = document.createElement("div"), g2 = document.createElement("div"); $("sch-gesagt").append(g1, g2);
+      $("sch-hilfe").append(btn("Text zeigen", () => { g1.innerHTML = `<div class="font-black" lang="en">${esc(z[0])}</div>`; }, "chip"), btn("Auf Deutsch", () => { g2.innerHTML = `<div class="muted">${esc(z[1])}</div>`; }, "chip"));
+      TimerManager.set(() => vtSchSprich(z[0]), 250);
+    }
+    const weiter = (ok) => { if (ok) gut++; i++; i < g.x.length ? schritt() : ende(); };
+    const loesung = () => { $("sch-lsg").innerHTML = `<div class="panel space-y-2"><div class="big text-[#49c0f8]" lang="en">${esc(z[2])}</div><div id="sch-ton2"></div></div><div id="sch-nav" class="grid grid-cols-2 gap-2"></div>`; $("sch-ton2").append(vtSchTon(z[2])); vtSchSprich(z[2]); };
+    if (frei) {
+      $("sch-lsg").append(btn("Laut gesagt · Lösung zeigen", () => { loesung(); $("sch-nav").append(btn("🔁 Noch unsicher", () => weiter(false), "duo-btn-secondary py-3"), btn("✅ Konnte ich", () => weiter(true), "duo-btn-primary py-3")); $("sch-nav").scrollIntoView({ block: "nearest" }); }, "duo-btn-primary py-3"));
+    } else {
+      const andere = shuffle([...new Set(VT_SCH_GESPRAECHE.flatMap((y) => y.x).filter((y) => y[2] !== z[2] && vtSchDeutsch(y) !== de).map((y) => y[2]))]).slice(0, 2);
+      shuffle([z[2], ...andere]).forEach((en) => { const b = btn(en, () => {
+        if (en !== z[2]) { sauber = false; b.disabled = true; b.classList.add("sch-falsch"); toast("Das heißt: " + ([...VT_SCH_GESPRAECHE.flatMap((y) => y.x)].filter((y) => y[2] === en).map(vtSchDeutsch)[0] || "")); return; }
+        loesung(); $("sch-nav").className = "grid gap-2"; $("sch-nav").append(btn("Laut nachgesprochen · Weiter →", () => weiter(sauber), "duo-btn-primary py-3")); $("sch-nav").scrollIntoView({ block: "nearest" });
+      }, "btn w-full text-left"); b.lang = "en"; $("sch-lsg").append(b); });
+    }
+  };
+  const ende = () => {
+    vtSchG()[g.id] = Math.max(Number(vtSchG()[g.id]) || 0, frei && gut >= g.x.length * 0.8 ? 2 : 1); save.stats();
+    const n = VT_SCH_GESPRAECHE.find((y) => !vtSchG()[y.id]);
+    vtSchFenster("💬 Gespräch geführt!", `<div class="panel space-y-2"><div class="big">🏆 ${gut} von ${g.x.length} ${frei ? "frei gesprochen" : "auf Anhieb"}</div><div>${!frei ? "Führe es jetzt noch einmal, ohne Auswahl." : gut >= g.x.length * 0.8 ? "Wiederhole das Gespräch in ein paar Tagen." : "Für den Haken ✅ brauchst du 8 von 10 Antworten. Versuch es noch einmal."}</div></div><div id="sch-nav" class="grid gap-2"></div>`);
+    if (frei && gut < g.x.length * 0.8) $("sch-nav").append(btn("🔁 Noch einmal frei sprechen", () => vtSchFuehren(g, true), "duo-btn-primary py-3"));
+    if (!frei) $("sch-nav").append(btn("2️⃣ Jetzt frei sprechen", () => vtSchFuehren(g, true), "duo-btn-primary py-3"));
+    if (n) $("sch-nav").append(btn(`Nächstes Gespräch: ${n.titel}`, () => vtSchGWahl(n), (frei && gut >= g.x.length * 0.8 ? "duo-btn-primary" : "duo-btn-secondary") + " py-3"));
+    $("sch-nav").append(btn("← Alle Gespräche", vtSchGespraeche, "duo-btn-secondary py-3"));
+  };
+  schritt();
+}
+/* Namen, Nummern, Daten und Beträge heraushören: erfundene Angaben */
+const VT_SCH_ZIFFERN = "zero one two three four five six seven eight nine".split(" ");
+const VT_SCH_NAMEN = ["Reed", "Miller", "Khan", "Silva", "Novak", "Rossi", "Kim", "Lopez", "Weber", "Singh", "Garcia", "Yilmaz", "Brown", "Chen", "Haddad"];
+const VT_SCH_TAGE = [["third", 3], ["thirteenth", 13], ["thirtieth", 30], ["fifth", 5], ["fifteenth", 15], ["second", 2], ["twelfth", 12], ["twentieth", 20]];
+const VT_SCH_MONATE = [["January", "Januar"], ["March", "März"], ["May", "Mai"], ["June", "Juni"], ["July", "Juli"], ["October", "Oktober"], ["November", "November"]];
+const VT_SCH_BETRAEGE = [["thirteen", 13], ["thirty", 30], ["fourteen", 14], ["forty", 40], ["fifteen", 15], ["fifty", 50], ["sixteen", 16], ["sixty", 60]];
+function vtSchHoerAufgabe(art) {
+  const w = (a) => a[Math.floor(Math.random() * a.length)];
+  if (art === "nummer") { const z = Array.from({ length: 6 }, () => Math.floor(Math.random() * 10)), oh = Math.random() < 0.5, wort = (n) => (n === 0 && oh ? "oh" : VT_SCH_ZIFFERN[n]); if (Math.random() < 0.4) z[4] = z[3];
+    const teil = (a) => { const o = []; for (let k = 0; k < a.length; k++) { if (a[k] === a[k + 1] && Math.random() < 0.7) { o.push("double " + wort(a[k])); k++; } else o.push(wort(a[k])); } return o.join(", "); }; return { frage: "Welche Nummer hörst du? (6 Ziffern)", en: teil(z.slice(0, 3)) + ". " + teil(z.slice(3)) + ".", loesung: z.join(""), tippen: "numeric" }; }
+  if (art === "name") { const n = w(VT_SCH_NAMEN); return { frage: "Welcher Name wird buchstabiert?", en: n.toUpperCase().split("").join(", ") + ".", loesung: n, tippen: "text" }; }
+  if (art === "datum") { const m = w(VT_SCH_MONATE), t = w(VT_SCH_TAGE), l = (x, y) => `${x[1]}. ${y[1]}`; return { frage: "Welches Datum hörst du?", en: `The ${t[0]} of ${m[0]}.`, loesung: l(t, m), wahl: [l(t, m), ...shuffle(VT_SCH_TAGE.filter((x) => x !== t)).slice(0, 2).map((x) => l(x, m)), l(t, w(VT_SCH_MONATE.filter((x) => x !== m)))] }; }
+  const i = Math.floor(Math.random() * VT_SCH_BETRAEGE.length), b = VT_SCH_BETRAEGE[i], paar = VT_SCH_BETRAEGE[i ^ 1];
+  return { frage: "Welchen Betrag hörst du?", en: `It costs ${b[0]} euros.`, loesung: b[1] + " €", wahl: [b, paar, ...shuffle(VT_SCH_BETRAEGE.filter((x) => x !== b && x !== paar)).slice(0, 2)].map((x) => x[1] + " €") };
+}
+function vtSchHoeren() {
+  const arten = shuffle(["nummer", "nummer", "name", "name", "datum", "datum", "betrag", "betrag"]); let i = 0, gut = 0;
+  const norm = (x) => String(x).toLowerCase().replace(/[\s.,-]/g, "");
+  const schritt = () => {
+    const a = vtSchHoerAufgabe(arten[i]); let fertig = false;
+    vtSchFenster(`🔢 Namen und Nummern · ${i + 1} von ${arten.length}`, `<div class="panel space-y-2"><div class="font-bold">${esc(a.frage)}</div><div id="sch-ton"></div></div><div id="sch-ein" class="grid gap-2"></div><div id="sch-lsg" class="space-y-2" aria-live="polite"></div>`);
+    $("sch-ton").append(vtSchTon(a.en)); TimerManager.set(() => vtSchSprich(a.en, 0.7), 250);
+    const pruefen = (x) => {
+      if (fertig) return; fertig = true; const ok = norm(x) === norm(a.loesung); if (ok) gut++;
+      $("sch-ein").innerHTML = "";
+      $("sch-lsg").innerHTML = `<div class="panel space-y-2"><div class="big">${ok ? "✅ Richtig" : "Richtig ist"}: ${esc(a.loesung)}</div>${ok ? "" : `<div class="muted">Deine Antwort: ${esc(x || "–")}</div>`}<div lang="en">${esc(a.en)}</div></div><div id="sch-nav" class="grid gap-2"></div>`;
+      $("sch-nav").append(btn(i < arten.length - 1 ? "Weiter →" : "Ergebnis", () => { i++; i < arten.length ? schritt() : ende(); }, "duo-btn-primary py-3"));
+    };
+    if (a.wahl) shuffle(a.wahl).forEach((x) => $("sch-ein").append(btn(x, () => pruefen(x), "btn w-full")));
+    else {
+      $("sch-ein").innerHTML = `<label for="sch-in" class="muted">Tippe, was du hörst</label><input id="sch-in" class="select w-full" inputmode="${a.tippen}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
+      $("sch-ein").append(btn("Prüfen", () => $("sch-in").value.trim() ? pruefen($("sch-in").value.trim()) : toast("Tippe zuerst, was du gehört hast."), "duo-btn-primary py-3"), btn("Weiß ich nicht", () => pruefen(""), "duo-btn-secondary py-3"));
+      onEnter($("sch-in"), () => { if ($("sch-in").value.trim()) pruefen($("sch-in").value.trim()); });
+    }
+  };
+  const ende = () => { vtSchFenster("🔢 Fertig!", `<div class="panel space-y-2"><div class="big">🏆 ${gut} von ${arten.length} verstanden</div><div>Im Dienst hilft immer: <b lang="en">Could you write that down, please?</b></div></div><div id="sch-nav" class="grid gap-2"></div>`); $("sch-nav").append(btn("Noch einmal", vtSchHoeren, "duo-btn-primary py-3"), btn("← Übersicht", openSchalter, "duo-btn-secondary py-3")); };
+  vtSchFenster("🔢 Namen und Nummern", `<div class="panel space-y-2 sch-l"><p>Studierende nennen oft Nummern, buchstabieren ihren Namen oder sagen ein Datum. Das übst du hier mit erfundenen Angaben.</p><p>🔑 <b lang="en">oh</b> = 0, wie zero<br>🔑 <b lang="en">double three</b> = 33<br>🔑 <b lang="en">thirteen</b> = 13, <b lang="en">thirty</b> = 30<br>🔑 Achtung: <b lang="en">E</b> klingt wie „i“, <b lang="en">I</b> wie „ai“, <b lang="en">A</b> wie „ei“, <b lang="en">W</b> wie „dabbel-ju“, <b lang="en">Z</b> wie „sed“ (in den USA „sie“)</p></div><div id="sch-nav" class="grid gap-2"></div>`);
+  $("sch-nav").append(btn("▶ 8 Aufgaben starten", schritt, "duo-btn-primary py-3"), btn("🔤 ABC und Ziffern anhören", () => { closeModal(); window.vtCourse.alphabet(); }, "duo-btn-secondary py-3"), btn("← Übersicht", openSchalter, "duo-btn-secondary py-3"));
+}
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-schalter]")) openSchalter(); });
 let officePart=-1
 function officePool(){return BY_ID.frontoffice.pairs.filter(p=>officePart<0||p.section===officePart)}
 function openOffice(){
  const r=BY_ID.frontoffice
- openModal('🏫 Front Office · Schalter & Infodesk',`<p class="muted"><button type="button" class="btn text-[#7ee32f]" data-course="uni">🏫 Einfache Sätze für Bewerbungen</button></p><p class="muted">Die folgenden Karten sind Fachenglisch ab B1. Zuständigkeiten, Kontakte, Gebühren und Fristen dienen nur als Beispiele. Verwende im Dienst die aktuellen Angaben deiner Hochschule.</p>
+ openModal('🏫 Front Office · Schalter & Infodesk',`<p class="muted"><button type="button" class="btn text-[#ffc800]" data-schalter>⚡ Schalter-Schnellkurs ab null</button> <button type="button" class="btn text-[#7ee32f]" data-course="uni">🏫 Einfache Sätze für Bewerbungen</button></p><p class="muted">Die folgenden Karten sind Fachenglisch ab B1. Zuständigkeiten, Kontakte, Gebühren und Fristen dienen nur als Beispiele. Verwende im Dienst die aktuellen Angaben deiner Hochschule.</p>
  <div class="space-y-2"><label for="office-group">Themenbereich</label>
  <select class="select w-full" id="office-group"><option value="-1">Alle Bereiche gemischt</option>${officeGroups.map((g,i)=>`<option value="${i}">${esc(g.title)}</option>`).join('')}</select>
  <div id="office-count" class="muted"></div>
@@ -7694,6 +8005,15 @@ const VT_REVIEWED = {
   texts: [
   ],
   words: [
+    "verstehst", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
+    "Englischzertifikat", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
+    "Austauschsemester", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
+    "dorthin", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
+    "weißt", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
+    "Austausch", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
+    "hinkommen", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
+    "zeige", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
+    "Bruders", // richtig geschrieben, fehlte im Wortbestand (Schalter-Schnellkurs, geprüft am 22.12.2026)
     "Unterwürfigkeit", // richtig geschrieben, fehlte im Wortbestand (Meldung #4, geprüft am 22.12.2026)
     "Ausdruck", // richtig geschrieben, fehlte im Wortbestand (Meldung #4, geprüft am 22.12.2026)
     "quadratisch", // richtig geschrieben, fehlte im Wortbestand (Meldung #4, geprüft am 22.12.2026)
@@ -8385,6 +8705,10 @@ function runDiagnostics(opts = {}) {
   { const ids = new Set(ALL.map(makePairId)), REN = DB.renamed || {};
     const bad = VT_GEPRUEFT.filter((e) => !Array.isArray(e) || e.length !== 3 || !(ids.has(e[0]) || ids.has(REN[e[0]])) || !/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(e[1]) || isNaN(Date.parse(e[1])) || !/^(korrigiert|stimmt)$/.test(e[2]));
     add("Technik", "Ergebnisse geprüfter Meldungen gültig", bad.length ? "fail" : "ok", bad.length ? bad.slice(0, 3).map(String).join("; ") : VT_GEPRUEFT.length + " Einträge"); }
+  { const ids = new Set(VT_SCH.map((e) => e.id)), bad = VT_SCH.filter((e) => !(e.en && e.de && e.laut && (e.wann || (e.titel && e.icon && e.mehr && e.mehr.length === 2 && e.hoert && e.hoert.length === 2 && e.wort && e.wort.every(([w]) => e.hoert.some(([h]) => h.toLowerCase().includes(w.toLowerCase()))))))).map((e) => e.id);
+    const fehlt = vtSchFehlend().concat(VT_SCH_GESPRAECHE.flatMap((g) => g.x.filter((z) => !z[2] || !vtSchDeutsch(z) || Boolean(z[0]) !== Boolean(z[1])).map((z) => g.id + ": " + z[2])));
+    add("Uni-Start", "Gespräche am Schalter enthalten alle Leitfaden-Sätze", fehlt.length ? "fail" : "ok", fehlt.length ? "fehlt: " + fehlt.slice(0, 3).join("; ") : VT_SCH_GESPRAECHE.length + " Gespräche, " + VT_SCH_LEITFADEN.size + " Leitfaden-Sätze");
+    const runden = VT_SCH_RUNDEN.flatMap((r) => r.x).filter(Boolean).length; add("Uni-Start", "Schalter-Schnellkurs vollständig", bad.length || ids.size !== VT_SCH.length || runden !== VT_SCH.length ? "fail" : "ok", bad.length ? "unvollständig: " + bad.join(", ") : VT_SCH.length + " Sätze in " + VT_SCH_RUNDEN.length + " Runden"); }
   { const nRep = vtReports().length; add("Technik", "Gemeldete Fehler auf diesem Gerät", nRep ? "info" : "ok", nRep ? nRep + (nRep === 1 ? " Meldung" : " Meldungen") + " – ☰ Menü → ⚑ Gemeldete Fehler" : "keine Meldungen"); }
   add("Technik", "Vorlesen hat in dieser Sitzung geklappt", vtTts.fails && !vtTts.okCount ? "warn" : vtTts.okCount ? "ok" : "info", vtTts.okCount ? vtTts.okCount + "× gesprochen" + (vtTts.fails ? ", " + vtTts.fails + "× ohne Ton" : "") : vtTts.fails ? vtTts.fails + "× ohne Ton – 🩺 Ton-Check unter 🔊 Stimmen" : "noch nichts vorgelesen");
   const nav = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
@@ -8806,6 +9130,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-22", "Neu: „⚡ Schalter-Schnellkurs“ ganz oben. Front Office ab null mit 18 kurzen Sätzen, 15 ganzen Gesprächen, Übung für Namen und Nummern und Spickzettel für den Dienst."],
   ["2026-12-22", "Komplett-Lektorat: alle Sätze, Wörter, Erklärungen und Übungsmuster gelesen, 16 Textstellen verbessert (z. B. „Quadrat“, „Unterwürfigkeit“, Fragen mit What time)."],
   ["2026-12-22", "Gemeldete Karten machen Pause: Nach „⚑ Melden“ kommt die Karte nicht mehr dran, bis sie geprüft ist. Danach zeigt dir die App das Ergebnis."],
   ["2026-12-22", "Helles Design und große Schrift sind überall gut lesbar. Der Selbsttest findet mehr Fehler: vertauschte Übersetzungen, falsche Nomen, falscher Fall, doppelte Wörter, fehlende Satzzeichen."],
@@ -15034,7 +15359,7 @@ const uni = (()=>{
       '<div class="ud-preview"><div><strong>'+english(unit.lines[0][0])+'</strong>'+F(p(unit.lines[0][1]))+'</div>'+g('🔊 Anhören',()=>speak(unit.lines[0][0]),'ud-hear')+'</div>')+
      btn(active?'▶ Weiterlernen':count?'▶ Einheit starten':'▶ Mit Satz 1 starten',()=>study(id))+'</div>':
      '<h2>Alle 14 Situationen geübt</h2>'+v('Wiederhole jetzt die Sätze ohne Vorlage oder übe das Gespräch noch einmal.')+btn('Sätze wiederholen',()=>repeat(false))
-   return '<div class="ud-start">'+head+
+   return '<div class="ud-start">'+head+'<button type="button" class="sch-cta" data-schalter>⚡ Schalter-Schnellkurs <small>Front Office ab null: Sätze, Gespräche, Spickzettel</small></button>'+
      (f.length?'<div class="ud-due">'+g('🔁 '+f.length+(f.length===1?' Satz ist':' Sätze sind')+' fällig · Wiederholen',()=>repeat(true),'on')+'</div>':'')+
      S(intro)+
      top(A('Deine 14 Situationen'),learned().length?g('🔁 Geübte Sätze',()=>repeat(false),'ud-repeat'):'')+
@@ -15162,6 +15487,7 @@ const uni = (()=>{
 })()
 window.vtCourse.uni=uni.home
 window.vtCourse.phrasebook=uni.book
+window.vtCourse.alphabet=uni.alphabet
  const uniBadge=()=>{try{const b=document.getElementById('unilink');if(!b)return;const n=uni.dueCount();let x=b.querySelector('.ud-due');if(!n){if(x)x.remove();b.removeAttribute('title');return}if(!x){x=document.createElement('span');x.className='ud-due';b.appendChild(x)}x.textContent=n;x.setAttribute('aria-label',', '+n+' fällig');b.title=n+(n===1?' Satz':' Sätze')+' im Uni-Start zum Wiederholen fällig'}catch{}}
  window.vtCourse.uniBadge=uniBadge
  window.vtCourse.uniDue=()=>uni.dueCount()
