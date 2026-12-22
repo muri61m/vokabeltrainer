@@ -97,11 +97,10 @@ jobs:
       - name: App in Edge prüfen
         shell: bash
         run: |
-          treiber=$(cygpath -u "$EDGEWEBDRIVER")/msedgedriver.exe
-          "$treiber" --port=4444 > treiber.txt 2>&1 &
-          sleep 5
-          echo "::notice title=Edge-Treiber::$treiber · $(head -c 600 treiber.txt | tr '\r\n' '  ') · $(curl -s http://127.0.0.1:4444/status | head -c 300)"
-          node tests/echt.mjs "Edge (Windows)" webdriver http://127.0.0.1:4444 '{"browserName":"MicrosoftEdge","ms:edgeOptions":{"args":["--window-size=1280,900","--autoplay-policy=no-user-gesture-required"]}}'
+          edge=$(ls "/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" "/c/Program Files/Microsoft/Edge/Application/msedge.exe" 2>/dev/null | head -1)
+          "$edge" --remote-debugging-port=9222 --user-data-dir="$(cygpath -w "$RUNNER_TEMP")\\edge" --no-first-run --no-default-browser-check --window-size=1280,900 --autoplay-policy=no-user-gesture-required about:blank > edge.txt 2>&1 &
+          sleep 8
+          node tests/echt.mjs "Edge (Windows)" cdp http://127.0.0.1:9222
       - name: Ergebnis aufheben
         if: always()
         uses: actions/upload-artifact@v7

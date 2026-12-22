@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { bericht } from "./bericht.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
@@ -131,5 +132,7 @@ try {
 await browser.close();
 const schlecht = ergebnis.filter((e) => !e.ok);
 const ges = ergebnis.reduce((a, e) => [a[0] + e.gefunden, a[1] + e.n], [0, 0]);
-console.log(`\nErgebnis: ${ergebnis.length} Fehlerarten, ${ges[0]} von ${ges[1]} eingebauten Fehlern gefunden (${Math.round((100 * ges[0]) / ges[1])} %), ${schlecht.length} FEHL`);
+const satz = `${ergebnis.length} Fehlerarten, ${ges[0]} von ${ges[1]} eingebauten Fehlern gefunden (${Math.round((100 * ges[0]) / ges[1])} %), ${schlecht.length} FEHL`;
+console.log("\nErgebnis: " + satz);
+bericht("Gegenprobe", ergebnis.map((e) => `${!e.ok ? "FEHL" : e.min ? "OK" : "INFO"} ${e.name}: ${e.gefunden} von ${e.n} gefunden (${e.quote} %, mindestens ${e.min} %)`), satz);
 process.exit(schlecht.length ? 1 : 0);

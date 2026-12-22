@@ -9,6 +9,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { bericht } from "./bericht.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
@@ -25,9 +26,9 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const URL_APP = `http://127.0.0.1:${server.address().port}/index.html`;
 const browser = await chromium.launch();
-const ergebnisse = [];
-const check = (ok, name, info = "") => { ergebnisse.push(ok); console.log(`${ok ? "OK   " : "FEHL "} ${name}${info ? " – " + info : ""}`); return ok; };
-const note = (name, info = "") => console.log(`INFO  ${name}${info ? " – " + info : ""}`);
+const ergebnisse = [], zeilen = [];
+const check = (ok, name, info = "") => { ergebnisse.push(ok); zeilen.push(`${ok ? "OK   " : "FEHL "} ${name}${info ? " – " + info : ""}`); console.log(zeilen.at(-1)); return ok; };
+const note = (name, info = "") => { zeilen.push(`INFO  ${name}${info ? " – " + info : ""}`); console.log(zeilen.at(-1)); };
 
 function mock() {
   window.confirm = () => true; window.alert = () => {};
@@ -221,4 +222,5 @@ try {
 await browser.close(); server.close();
 const fehl = ergebnisse.filter((x) => !x).length;
 console.log(`\nErgebnis: ${ergebnisse.length - fehl} OK, ${fehl} FEHL`);
+bericht("Lernverlauf", zeilen, `${ergebnisse.length - fehl} OK, ${fehl} FEHL${code ? ", lief nicht bis zum Ende" : ""}`);
 process.exit(code || (fehl ? 1 : 0));

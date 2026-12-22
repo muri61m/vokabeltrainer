@@ -1,19 +1,21 @@
 // Darstellung: alle Bereiche, Übungsmodi und Fenster auf vielen Bildschirmgrößen (klein, quer, Tablet, groß), hell und dunkel,
 // mit großer Schrift. Geprüft wird: nichts ragt seitlich heraus, kein Knopftext ist abgeschnitten, kein Knopf ist verdeckt
 // oder überlappt, jeder Knopf hat einen Namen und ist groß genug zum Antippen, Text hebt sich genug vom Hintergrund ab.
-// Aufruf: node tests/ansicht.mjs [datei.html] [--nur TEXT] [--bilder ORDNER]
+// Die Zufallsauswahl der App folgt einem festen Startwert (--seed), damit sich ein Fund genau wiederholen lässt.
+// Aufruf: node tests/ansicht.mjs [datei.html] [--nur TEXT] [--bilder ORDNER] [--seed 1]
 // Rückgabe: 0 = in Ordnung · 1 = Funde · 2 = lief nicht
 import { createRequire } from "node:module";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { bericht } from "./bericht.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2), opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : "");
-const DATEI = path.resolve(args.find((a) => /\.html$/.test(a)) || path.join(ROOT, "index.html")), NUR = opt("--nur"), BILDER = opt("--bilder");
+const DATEI = path.resolve(args.find((a) => /\.html$/.test(a)) || path.join(ROOT, "index.html")), NUR = opt("--nur"), BILDER = opt("--bilder"), SEED = Number(opt("--seed") || 1);
 const html = fs.readFileSync(DATEI, "utf8");
 const server = http.createServer((q, s) => { const p = new URL(q.url, "http://x").pathname; if (p === "/index.html") { s.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); s.end(html); } else { s.writeHead(404); s.end(); } });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -106,6 +108,7 @@ const funde = new Map(); let ansichten = 0; const fehler = [];
 async function groesse(g) {
   const ctx = await browser.newContext({ viewport: { width: g.w, height: g.h }, isMobile: !!g.touch, hasTouch: !!g.touch, reducedMotion: "reduce", colorScheme: g.hell ? "light" : "dark", serviceWorkers: "block" });
   await ctx.addInitScript(mock);
+  await ctx.addInitScript((seed) => { let s = seed * 2654435761 >>> 0 || 1; Math.random = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }, SEED);
   await ctx.addInitScript((hell) => { try { localStorage.setItem("vt_theme", hell ? "light" : "dark"); localStorage.setItem("vt_news_seen_v1", "9999"); } catch (_) {} }, !!g.hell);
   // Handy: Schriftgröße des Geräts (vergrößert jede Schrift) · PC: Schriftgröße des Browsers (vergrößert die Grundschrift)
   if (g.schrift || g.basis) await ctx.addInitScript((f) => { const s = () => { const e = document.createElement("style"); e.textContent = f > 5 ? `html{font-size:${f}px!important}` : `html{-webkit-text-size-adjust:${Math.round(100 * f)}%!important;text-size-adjust:${Math.round(100 * f)}%!important}`; document.head.append(e); }; document.head ? s() : addEventListener("DOMContentLoaded", s); }, g.schrift || g.basis);
@@ -145,8 +148,11 @@ try {
 await browser.close(); server.close();
 const HINWEIS = new Set(["Kontrast unter Norm"]);
 const liste = [...funde.values()].sort((a, b) => a.art.localeCompare(b.art, "de"));
-for (const f of liste) console.log(`${HINWEIS.has(f.art) ? "INFO " : "FEHL "} ${f.art}: ${f.was} · zuerst bei „${f.ort}“ · ${f.g.size === GROESSEN.length ? "alle Größen" : [...f.g].join(", ")}`);
-for (const f of [...new Set(fehler)]) console.log("FEHL  Skriptfehler: " + f);
+const zeilen = liste.map((f) => `${HINWEIS.has(f.art) ? "INFO " : "FEHL "} ${f.art}: ${f.was} · zuerst bei „${f.ort}“ · ${f.g.size === GROESSEN.length ? "alle Größen" : [...f.g].join(", ")}`);
+zeilen.push(...[...new Set(fehler)].map((f) => "FEHL  Skriptfehler: " + f));
+zeilen.forEach((z) => console.log(z));
 const fehl = liste.filter((f) => !HINWEIS.has(f.art)).length + new Set(fehler).size;
-console.log(`\nErgebnis: ${ansichten} Ansichten auf ${GROESSEN.length} Größen geprüft, ${fehl} FEHL, ${liste.length + new Set(fehler).size - fehl} Hinweise`);
+const satz = `${ansichten} Ansichten auf ${GROESSEN.length} Größen geprüft, ${fehl} FEHL, ${liste.length + new Set(fehler).size - fehl} Hinweise`;
+console.log("\nErgebnis: " + satz);
+bericht("Darstellung", zeilen, satz);
 process.exit(code || (fehl ? 1 : 0));
