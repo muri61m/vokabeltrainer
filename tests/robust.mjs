@@ -45,6 +45,7 @@ function mock() {
 async function open({ setup, arg, state, time, tz } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 400, height: 800 }, timezoneId: tz || "Europe/Berlin", ...(state ? { storageState: state } : {}) });
   if (time) { await ctx.clock.install({ time }); }
+  await ctx.addInitScript(() => { window.__vtAnsicht = "alle"; }); // volle Ansicht; „Heute“ hat eigene Prüfpunkte
   await ctx.addInitScript(mock);
   if (setup) await ctx.addInitScript(setup, arg);
   const page = await ctx.newPage();
@@ -74,6 +75,8 @@ async function tour(page) {
   await t("zurück zu Üben", () => { const b = [...document.querySelectorAll("#app-nav button")].find((x) => x.innerText.trim() === "Üben"); b && b.click(); });
   await t("Statistik", () => { const b = document.getElementById("btn-stats"); b && b.click(); });
   await t("Fenster zu", () => { const b = document.getElementById("modal-close"); b && b.click(); });
+  await t("Einfache Ansicht „Heute“", () => { vtAnsicht("einfach"); if (!document.querySelector("#heute-schritte button")) throw new Error("„Heute“ ist leer"); });
+  await t("volle Ansicht", () => { vtAnsicht("alle"); });
   await t("Selbsttest", () => { window.__diag = runDiagnostics(); });
   return { out, bad };
 }
@@ -172,6 +175,7 @@ for (const [lbl, faellig] of [["alle fällig", true], ["keine fällig", false]])
 const LANGSAM = "Langsames Handy (Prozessor 20× gebremst)";
 if (BR === "chromium" && (!NUR || LANGSAM.includes(NUR))) {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, timezoneId: "Europe/Berlin", storageState: state });
+  await ctx.addInitScript(() => { window.__vtAnsicht = "alle"; }); // volle Ansicht; „Heute“ hat eigene Prüfpunkte
   await ctx.addInitScript(mock);
   const page = await ctx.newPage();
   const errors = [];

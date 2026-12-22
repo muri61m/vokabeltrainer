@@ -108,6 +108,7 @@ function hoverAus() { document.querySelectorAll(".vt-hover-test").forEach((x) =>
 const funde = new Map(); let ansichten = 0; const fehler = [];
 async function groesse(g) {
   const ctx = await browser.newContext({ viewport: { width: g.w, height: g.h }, isMobile: !!g.touch, hasTouch: !!g.touch, reducedMotion: "reduce", colorScheme: g.hell ? "light" : "dark", serviceWorkers: "block" });
+  await ctx.addInitScript(() => { window.__vtAnsicht = "alle"; }); // volle Ansicht; „Heute“ hat eigene Prüfpunkte
   await ctx.addInitScript(mock);
   await ctx.addInitScript((seed) => { let s = seed * 2654435761 >>> 0 || 1; Math.random = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }, SEED);
   await ctx.addInitScript((hell) => { try { localStorage.setItem("vt_theme", hell ? "light" : "dark"); localStorage.setItem("vt_news_seen_v1", "9999"); } catch (_) {} }, !!g.hell);
@@ -149,6 +150,12 @@ async function groesse(g) {
   await page.evaluate(zuUeben); await page.evaluate(() => vtSchUeben(VT_SCH_FAELLE.slice(0, 4), "Runde 2")); await ansicht("Schalter-Schnellkurs Antwort", () => { document.querySelector("#sch-wahl button").click(); document.querySelector("#sch-lsg button").click(); });
   await page.evaluate(zuUeben);
   for (const [name, wo] of [["Uni-Start", "uni"], ["Uni-Phrasenbuch", "phrasebook"], ["Lernpfad", "course"], ["Bibliothek", "library"], ["Woche", "week"], ["Üben (Lernpfad)", "practice"], ["Tests", "tests"], ["Statistik (Lernpfad)", "stats"], ["Profil", "profile"], ["Einstufung", "placement"], ["Tutor", "tutor"]]) await ansicht(name, (w) => window.vtCourse.open(w), wo, 600);
+  // Einfache Ansicht „Heute“
+  await ansicht("Heute", () => vtAnsicht("einfach"));
+  await ansicht("Heute geschafft", () => { userStats.schalterTag = userStats.schalterWdh = dayStamp(); vtHeute(); });
+  await ansicht("Heute Übung", () => startSession("unlearned_only", vtNewCandidates(2), "new"));
+  await ansicht("Heute Lernpfad", () => window.vtCourse.open("course"), null, 600);
+  await page.evaluate(() => vtAnsicht("alle"));
   await page.evaluate(() => window.vtCourse.open("course")); await page.waitForTimeout(400);
   await ansicht("Lektion", () => { const b = [...document.querySelectorAll("button")].find((x) => /LEKTION STARTEN/i.test(x.innerText)); if (b) b.click(); }, null, 700);
   await ctx.close();

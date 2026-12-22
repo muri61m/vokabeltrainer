@@ -9,6 +9,7 @@ Englisch lernen von A1 bis C2 mit Uni-Start – auf Deutsch erklärt, auch offli
 - **Als App installieren:** Android (Chrome) → Menü ⋮ → „App installieren“ · iPhone/iPad (Safari) → Teilen → „Zum Home-Bildschirm“ · PC (Chrome/Edge) → Installieren-Symbol in der Adressleiste.
 - **Lernstand:** bleibt nur im Browser deines Geräts. Sicherung: ▶ Lernpfad → Profil → „Datei exportieren“; auf einem anderen Gerät dort „Sicherung laden“.
 - **Online-Dienste:** Wörterbuch-Aussprache und Ersatzstimme sind aus, bis du sie unter ▶ Lernpfad → Profil → Stimmen & Audio einschaltest.
+- **☀️ Heute (einfache Ansicht):** Ein Knopf führt durch den Tag: Sätze wiederholen, ein Schritt im Schalter-Schnellkurs, Wörter nach Tagesplan. Neue Wörter beginnen mit Grundwörtern und 60 Wörtern für den Schalter. „☰ Alle Übungen und Menü“ zeigt die volle Ansicht, „☀️ Einfache Ansicht“ führt zurück; die Wahl merkt sich das Gerät. Alles, was unten mit „☰ Menü“ oder „Tagesplan“ beschrieben ist, findest du in der vollen Ansicht. Wie es weitergeht, steht in `PLAN.md`.
 - **⚡ Schalter-Schnellkurs:** Großer Knopf oben im Bereich „Üben“ und im Uni-Start. 18 kurze Sätze fürs Front Office ab null: 6 Rettungssätze und 12 Situationen. Du erkennst das Schlüsselwort („lost“ = verloren) und antwortest mit einem festen Satz. Dazu 15 ganze Gespräche, die jeden Satz des Front-Office-Leitfadens enthalten (erst mit Auswahl, dann frei gesprochen), eine Hörübung für Namen, Nummern, Datum und Betrag, Wiederholung nach 1, 3, 7, 14 und 30 Tagen, „Probe am Schalter“ und ein „Spickzettel“ mit Suche für den Dienst. Den Lernstand enthält die normale Sicherung.
 - **Heute fällig:** Der Tagesplan im Bereich „Üben“ zeigt neben den fälligen Wörtern auch fällige Lernkarten aus dem Lernpfad (🗺️) und fällige Sätze aus dem Uni-Start (🏫). Ein Tipp darauf startet genau diese Wiederholung.
 - **Fehler gefunden?** In jeder Übung oben „⚑ Melden“ oder nach einer falschen Antwort „⚑ Fehler?“. Wird dieselbe eingetippte Antwort bei derselben Karte zum zweiten Mal nicht anerkannt, bietet die App von selbst „⚑ Melden“ an: Die Meldung speichert Karte, Übung und deine Eingabe auf dem Gerät. ☰ Menü → „Gemeldete Fehler“ zeigt die Liste zum Kopieren oder als Datei. Es wird nichts automatisch verschickt.
@@ -41,7 +42,7 @@ Bei jeder Änderung, zweimal täglich (früh und nachmittags; GitHub startet gep
 **Wenn etwas gefunden wird:** Der Durchlauf wird rot, und unter **Issues** entsteht eine Meldung „Automatische Prüfung: Fehler gefunden“ mit der Liste der betroffenen Sätze (bei weiteren Funden wird sie ergänzt). Ist die Prüfung wieder grün, wird die Meldung automatisch geschlossen. Gemeldet wird nur, wenn der aktuelle Stand geprüft wurde: Ein mit „Re-run“ / „Erneut ausführen“ neu gestarteter alter Lauf prüft einen alten Stand und legt keine Meldung an. Den aktuellen Stand prüft **Actions** → **Prüfung** → **Run workflow**.
 
 **Automatische Korrektur:** Zweimal am Tag (früh und abends) nach der Prüfung sieht eine geplante Claude-Aufgabe nach offenen Meldungen (`pruefung` von der Prüfung und der Sprachprüfung, `meldung` aus der App) und arbeitet dann genau nach [`KORREKTUR.md`](KORREKTUR.md):
-- Sie korrigiert nur Lerninhalt, höchstens 20 Stellen je Lauf.
+- Sie korrigiert Lerninhalt, höchstens 20 Stellen je Lauf, und höchstens einen nachgestellten technischen Fehler, dann mit allen Prüfungen (`KORREKTUR.md`, Schritt T).
 - Vor jeder Änderung begründet sie, warum der Text wirklich falsch ist. Ohne konkreten Grund gilt der Fund als möglicher Fehlalarm und wird nicht geändert.
 - **Kontrolle 1:** Die vollständige Inhaltsprüfung und die Gesamtprüfung als PC und als Samsung-Handy müssen fehlerfrei sein.
 - **Kontrolle 2:** Ein unabhängiger zweiter Prüfer muss jede Änderung einzeln bestätigen. Er wird ausdrücklich gefragt, ob die Regel irrt und ob ein richtiger Text verschlimmbessert wurde.
@@ -78,6 +79,7 @@ Die Sprachausgabe wird dabei simuliert: geprüft wird, was die App an das Gerät
 | `tools/ohne_namen.py` | baut die Fassung ohne Namen (läuft auf GitHub) |
 | `tools/lektorat.mjs` | liefert den Block des Laufs für das Stichproben-Lektorat (Satz- und Wortpaare, Übungsaufgaben, Erklärungen) |
 | `KORREKTUR.md` | feste Arbeitsanweisung der automatischen Korrektur |
+| `PLAN.md` | Plan für die nächsten Verbesserungen |
 | `.github/workflows/pruefung.yml` | Zeitplan und Browser der Prüfung |
 | `.github/workflows/sprachpruefung.yml` | Zeitplan der Sprachprüfung (LanguageTool) |
 | `.github/workflows/echte_browser.yml` | Zeitplan und Geräte der Prüfung in echten Browsern |

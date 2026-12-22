@@ -612,6 +612,19 @@ body.sb-focus main{padding-top:6px}
 .field{width:100%}
 .field:focus,.select:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 .panel{background:var(--bg-card);border:2px solid var(--border-default);border-radius:20px;padding:18px;text-align:center}
+#heute,#btn-zu-heute,body.einfach #btn-einfach,body.course-open #btn-einfach{display:none}
+body.einfach #ctrl-panel,body.einfach #vt-plan-bar,body.einfach #btn-schalter{display:none!important}
+body.einfach:not(.heute-offen):not(.course-open) #btn-zu-heute{display:block;margin:0 0 10px}
+body.sb-focus #btn-zu-heute,body.focus-mode #btn-zu-heute,body.sb-focus #btn-einfach,body.focus-mode #btn-einfach{display:none!important}
+#btn-einfach{display:block;margin:0 0 10px;width:100%}
+body.heute-offen:not(.course-open) main>:not(#heute){display:none!important}
+body.heute-offen:not(.course-open) #heute{display:grid;gap:12px;padding-top:8px}
+.heute-kopf{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.heute-kopf h1{font-size:24px;font-weight:900}
+.heute-schritt{display:flex!important;align-items:center;gap:12px;font-size:16px!important;padding:12px!important}
+.heute-schritt>span:first-child{font-size:22px}
+.heute-schritt:disabled{opacity:1;cursor:default}
+.heute-jetzt{border-color:#58cc02!important}
 .sch-cta{display:block;width:100%;margin:0 0 10px;padding:12px 14px;border-radius:14px;border:2px solid #ffc800;background:var(--bg-card);color:var(--text);font-weight:900;font-size:16px;text-align:center;min-height:48px}
 .sch-cta small{display:block;font-weight:600;font-size:12px;color:var(--muted)}
 .focus-mode .sch-cta{display:none}
@@ -1580,6 +1593,9 @@ body.ud-open.focus-mode .ud-nav{display:none!important}
 </section>
 
 <main class="w-full max-w-4xl mx-auto px-3.5 pb-10 flex-1">
+  <section id="heute" aria-label="Heute lernen"></section>
+  <button type="button" id="btn-zu-heute" class="btn" data-ansicht="heute">← ☀️ Heute</button>
+  <button type="button" id="btn-einfach" class="btn" data-ansicht="einfach">☀️ Einfache Ansicht</button>
   <button type="button" id="btn-schalter" class="sch-cta" data-schalter>⚡ Schalter-Schnellkurs <small>Front Office ab null: Sätze, Gespräche, Spickzettel</small></button>
   <div id="vt-plan-bar" class="vt-plan-bar" role="region" aria-label="Tagesplan">
     <span class="vt-plan-txt"><b>📅 Tagesplan</b> <span id="vt-plan-text">wird berechnet …</span></span>
@@ -3543,7 +3559,8 @@ function vtNewOrder() {
   try { (typeof A12_PATH !== "undefined" ? A12_PATH : []).forEach((l, i) => (l.rubrics || []).forEach((r) => { if (!rank.has(r)) rank.set(r, i); })); } catch (_) {}
   const basics=['hello','good morning','please','thank you','goodbye','yes','no','sorry','name','help','question','number','email','to help','good afternoon']
   const rk = (p) => {const a=basics.indexOf(p.en.toLowerCase());return a!==-1?a-100:(rank.has(p.rubric)?rank.get(p.rubric):999)};
-  const list = ALL.map((p, i) => [p, i]).filter(([p]) => p.rubric !== "frontoffice" && !vtIsPhrase(p)).sort((a, b) => lv(a[0]) - lv(b[0]) || rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(([p]) => p);
+  const job = new Map(vtEinfach() ? VT_SCH_WOERTER.map((id, i) => [id, i]) : []), jb = (p) => { const j = job.get(makePairId(p)); return basics.includes(p.en.toLowerCase()) && lv(p) === 0 ? -1 : j === undefined ? 999 : j; };
+  const list = ALL.map((p, i) => [p, i, jb(p)]).filter(([p]) => p.rubric !== "frontoffice" && !vtIsPhrase(p)).sort((a, b) => (job.size ? a[2] - b[2] : 0) || lv(a[0]) - lv(b[0]) || rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(([p]) => p);
   vtOrderCache = { n: ALL.length, list, ids: list.map(makePairId) };
   return list;
 }
@@ -4063,8 +4080,10 @@ function vtSchUeben(liste, name, probe) {
     TimerManager.set(() => vtSchSprich(x.h[0]), 250);
   };
   const ende = () => {
+    if (name !== "Wiederholen") vtHeuteErledigt(); else { userStats.schalterWdh = dayStamp(); save.stats(); }
     vtSchFenster("⚡ Geschafft!", `<div class="panel space-y-2"><div class="big">🏆 ${sicher.size} von ${gesamt} auf Anhieb</div><div>${probe && neu.size ? "Neue Sätze lernst du in den Runden 1 bis 4. Erst dann merkt sich die App deinen Stand." : sicher.size === gesamt ? "Sehr gut! Die App fragt dich in den nächsten Tagen noch einmal." : "Die unsicheren Sätze kommen morgen wieder."}</div></div><div id="sch-nav" class="grid gap-2"></div>`);
-    $("sch-nav").append(btn("Zur Übersicht", openSchalter, "duo-btn-primary py-3"), btn("📋 Spickzettel für den Dienst", vtSchZettel, "duo-btn-secondary py-3"));
+    if (vtHeuteOffen()) $("sch-nav").append(btn("☀️ Weiter mit Heute", closeModal, "duo-btn-primary py-3"));
+    $("sch-nav").append(btn("Zur Übersicht", openSchalter, (vtHeuteOffen() ? "duo-btn-secondary" : "duo-btn-primary") + " py-3"), btn("📋 Spickzettel für den Dienst", vtSchZettel, "duo-btn-secondary py-3"));
   };
   if (reihe.length) frage(); else openSchalter();
 }
@@ -4158,12 +4177,13 @@ function vtSchFuehren(g, frei) {
     }
   };
   const ende = () => {
-    vtSchG()[g.id] = Math.max(Number(vtSchG()[g.id]) || 0, frei && gut >= g.x.length * 0.8 ? 2 : 1); save.stats();
+    vtSchG()[g.id] = Math.max(Number(vtSchG()[g.id]) || 0, frei && gut >= g.x.length * 0.8 ? 2 : 1); vtHeuteErledigt();
     const n = VT_SCH_GESPRAECHE.find((y) => !vtSchG()[y.id]);
     vtSchFenster("💬 Gespräch geführt!", `<div class="panel space-y-2"><div class="big">🏆 ${gut} von ${g.x.length} ${frei ? "frei gesprochen" : "auf Anhieb"}</div><div>${!frei ? "Führe es jetzt noch einmal, ohne Auswahl." : gut >= g.x.length * 0.8 ? "Wiederhole das Gespräch in ein paar Tagen." : "Für den Haken ✅ brauchst du 8 von 10 Antworten. Versuch es noch einmal."}</div></div><div id="sch-nav" class="grid gap-2"></div>`);
     if (frei && gut < g.x.length * 0.8) $("sch-nav").append(btn("🔁 Noch einmal frei sprechen", () => vtSchFuehren(g, true), "duo-btn-primary py-3"));
     if (!frei) $("sch-nav").append(btn("2️⃣ Jetzt frei sprechen", () => vtSchFuehren(g, true), "duo-btn-primary py-3"));
     if (n) $("sch-nav").append(btn(`Nächstes Gespräch: ${n.titel}`, () => vtSchGWahl(n), (frei && gut >= g.x.length * 0.8 ? "duo-btn-primary" : "duo-btn-secondary") + " py-3"));
+    if (vtHeuteOffen()) $("sch-nav").append(btn("☀️ Weiter mit Heute", closeModal, "duo-btn-secondary py-3"));
     $("sch-nav").append(btn("← Alle Gespräche", vtSchGespraeche, "duo-btn-secondary py-3"));
   };
   schritt();
@@ -4208,6 +4228,60 @@ function vtSchHoeren() {
   $("sch-nav").append(btn("▶ 8 Aufgaben starten", schritt, "duo-btn-primary py-3"), btn("🔤 ABC und Ziffern anhören", () => { closeModal(); window.vtCourse.alphabet(); }, "duo-btn-secondary py-3"), btn("← Übersicht", openSchalter, "duo-btn-secondary py-3"));
 }
 document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-schalter]")) openSchalter(); });
+/* ===== EINFACHE ANSICHT „HEUTE“ =====
+   Für Anfänger: ein Knopf führt durch den Tag (1. Sätze wiederholen, 2. ein Schritt im Schalter-Schnellkurs, 3. Wörter nach Tagesplan).
+   Alles andere bleibt hinter „Alle Übungen und Menü“. Die Wahl merkt sich dieses Gerät (vt_ansicht_v1: einfach | alle). */
+const VT_ANSICHT_KEY = "vt_ansicht_v1";
+function vtEinfach() { let w = window.__vtAnsicht || ""; if (!w) try { w = localStorage.getItem(VT_ANSICHT_KEY) || ""; } catch (_) {} return w !== "alle"; }
+function vtAnsicht(w) {
+  window.__vtAnsicht = w; try { localStorage.setItem(VT_ANSICHT_KEY, w); } catch (_) {}
+  document.body.classList.toggle("einfach", w !== "alle"); vtOrderCache = null;
+  if (w !== "alle") { window.hideExtra?.(); vtHeute(); } else { document.body.classList.remove("heute-offen"); if (!document.body.classList.contains("course-open")) restartMode(); updateSmartHero(); }
+  window.scrollTo(0, 0);
+}
+function vtHeuteErledigt() { userStats.schalterTag = dayStamp(); save.stats(); }
+/* Nächster Schritt im Schnellkurs: erst die Runden, dann die Gespräche, danach die Probe */
+function vtSchNaechstes() {
+  const r = VT_SCH_RUNDEN.findIndex((x) => !x.x.every(vtSchGelernt));
+  if (r >= 0) return { text: `Runde ${r + 1}: ${VT_SCH_RUNDEN[r].t}`, los: () => vtSchRunde(r) };
+  const st = (g) => Number(vtSchG()[g.id]) || 0, g = VT_SCH_GESPRAECHE.find((x) => st(x) === 1) || VT_SCH_GESPRAECHE.find((x) => !st(x));
+  if (g) return { text: `Gespräch: ${g.titel}`, los: () => (st(g) ? vtSchFuehren(g, true) : vtSchGWahl(g)) };
+  return { text: "Probe am Schalter", los: () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true) };
+}
+function vtHeuteStand() {
+  const f = vtSchFaellig(), n = vtSchNaechstes(), pl = vtPlanState(), geuebt = userStats.schalterTag === dayStamp(), wdh = userStats.schalterWdh === dayStamp();
+  return [
+    ...(f.length || wdh ? [{ icon: "🔁", titel: "Sätze wiederholen", text: f.length ? `${f.length} ${f.length === 1 ? "Satz" : "Sätze"} vom Schalter` : "Für heute geschafft", fertig: !f.length, los: () => vtSchUeben(f, "Wiederholen") }] : []),
+    { icon: "⚡", titel: "Für den Schalter", text: geuebt ? "Für heute geschafft" : n.text, fertig: geuebt, los: n.los },
+    { icon: "🌱", titel: "Wörter", text: pl.step === "done" ? "Für heute geschafft" : pl.label, fertig: pl.step === "done", los: () => vtPlanNext() }
+  ];
+}
+function vtHeuteZeichnen() {
+  const box = $("heute"); if (!box) return;
+  vtHeuteTag = dayStamp();
+  const st = vtHeuteStand(), jetzt = st.find((x) => !x.fertig), n = st.filter((x) => x.fertig).length;
+  box.innerHTML = `<div class="heute-kopf"><h1>☀️ Heute</h1><span class="muted">${n} von ${st.length} geschafft${userStats.streakDays > 1 ? " · 🔥 " + Number(userStats.streakDays) + " Tage" : ""}</span></div><div id="heute-los"></div><div id="heute-schritte" class="grid gap-2"></div><div class="font-black mt-2">Im Dienst</div><div id="heute-dienst" class="grid gap-2"></div><div id="heute-mehr" class="grid gap-2"></div>`;
+  if (jetzt) $("heute-los").append(btn(n ? "▶ Weiter" : "▶ Jetzt lernen", () => vtHeuteStart(jetzt), "duo-btn-primary w-full py-3"));
+  else $("heute-los").innerHTML = `<div class="panel"><div class="big">🏆 Für heute geschafft!</div><div class="muted">Morgen geht es hier weiter. Kurz und jeden Tag wirkt besser als selten und lang.</div></div>`;
+  st.forEach((x) => { const b = btn("", () => vtHeuteStart(x), "btn w-full text-left heute-schritt" + (x === jetzt ? " heute-jetzt" : "")); b.innerHTML = `<span aria-hidden="true">${x.fertig ? "✅" : x.icon}</span><span><b>${esc(x.titel)}</b><span class="block muted">${esc(x.text)}</span></span>`; if (x.fertig && x.icon !== "⚡") b.disabled = true; $("heute-schritte").append(b); });
+  $("heute-dienst").append(btn("📋 Spickzettel: Satz suchen", vtSchZettel, "duo-btn-secondary w-full py-3"));
+  try { updateSmartHero(); } catch (_) {}
+  if ($("backup-reminder") && $("backup-reminder").classList.contains("show")) $("heute-mehr").append(btn("💾 Lernstand sichern", openData, "btn w-full heute-jetzt"));
+  $("heute-mehr").append(btn("⚡ Alle Runden und Gespräche", openSchalter, "btn w-full"), btn("☰ Alle Übungen und Menü", () => { vtAnsicht("alle"); toast("Zurück geht es mit „☀️ Einfache Ansicht“."); }, "btn w-full"));
+}
+function vtHeuteStart(x) { x.los(); }
+let vtHeuteTag = "";
+function vtHeute() { closeModal(); window.hideExtra?.(); stopEverything(); document.body.classList.add("heute-offen"); vtHeuteZeichnen(); window.scrollTo(0, 0); }
+const vtHeuteOffen = () => document.body.classList.contains("heute-offen");
+document.addEventListener("click", (e) => { const t = e.target.closest && e.target.closest("[data-ansicht]"); if (t) { t.dataset.ansicht === "heute" ? vtHeute() : vtAnsicht("einfach"); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && vtHeuteOffen() && $("modal").classList.contains("hidden")) vtHeuteZeichnen(); });
+setInterval(() => { if (vtHeuteOffen() && vtHeuteTag !== dayStamp() && $("modal").classList.contains("hidden")) vtHeuteZeichnen(); }, 60000); /* neuer Tag um Mitternacht */
+/* Wörter für den Schalter zuerst: Diese Karten kommen als neue Wörter gleich nach den ersten 15 Grundwörtern (nur A1 und A2) */
+const VT_SCH_WOERTER = ["karte::card", "student/in::student", "brauchen::to need", "adresse::address", "problem::problem", "warten::to wait", "hier::here", "zeigen::to show", "unterlagen / dokumente::documents", "verstehen::to understand",
+  "moment / augenblick::moment", "wiederholen::to repeat", "schreiben::to write", "kollege::colleague", "büro::office", "verlieren::to lose", "bewerbung::application", "bescheinigung::certificate", "hochladen::to upload", "senden / schicken::to send",
+  "gebühr::fee", "bezahlen::to pay", "jetzt::now", "heute::today", "morgen (tag)::tomorrow", "buchstabieren::to spell", "sprechen::to speak", "überprüfen::to check", "webseite::website", "empfangen / erhalten::to receive",
+  "herunterladen::to download", "passwort::password", "formular::form", "termin::appointment", "prüfung::exam", "antwort::answer", "neu::new", "noch::still", "wieder::again", "dort::there", "gestern::yesterday", "woche::week", "nächste::next", "spät::late",
+  "geld::money", "semester::semester", "reisepass::passport", "stehlen::to steal", "finden::to find", "zimmer::room", "bibliothek::library", "stadtplan / landkarte::map", "stockwerk / boden::floor", "falsch::wrong", "sicher::sure", "leider::unfortunately", "information::information", "sprache::language", "geöffnet::open", "geschlossen::closed"];
 let officePart=-1
 function officePool(){return BY_ID.frontoffice.pairs.filter(p=>officePart<0||p.section===officePart)}
 function openOffice(){
@@ -4307,6 +4381,7 @@ function stopEverything() {
   keyHandler = null;
 }
 function restartMode() {
+  document.body.classList.remove("heute-offen");
   window.hideExtra?.();
   if (!RUBRIC_MODES.has(S.mode)) S.planStep = null;
   stopEverything();
@@ -4614,6 +4689,7 @@ function finish(extra = "") {
     if (avail.length > 1) a.appendChild(btn("Nächste Rubrik →", () => startSession(avail[(curI + 1 + avail.length) % avail.length].id), "duo-btn-secondary py-3"));
   }
   if (S.planStep) { try { vtPlanFinish(a); } catch (_) {} }
+  if (vtEinfach()) a.appendChild(btn("☀️ Zurück zu Heute", vtHeute, "duo-btn-secondary py-3"));
 }
 const next = (fn, ms) => TimerManager.set(() => { S.idx += 1; S.locked = false; (S.queue._mix ? renderMixed : fn)(); }, ms);
 function nextButton(fn) {
@@ -7449,13 +7525,14 @@ function openModal(title, html) {
 function closeModal() {
   if (modalCleanup) { modalCleanup(); modalCleanup = null; }
   $("modal").classList.add("hidden");
+  if (vtHeuteOffen()) vtHeuteZeichnen();
 }
 /* Nach dem Schließen die laufende Aufgabe neu zeichnen (Timer und Tastatur wieder aktiv) */
 function dismissModal() {
   if ($("modal").classList.contains("hidden")) return;
   closeModal();
   stopEverything();
-  if (document.querySelector("main.extended") || $("end-actions")) return;
+  if (vtHeuteOffen() || document.querySelector("main.extended") || $("end-actions")) return;
   if (S.locked) {
     if (!(S.mode === "grammar" && GR.sub === "text")) S.idx += 1;
     S.locked = false;
@@ -8708,6 +8785,7 @@ function runDiagnostics(opts = {}) {
   { const ids = new Set(VT_SCH.map((e) => e.id)), bad = VT_SCH.filter((e) => !(e.en && e.de && e.laut && (e.wann || (e.titel && e.icon && e.mehr && e.mehr.length === 2 && e.hoert && e.hoert.length === 2 && e.wort && e.wort.every(([w]) => e.hoert.some(([h]) => h.toLowerCase().includes(w.toLowerCase()))))))).map((e) => e.id);
     const fehlt = vtSchFehlend().concat(VT_SCH_GESPRAECHE.flatMap((g) => g.x.filter((z) => !z[2] || !vtSchDeutsch(z) || Boolean(z[0]) !== Boolean(z[1])).map((z) => g.id + ": " + z[2])));
     add("Uni-Start", "Gespräche am Schalter enthalten alle Leitfaden-Sätze", fehlt.length ? "fail" : "ok", fehlt.length ? "fehlt: " + fehlt.slice(0, 3).join("; ") : VT_SCH_GESPRAECHE.length + " Gespräche, " + VT_SCH_LEITFADEN.size + " Leitfaden-Sätze");
+    { const da = new Set(ALL.filter((p) => /^A[12]$/.test(p.level)).map(makePairId)), weg = VT_SCH_WOERTER.filter((id, i, a) => !da.has(id) || a.indexOf(id) !== i); add("Uni-Start", "Wörter für den Schalter gibt es als A1/A2-Karten", weg.length ? "fail" : "ok", weg.length ? "fehlt oder doppelt: " + weg.slice(0, 3).join("; ") : VT_SCH_WOERTER.length + " Wörter kommen zuerst"); }
     const runden = VT_SCH_RUNDEN.flatMap((r) => r.x).filter(Boolean).length; add("Uni-Start", "Schalter-Schnellkurs vollständig", bad.length || ids.size !== VT_SCH.length || runden !== VT_SCH.length ? "fail" : "ok", bad.length ? "unvollständig: " + bad.join(", ") : VT_SCH.length + " Sätze in " + VT_SCH_RUNDEN.length + " Runden"); }
   { const nRep = vtReports().length; add("Technik", "Gemeldete Fehler auf diesem Gerät", nRep ? "info" : "ok", nRep ? nRep + (nRep === 1 ? " Meldung" : " Meldungen") + " – ☰ Menü → ⚑ Gemeldete Fehler" : "keine Meldungen"); }
   add("Technik", "Vorlesen hat in dieser Sitzung geklappt", vtTts.fails && !vtTts.okCount ? "warn" : vtTts.okCount ? "ok" : "info", vtTts.okCount ? vtTts.okCount + "× gesprochen" + (vtTts.fails ? ", " + vtTts.fails + "× ohne Ton" : "") : vtTts.fails ? vtTts.fails + "× ohne Ton – 🩺 Ton-Check unter 🔊 Stimmen" : "noch nichts vorgelesen");
@@ -9130,6 +9208,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-22", "Neu: einfache Ansicht „☀️ Heute“. Ein Knopf führt dich durch den Tag, Wörter für den Schalter kommen zuerst. Alles andere findest du unter „Alle Übungen und Menü“."],
   ["2026-12-22", "Neu: „⚡ Schalter-Schnellkurs“ ganz oben. Front Office ab null mit 18 kurzen Sätzen, 15 ganzen Gesprächen, Übung für Namen und Nummern und Spickzettel für den Dienst."],
   ["2026-12-22", "Komplett-Lektorat: alle Sätze, Wörter, Erklärungen und Übungsmuster gelesen, 16 Textstellen verbessert (z. B. „Quadrat“, „Unterwürfigkeit“, Fragen mit What time)."],
   ["2026-12-22", "Gemeldete Karten machen Pause: Nach „⚑ Melden“ kommt die Karte nicht mehr dran, bis sie geprüft ist. Danach zeigt dir die App das Ergebnis."],
@@ -9327,14 +9406,14 @@ function openData() {
       catch (_) { toast("Sync-Code erzeugt – bitte manuell kopieren."); }
     }, "duo-btn-primary py-2.5"),
     btn("📥 Code importieren", () => {
-      try { restoreBackup($("sync-box").value); applyBeginnerMode(Boolean(userStats.beginnerMode), true); wordOfDay(); updateProgress(); syncControls(); restartMode(); toast("✅ Lernstand aus Sync-Code geladen!"); }
+      try { restoreBackup($("sync-box").value); applyBeginnerMode(Boolean(userStats.beginnerMode), true); wordOfDay(); updateProgress(); syncControls(); restartMode(); if (vtEinfach()) vtHeute(); toast("✅ Lernstand aus Sync-Code geladen!"); }
       catch (_) { toast("Ungültiger Sync-Code."); }
     }, "duo-btn-secondary py-2.5")
   );
   $("s-file").addEventListener("change", async (e) => {
     const f = e.target.files[0];
     if (!f) return;
-    try { restoreBackup(await f.text()); applyBeginnerMode(Boolean(userStats.beginnerMode), true); wordOfDay(); updateProgress(); syncControls(); restartMode(); toast("✅ Lernstand geladen"); }
+    try { restoreBackup(await f.text()); applyBeginnerMode(Boolean(userStats.beginnerMode), true); wordOfDay(); updateProgress(); syncControls(); restartMode(); if (vtEinfach()) vtHeute(); toast("✅ Lernstand geladen"); }
     catch (_) { toast("Diese Datei ist keine gültige Sicherung."); }
     e.target.value = "";
   });
@@ -9421,6 +9500,7 @@ function toggleFocusMode(force, persist = true) {
   }
 }
 function applyBeginnerMode(on, silent = false) {
+  const zuHeute = !silent && vtHeuteOffen();
   userStats.beginnerMode = Boolean(on);
   document.body.classList.toggle("beginner-mode", userStats.beginnerMode);
   if ($("btn-beginner")) {
@@ -9453,6 +9533,7 @@ function applyBeginnerMode(on, silent = false) {
     toast(userStats.beginnerMode
       ? "🌱 Anfänger-Modus AN: Nur A1/A2, Tempo 0.8x, Tipp-Hilfe & Tippfehler-Toleranz!"
       : "🌍 Alle Niveaus (A1–C2) wieder aktiv");
+    if (zuHeute) vtHeute();
   }
 }
 
@@ -9618,6 +9699,8 @@ try {
   updateProgress();
   wordOfDay();
   startSession("cat_01_start");
+  window.__vtAnsicht = vtEinfach() ? "einfach" : "alle"; /* gilt für diesen Tab, auch wenn ein zweiter umschaltet */
+  document.body.classList.toggle("einfach", vtEinfach());
   if ($("welcome-card")) $("welcome-card").classList.remove("hidden");
   selfTest();
   { const vtDiagStart = () => setTimeout(diagBadge, 1500); if (document.readyState === "complete") vtDiagStart(); else window.addEventListener("load", vtDiagStart, { once: true }); }
@@ -10420,6 +10503,7 @@ $('readMore').onclick=()=>{level=S.level==='alle'?'':S.level;theme=query=length=
 $('moreTools').onclick=()=>go(0)
 function go(i=0){
  window.vtCourse?.leave();
+ document.body.classList.remove('heute-offen'); // Lesetexte und Lern-Studio liegen in derselben Fläche
  if(i===2&&section===1)offset=0;
  lesson=null;aiSession?.model.destroy();aiSession=null;
  if(root.hidden){previous=S.mode;if(LEVELS.includes(S.level))D.level=S.level}
@@ -10602,7 +10686,7 @@ return '<h1>Einstellungen und Sicherung</h1>'+row(cta('Kursprofil und Gesamtsich
  window.setView=setView;
  document.querySelectorAll('#app-nav [data-nav]').forEach(b=>b.addEventListener('click',()=>{
    const n=b.dataset.nav;
-   if(n==='practice'){if(!$('studio').hidden) restartMode();setView('practice')}
+   if(n==='practice'){if(!$('studio').hidden) restartMode();setView('practice');if(vtEinfach())vtHeute()}
    else if(n==='dict') go('btn-dict');
    else if(n==='stats') go('btn-stats');
  }));
@@ -15494,6 +15578,7 @@ window.vtCourse.alphabet=uni.alphabet
  window.vtCourse.uniRepeat=()=>uni.reviewErrors()
  uniBadge()
  try{updateSmartHero()}catch{}
+if(vtEinfach()&&!document.body.classList.contains('focus-mode'))vtHeute()
 if(uni.ready()&&!document.body.classList.contains('focus-mode'))uni.home()
 })()
 /*! Bundled license information:

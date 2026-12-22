@@ -37,6 +37,7 @@ function mock() {
 const TZ = "Europe/Berlin";
 async function geraet(state) {
   const ctx = await browser.newContext({ viewport: { width: 400, height: 800 }, timezoneId: TZ, serviceWorkers: "block", acceptDownloads: true, ...(state ? { storageState: state } : {}) });
+  await ctx.addInitScript(() => { window.__vtAnsicht = "alle"; }); // volle Ansicht; „Heute“ hat eigene Prüfpunkte
   await ctx.addInitScript(mock);
   const page = await ctx.newPage(), fehler = [];
   page.on("pageerror", (e) => fehler.push(e.message));
