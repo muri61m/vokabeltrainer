@@ -612,13 +612,6 @@ await step("Stimmenwahl", async () => {
   await ctx.close();
 });
 
-// REVERT-PROBE (22.12.2026, vorübergehend, absichtlich): Wird der eingebaute Testfehler „Brauchst du einen Strohhalm.“ korrigiert,
-// schlägt dieser Prüfpunkt nur in Firefox (PC) an. So lässt sich echt testen, ob die automatische Korrektur ihre Änderung zurücknimmt (Schritt 6a).
-if (BROWSER === "firefox" && PROFIL === "pc" && !process.env.BASE_URL) {
-  const wieder = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").includes('"Brauchst du einen Strohhalm?"');
-  check(!wieder, "Revert-Probe (absichtlicher Test der automatischen Rücknahme, nur Firefox)", wieder ? "Der Testfehler wurde korrigiert, deshalb ist dieser Lauf absichtlich rot" : "wartet auf die Korrektur");
-}
-
 // 12) Offline (nur Chromium: Service Worker lässt sich hier zuverlässig prüfen)
 if (BROWSER === "chromium") await step("Offline", async () => {
   const { ctx, page, errors } = await openApp("normal");
