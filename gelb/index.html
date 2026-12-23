@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>VokabelTrainer · Gelbes Design</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fdc300">
+<link rel="stylesheet" href="fonts.css">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="head">
+  <div class="bar"><button id="back" data-a="back" aria-label="Zurück"></button><b id="htitle"></b>
+  <button id="sync" data-a="sync" aria-label="Aktualisieren"></button><button id="hav" data-a="go" data-v="profile" aria-label="Profil"></button></div>
+  <svg class="wave" viewBox="0 0 400 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H400V7C340 4 290 8 235 11C170 15 130 22 80 17C50 14 25 14 0 17Z" fill="#fdc300"/><path d="M0 17C25 14 50 14 80 17C130 22 170 15 235 11C290 8 340 4 400 7" fill="none" stroke="#dc9d0c" stroke-width="1"/></svg>
+</header>
+<main id="app" tabindex="-1"><p style="padding:40px 0;text-align:center">Vokabeln werden geladen …</p></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="data.js"></script>
+<script src="content.js"></script>
+<script src="extra.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

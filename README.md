@@ -6,6 +6,7 @@ Englisch lernen von A1 bis C2 mit Uni-Start – auf Deutsch erklärt, auch offli
 
 **App öffnen:** https://muri61m.github.io/vokabeltrainer/
 
+- **🎨 Zwei Designs:** Beim Öffnen der Webseite wählst du „Gelbes Design“ (Ordner `gelb/`) oder „Bisheriges Design“ (`index.html`). Wechseln: im bisherigen Design ☰ Menü → „🎨 Design wechseln“, im gelben unter Profil. Beide haben getrennte Lernstände. Der Lerninhalt des gelben Designs ist eine Kopie: Nach Korrekturen in `index.html` erzeugt `node tools/gelb_import.js index.html <en_UK.txt aus ipa-dict>` ihn neu (Ergebnis nach `gelb/content.js`).
 - **Als App installieren:** Android (Chrome) → Menü ⋮ → „App installieren“ · iPhone/iPad (Safari) → Teilen → „Zum Home-Bildschirm“ · PC (Chrome/Edge) → Installieren-Symbol in der Adressleiste.
 - **Lernstand:** bleibt nur im Browser deines Geräts. Sicherung: ▶ Lernpfad → Profil → „Datei exportieren“; auf einem anderen Gerät dort „Sicherung laden“.
 - **Online-Dienste:** Wörterbuch-Aussprache und Ersatzstimme sind aus, bis du sie unter ▶ Lernpfad → Profil → Stimmen & Audio einschaltest.

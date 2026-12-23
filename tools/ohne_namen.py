@@ -52,6 +52,8 @@ os.makedirs(OUT, exist_ok=True)
 for f in FILES:
     if f != "index.html":
         shutil.copyfile(os.path.join(SRC, f), os.path.join(OUT, f))
+for d in ("gelb", "auswahl"):
+    shutil.copytree(os.path.join(SRC, d), os.path.join(OUT, d), dirs_exist_ok=True)
 with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
     f.write(s)
 print("ohne Namen:", os.path.join(OUT, "index.html"), len(s.encode("utf-8")), "Bytes")

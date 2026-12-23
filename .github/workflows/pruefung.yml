@@ -98,6 +98,7 @@ jobs:
           - { name: "Gegenprobe (findet der Selbsttest Fehler?)", datei: gegenprobe }
           - { name: "Lernverlauf (60 Tage, Sicherung, Update)", datei: lernen }
           - { name: "Darstellung (alle Ansichten, 10 Größen)", datei: ansicht }
+          - { name: "Auswahl und Gelbes Design", datei: auswahl }
     steps:
       - uses: actions/checkout@v5
         with:
@@ -164,6 +165,7 @@ jobs:
         run: |
           mkdir -p paket/mit_namen
           cp index.html sw.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png paket/mit_namen/
+          cp -r gelb auswahl paket/mit_namen/
           python3 -I tools/ohne_namen.py paket/mit_namen paket/ohne_namen
       - name: Prüfwerkzeug laden
         run: npm install --no-save --no-audit --no-fund playwright@1.63.0
