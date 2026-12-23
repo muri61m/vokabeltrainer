@@ -1,10 +1,9 @@
 /* VokabelTrainer – Service Worker: App offline verfügbar, Updates im Hintergrund */
-const CACHE = "vt-online-v6";
+const CACHE = "vt-online-v7";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png",
-  /* Auswahl beim Öffnen und zweite App („Gelbes Design“) im Ordner gelb/ */
+  /* Auswahl beim Öffnen und zweite App (English Club) im Ordner gelb/ */
   "./auswahl/gelb.webp", "./auswahl/dunkel.webp",
-  "./gelb/index.html", "./gelb/style.css", "./gelb/fonts.css", "./gelb/data.js", "./gelb/content.js", "./gelb/extra.js", "./gelb/app.js",
-  "./gelb/fonts/fraunces.woff2", "./gelb/fonts/pacifico.woff2", "./gelb/fonts/rye.woff2", "./gelb/fonts/source-sans-3-ext.woff2", "./gelb/fonts/source-sans-3-kursiv-ext.woff2", "./gelb/fonts/source-sans-3-kursiv.woff2", "./gelb/fonts/source-sans-3.woff2"];
+  "./gelb/index.html"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE)
     .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" }))))

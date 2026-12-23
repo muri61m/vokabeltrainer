@@ -1464,7 +1464,7 @@ body.ud-open.focus-mode .ud-nav{display:none!important}
 </style>
 </head>
 <body class="antialiased selection:bg-sky-500/30"><script>
-/* Auswahl beim Öffnen der Webseite (Adresse ohne „index.html“): bisheriges Design oder „Gelbes Design“ (Ordner gelb/).
+/* Auswahl beim Öffnen der Webseite (Adresse ohne „index.html“): bisheriges Design oder „English Club“ (Ordner gelb/).
    Beide Apps haben getrennte Lernstände. Die Adresse …/index.html öffnet das bisherige Design direkt. */
 (() => {
   if (!/^https?:$/.test(location.protocol) || !location.pathname.endsWith("/")) return;
@@ -1486,7 +1486,7 @@ body.ud-open.focus-mode .ud-nav{display:none!important}
 #auswahl em{font-style:normal;font-size:13px;color:#ffd84d}#auswahl small{font-size:14px;line-height:1.35;color:#c9d6dc;margin-bottom:8px}
 #auswahl .aw-knopf{margin-top:auto;background:#fdc300;color:#1d1a10;font-weight:700;text-align:center;border-radius:10px;padding:11px}
 @media (max-width:260px){#auswahl .aw-paar{grid-template-columns:1fr}}
-</style><div class="aw-innen"><h1 id="aw-titel">Welches Design möchtest du?</h1><p>Beide Apps speichern deinen Lernstand getrennt.</p><div class="aw-paar">${karte("gelb", "gelb/index.html", "Gelbes Design", "Karteikarten, Tests, Kofferspiel und Belohnungen", "gelb")}${karte("dunkel", "index.html", "Bisheriges Design", "Lernpfad, Schalter-Schnellkurs und alle Übungen", "dunkel")}</div></div>`;
+</style><div class="aw-innen"><h1 id="aw-titel">Welches Design möchtest du?</h1><p>Beide Apps speichern deinen Lernstand getrennt.</p><div class="aw-paar">${karte("gelb", "gelb/index.html", "English Club", "Gelbes Design: Karten, Tests, Texte und Kofferspiel", "gelb")}${karte("dunkel", "index.html", "VokabelTrainer", "Bisheriges Design: Lernpfad, Schalter-Schnellkurs und alle Übungen", "dunkel")}</div></div>`;
   document.body.prepend(w);
   const links = [...w.querySelectorAll("a")];
   /* Das Startbild dahinter fängt sonst Tab und Enter ab; der Fokus bleibt in der Auswahl */
@@ -9762,6 +9762,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-23", "Das gelbe Design ist jetzt der „English Club“: 5.104 Karten von A1 bis C2, 48 Grammatikthemen, Lese- und Schreibaufgaben und das Kofferspiel."],
   ["2026-12-23", "Neu: Beim Öffnen der Webseite wählst du zwischen zwei Designs: dem bisherigen und dem neuen „Gelben Design“ mit Karteikarten, Tests und Kofferspiel. Wechseln: ☰ Menü → „🎨 Design wechseln“."],
   ["2026-12-23", "Neu im Schalter-Schnellkurs: „👂 Verstehen-Training“. 96 Hörsätze zu 12 Themen, erst langsam, dann schneller. Du übst auch, ruhig nachzufragen, wenn du nichts verstehst."],
   ["2026-12-23", "Die gewohnte Ansicht ist wieder da und immer die Startseite. „Heute“ und „Mein Weg“ findest du jetzt hinter einem Knopf: „☀️ Einfache Ansicht“."],
