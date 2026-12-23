@@ -453,6 +453,26 @@ await step("Schalter-Schnellkurs", async () => {
     o.text = spiele(VT_SCH_GRAM[0], 2); o.zurueck = userStats.schalterGr.m1.b === 1; o.sicher = JSON.parse(backupData()).stats.schalterGr.m8.b === 1; userStats.schalterGr = "kaputt"; openSchalter(); o.heil = !!document.getElementById("sch-gram").children.length; delete userStats.schalterGr; delete userStats.schalterGrTag; save.stats(); return o;
   });
   check(!gr.kaputt.length && gr.erste === "m1" && gr.alle && gr.nichts && gr.tage0 <= 16 && gr.tage4 <= 16 && gr.zweimal && gr.wieder && gr.weiter && /2 von 4/.test(gr.text) && gr.zurueck && gr.sicher && gr.heil, "Grammatik in 3 Minuten: alle acht Muster, Wiederholung und Sicherung", JSON.stringify(gr).slice(0, 400));
+  // Verstehen-Training: Auswahl, Nachfragen, falsche Antwort kommt wieder, schwere Sätze, Lernstand, beschädigte Daten
+  const hoer = await page.evaluate(() => {
+    const alt = JSON.stringify(userStats), b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = {}, titel = () => document.getElementById("modal-title").textContent, S0 = vtSchSprich; let gehoert = ""; vtSchSprich = (en) => { gehoert = en; };
+    try {
+      openSchalter(); o.knopf = !!b(/Verstehen-Training.*0 von 96|Verstehen-Training.*von 96/); userStats.schalterHoer = {};
+      const lauf = (wie) => { vtSchVerstehen(); const l = { n: 0, sos: 0, vier: true, laut: true, leichter: 0, nah: true }; while (!/Geschafft/.test(titel()) && l.n++ < 60) {
+        b(/Text zeigen/).click(); const en = document.querySelector("#sch-text [lang=en]").textContent; let x = VT_SCH_HOERLISTE.find((y) => y.en === en) || (() => { const h = VT_SCH_SCHWER.find((y) => y[1] === en); return { e: VT_SCH_FAELLE.find((e) => e.id === h[0]), en, leicht: h[5] }; })();
+        const kn = [...document.querySelectorAll("#sch-wahl button")]; l.vier = l.vier && kn.length === 5 && /🆘/.test(kn[4].textContent); if (kn.some((k) => VT_SCH_HOER_NAH[x.e.id].some((id) => k.textContent.includes(VT_SCH_FAELLE.find((e) => e.id === id).titel)))) l.nah = false;
+        const w = wie(l.n, x); if (w === "sos") { l.sos++; b(/🆘/).click(); l.laut = l.laut && /Could you (repeat|speak)/.test(document.getElementById("modal-body").textContent); b(/Laut gesagt/).click(); b(/Text zeigen/).click(); const t = document.querySelector("#sch-text [lang=en]").textContent; if (x.leicht && t === x.leicht) l.leichter++; l.laut = l.laut && t === (x.leicht || x.en) && !b(/🆘/); }
+        [...document.querySelectorAll("#sch-wahl button")].find((k) => k.textContent.includes(x.e.titel) === (w !== "falsch")).click(); l.schluessel = !!document.querySelector("#modal-body mark") && l.schluessel !== false; b(/^(Weiter|Ergebnis)/).click();
+      } return l; };
+      const eins = lauf((n) => (n === 1 ? "sos" : n === 2 ? "falsch" : "gut")); o.eins = eins.n === 11 && eins.vier && eins.laut && eins.nah && eins.schluessel; o.ergebnis = /0 von 10 sofort/.test(document.getElementById("modal-body").textContent) && /9 mit Nachfragen oder Text/.test(document.getElementById("modal-body").textContent);
+      /* ohne Text zeigen: zählt als sofort verstanden und hebt die Stufe */
+      vtSchVerstehen(); for (let i = 0; i < 10; i++) { const kn = [...document.querySelectorAll("#sch-wahl button")]; b(/Noch einmal hören/).click(); const e = VT_SCH_HOERLISTE.find((y) => y.en === gehoert); kn.find((k) => k.textContent.includes(e.e.titel)).click(); b(/^(Weiter|Ergebnis)/).click(); } o.sofort = /10 von 10 sofort/.test(document.getElementById("modal-body").textContent) && vtSchHoerKann() === 10;
+      userStats.schalterHoer = {}; for (const x of VT_SCH_HOERLISTE.slice(0, 12)) userStats.schalterHoer[x.id] = 1; const z = vtSchHoerWahl(); o.schwer = z.length === 10 && z.filter((x) => x.leicht).length === 2 && new Set(z.filter((x) => x.id).map((x) => x.e.id)).size === 8 && z.filter((x) => x.id && vtSchHoerStufe(x)).length >= 1; o.antwort = VT_SCH_HOERLISTE.find((x) => /How much is the semester fee/.test(x.en)).antwort.id === "r6" && VT_SCH_HOERLISTE.every((x) => x.antwort && x.antwort.de);
+      const drei = lauf((n, x) => (x.leicht ? "sos" : "gut")); o.leichter = drei.leichter === 2 && drei.laut; const sich = JSON.parse(backupData()); o.sicherung = Object.keys(sich.stats.schalterHoer).length >= 12;
+      userStats.schalterHoer = { "f1.0": "x", "f1.1": -5, "f1.2": 99 }; o.heil = vtSchHoerKann() === 1; userStats.schalterHoer = "kaputt"; vtSchVerstehen(); o.kaputt = !!b(/🆘/);
+    } finally { vtSchSprich = S0; userStats = JSON.parse(alt); save.stats(); closeModal(); } return o;
+  });
+  check(Object.values(hoer).every(Boolean), "Verstehen-Training: 96 Hörsätze, Nachfragen, schwere Sätze einfacher gesagt, Lernstand", JSON.stringify(hoer));
   check(!errors.length, "Schnellkurs ohne Skriptfehler", errors.join("; ").slice(0, 300));
   await ctx.close();
 });

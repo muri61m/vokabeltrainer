@@ -4049,6 +4049,8 @@ const VT_SCH_ABSTAND = [0, 1, 3, 7, 14, 30];
     for (const [a, b] of e.wort || []) texts.push([q, "en", a, false], [q, "de", b, false]);
   }
   for (const [en, de] of VT_SCH_KLEIN) pairs.push([en, de, "Schalter-Schnellkurs „Kleine Wörter“"]);
+  for (const e of VT_SCH_FAELLE) for (const [en, de, w, d] of VT_SCH_VARIANTEN[e.id]) { const q = "Schalter-Schnellkurs, Verstehen „" + e.titel + "“"; pairs.push([en, de, q]); texts.push([q, "en", w, false], [q, "de", d, false]); }
+  for (const [, en, de, w, d, l, ld] of VT_SCH_SCHWER) { const q = "Schalter-Schnellkurs, Verstehen (schwere Sätze)"; pairs.push([en, de, q], [l, ld, q]); texts.push([q, "en", w, false], [q, "de", d, false]); }
   for (const g of VT_SCH_GESPRAECHE) {
     const q = "Schalter-Schnellkurs, Gespräch „" + g.titel + "“"; texts.push([q, "de", g.titel, false]);
     for (const z of g.x) { if (z[0]) pairs.push([z[0], z[1], q]); if (z[3]) pairs.push([z[2], z[3], q]); }
@@ -4114,7 +4116,7 @@ function vtSchUebersicht() {
   else if (gOffen) s.append(btn(`▶ Gespräch: ${gOffen.titel}`, () => vtSchGWahl(gOffen), "duo-btn-primary py-3"));
   s.append(btn("📋 Spickzettel für den Dienst", vtSchZettel, z));
   VT_SCH_RUNDEN.forEach((r, i) => $("sch-runden").append(btn(`${r.x.every(vtSchGelernt) ? "✅" : i + 1 + "."} ${r.t}`, () => vtSchRunde(i), li)));
-  $("sch-hoeren").append(btn("🎧 Probe: Was will die Person?", () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true), li), btn(`⏱️ Blitzrunde: schnell antworten${Number(userStats.blitz) > 0 ? " · Rekord " + Math.min(8, Number(userStats.blitz)) + " von 8" : ""}`, vtSchBlitz, li), btn("🔢 Namen, Nummern, Datum, Betrag", vtSchHoeren, li), btn(`📈 Wochen-Check${vtWocheLetzter() ? " · zuletzt " + vtWocheLetzter().p + " von 10" : ""}`, vtWoche, li));
+  $("sch-hoeren").append(vtSchVerstehenKnopf(), btn("🎧 Probe: verstehen und antworten", () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true), li), btn(`⏱️ Blitzrunde: schnell antworten${Number(userStats.blitz) > 0 ? " · Rekord " + Math.min(8, Number(userStats.blitz)) + " von 8" : ""}`, vtSchBlitz, li), btn("🔢 Namen, Nummern, Datum, Betrag", vtSchHoeren, li), btn(`📈 Wochen-Check${vtWocheLetzter() ? " · zuletzt " + vtWocheLetzter().p + " von 10" : ""}`, vtWoche, li));
   if (vtSchRec()) $("sch-hoeren").append(btn(`🎤 Sprechen prüfen: ${userStats.sprechen === true ? "an" : "aus"}`, () => { if (userStats.sprechen === true) userStats.sprechen = false; else delete userStats.sprechen; save.stats(); toast(userStats.sprechen === false ? "Sprechen prüfen ist aus." : "Tippe beim nächsten Satz auf „🎤 Sprechen prüfen“."); openSchalter(); }, li));
   VT_SCH_GRAM.forEach((m) => $("sch-gram").append(btn(`${vtSchGrDa(m) ? "✅" : "🧩"} ${m.titel}`, () => vtSchGrammatik(m), li)));
   $("sch-ges").append(btn(`💬 ${VT_SCH_GESPRAECHE.length} Gespräche ansehen und führen`, vtSchGespraeche, li));
@@ -4134,7 +4136,7 @@ function openSchalter() {
     b.innerHTML = `<span class="weg-kreis" aria-hidden="true">${da ? "✓" : i + 1}</span><span><span class="sr-only">Schritt ${i + 1}: </span>${esc(y.t)}${da ? `<span class="sr-only"> · geschafft</span>` : jetzt ? `<span class="muted">Du bist hier: ${y.da} von ${y.von} ${y.was}. Danach kannst du ${esc(VT_SCH_KANN[i])}.</span>` : y.da ? `<span class="muted">${y.da} von ${y.von} ${y.was}</span>` : ""}</span>`;
     $("sch-runden").append(b);
   });
-  $("sch-hoeren").append(btn("🎧 Probe: Was will die Person?", () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true), li), btn(`⏱️ Blitzrunde: schnell antworten${Number(userStats.blitz) > 0 ? " · Rekord " + Math.min(8, Number(userStats.blitz)) + " von 8" : ""}`, vtSchBlitz, li), btn("🔢 Namen, Nummern, Datum, Betrag", vtSchHoeren, li), btn(`📈 Wochen-Check${vtWocheLetzter() ? " · zuletzt " + vtWocheLetzter().p + " von 10" : ""}`, vtWoche, li), btn("🏫 14 kleine Situationen (Uni-Start)", () => { closeModal(); window.vtCourse.open("uni"); }, li));
+  $("sch-hoeren").append(vtSchVerstehenKnopf(), btn("🎧 Probe: verstehen und antworten", () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true), li), btn(`⏱️ Blitzrunde: schnell antworten${Number(userStats.blitz) > 0 ? " · Rekord " + Math.min(8, Number(userStats.blitz)) + " von 8" : ""}`, vtSchBlitz, li), btn("🔢 Namen, Nummern, Datum, Betrag", vtSchHoeren, li), btn(`📈 Wochen-Check${vtWocheLetzter() ? " · zuletzt " + vtWocheLetzter().p + " von 10" : ""}`, vtWoche, li), btn("🏫 14 kleine Situationen (Uni-Start)", () => { closeModal(); window.vtCourse.open("uni"); }, li));
   if (vtSchRec()) $("sch-hoeren").append(btn(`🎤 Sprechen prüfen: ${userStats.sprechen === true ? "an" : "aus"}`, () => { if (userStats.sprechen === true) userStats.sprechen = false; else delete userStats.sprechen; save.stats(); toast(userStats.sprechen === false ? "Sprechen prüfen ist aus." : "Tippe beim nächsten Satz auf „🎤 Sprechen prüfen“."); openSchalter(); $("sch-extra").open = true; }, li));
   VT_SCH_GRAM.forEach((m) => $("sch-gram").append(btn(`${vtSchGrDa(m) ? "✅" : "🧩"} ${m.titel}`, () => vtSchGrammatik(m), li)));
   if (vtEinfach()) $("sch-alle").append(btn("← Normale Ansicht", () => { closeModal(); vtAnsicht("alle"); }, li));
@@ -4517,6 +4519,91 @@ function vtSchBlitz() {
   };
   schritt();
 }
+/* VERSTEHEN-TRAINING: dieselbe Frage in vielen Formulierungen. Je Thema acht Hörsätze: die zwei aus dem Kurs und sechs weitere.
+   VT_SCH_VARIANTEN: [Englisch, Deutsch, Schlüsselwort, Deutsch, passende Antwort: sonst der Satz des Themas, r5/r6 = Rettungssatz]. Neue Sätze hinten anfügen: Der Lernstand (userStats.schalterHoer) zählt die Stelle.
+   VT_SCH_SCHWER: absichtlich schwer, dann hilft Nachfragen. [Thema, Englisch, Deutsch, Schlüsselwort, Deutsch, einfacher gesagt, Deutsch] */
+const VT_SCH_VARIANTEN = {
+  f1: [["I can't find my card.", "Ich kann meine Karte nicht finden.", "can't find", "nicht finden"], ["My card is gone.", "Meine Karte ist weg.", "gone", "weg"], ["I think I left my card on the bus.", "Ich glaube, ich habe meine Karte im Bus liegen lassen.", "left", "liegen lassen"], ["I need a new student card.", "Ich brauche einen neuen Studierendenausweis.", "new", "neu"], ["Someone took my wallet with my card in it.", "Jemand hat mein Portemonnaie mit meiner Karte genommen.", "took", "hat genommen"], ["Has anyone found a student card?", "Hat jemand einen Studierendenausweis gefunden?", "found", "gefunden", "r5"]],
+  f2: [["I forgot my password.", "Ich habe mein Passwort vergessen.", "password", "Passwort", "r6"], ["The website is very slow today.", "Die Webseite ist heute sehr langsam.", "slow", "langsam", "r6"], ["The printer doesn't work.", "Der Drucker funktioniert nicht.", "doesn't work", "funktioniert nicht"], ["I keep getting an error message.", "Ich bekomme immer eine Fehlermeldung.", "error message", "Fehlermeldung"], ["The machine won't read my card.", "Der Automat liest meine Karte nicht.", "won't read", "liest nicht"], ["The app is broken.", "Die App ist kaputt.", "broken", "kaputt"]],
+  f3: [["Do you have all my documents?", "Haben Sie alle meine Unterlagen?", "all my documents", "alle meine Unterlagen"], ["Are my papers complete?", "Sind meine Unterlagen vollständig?", "complete", "vollständig"], ["Do you need anything else from me?", "Brauchen Sie noch etwas von mir?", "anything else", "noch etwas"], ["Has my certificate arrived?", "Ist mein Zeugnis angekommen?", "arrived", "angekommen"], ["I sent you my documents last week.", "Ich habe Ihnen letzte Woche meine Unterlagen geschickt.", "sent", "geschickt"], ["Have you got everything?", "Haben Sie alles?", "everything", "alles"]],
+  f4: [["Can I give you my documents here?", "Kann ich Ihnen meine Unterlagen hier geben?", "give", "geben"], ["Can I send it by email?", "Kann ich es per E-Mail schicken?", "by email", "per E-Mail"], ["Where do I upload my certificate?", "Wo lade ich mein Zeugnis hoch?", "upload", "hochladen"], ["Do you need the original or a copy?", "Brauchen Sie das Original oder eine Kopie?", "original", "Original", "r6"], ["Can I post my documents to you?", "Kann ich Ihnen meine Unterlagen mit der Post schicken?", "post", "mit der Post schicken"], ["Where can I drop off this form?", "Wo kann ich dieses Formular abgeben?", "drop off", "abgeben"]],
+  f5: [["How much is the semester fee?", "Wie hoch ist der Semesterbeitrag?", "fee", "Beitrag", "r6"], ["Where do I send the money?", "Wohin überweise ich das Geld?", "money", "Geld", "r6"], ["I made a bank transfer last week.", "Ich habe das Geld letzte Woche überwiesen.", "bank transfer", "Überweisung"], ["Can I pay by card?", "Kann ich mit Karte bezahlen?", "pay", "bezahlen", "r6"], ["I paid twice by mistake.", "Ich habe aus Versehen doppelt bezahlt.", "paid twice", "doppelt bezahlt"], ["Can I pay later?", "Kann ich später bezahlen?", "pay later", "später bezahlen", "r6"]],
+  f6: [["I need a letter for my landlord.", "Ich brauche ein Schreiben für meinen Vermieter.", "letter", "Schreiben"], ["I need proof that I'm a student.", "Ich brauche einen Nachweis, dass ich hier studiere.", "proof", "Nachweis"], ["My bank needs a certificate.", "Meine Bank braucht eine Bescheinigung.", "certificate", "Bescheinigung"], ["Can you print my certificate?", "Können Sie meine Bescheinigung ausdrucken?", "print", "ausdrucken"], ["I need a letter for my health insurance.", "Ich brauche ein Schreiben für meine Krankenversicherung.", "health insurance", "Krankenversicherung"], ["Can I get the certificate in English?", "Kann ich die Bescheinigung auf Englisch bekommen?", "certificate", "Bescheinigung"]],
+  f7: [["When do I have to apply by?", "Bis wann muss ich mich bewerben?", "apply by", "bewerben bis"], ["How much time do I have?", "Wie viel Zeit habe ich?", "how much time", "wie viel Zeit"], ["When is the last day to apply?", "Wann ist der letzte Tag für die Bewerbung?", "last day", "letzter Tag"], ["I missed the deadline.", "Ich habe die Frist verpasst.", "missed", "verpasst", "r6"], ["Can I still register?", "Kann ich mich noch anmelden?", "still", "noch"], ["Can I have more time?", "Kann ich mehr Zeit bekommen?", "more time", "mehr Zeit", "r6"]],
+  f8: [["When is my exam?", "Wann ist meine Prüfung?", "exam", "Prüfung"], ["I failed the test.", "Ich bin durch den Test gefallen.", "failed", "durchgefallen"], ["Can I take the exam again?", "Kann ich die Prüfung noch einmal machen?", "exam again", "Prüfung noch einmal"], ["My grade is wrong.", "Meine Note ist falsch.", "grade", "Note"], ["I was ill on the day of the exam.", "Ich war am Tag der Prüfung krank.", "ill", "krank"], ["Where can I find my transcript?", "Wo finde ich meine Notenübersicht?", "transcript", "Notenübersicht"]],
+  f9: [["I'm here for one semester.", "Ich bin für ein Semester hier.", "one semester", "ein Semester"], ["I'm from a partner university.", "Ich komme von einer Partneruniversität.", "partner university", "Partneruniversität"], ["Can I spend a year in Spain?", "Kann ich ein Jahr in Spanien verbringen?", "a year in Spain", "ein Jahr in Spanien"], ["I have a question about Erasmus.", "Ich habe eine Frage zu Erasmus.", "Erasmus", "Erasmus"], ["Can I do a semester in another country?", "Kann ich ein Semester in einem anderen Land machen?", "another country", "ein anderes Land"], ["My exchange starts in October.", "Mein Austausch beginnt im Oktober.", "exchange", "Austausch"]],
+  f10: [["It's about my daughter.", "Es geht um meine Tochter.", "daughter", "Tochter"], ["My husband can't come today.", "Mein Mann kann heute nicht kommen.", "husband", "Ehemann", "r6"], ["Can I collect the card for my sister?", "Kann ich die Karte für meine Schwester abholen?", "for my sister", "für meine Schwester"], ["Can I get information about my brother?", "Kann ich Informationen über meinen Bruder bekommen?", "my brother", "mein Bruder"], ["I'm here for my son.", "Ich bin für meinen Sohn hier.", "son", "Sohn"], ["My wife is ill. Can I do it for her?", "Meine Frau ist krank. Kann ich es für sie machen?", "my wife", "meine Frau"]],
+  f11: [["Did you get my application?", "Haben Sie meine Bewerbung bekommen?", "application", "Bewerbung"], ["I applied two months ago.", "Ich habe mich vor zwei Monaten beworben.", "applied", "beworben"], ["Have you made a decision on my application?", "Haben Sie über meine Bewerbung entschieden?", "decision", "Entscheidung"], ["Have I been accepted?", "Wurde ich angenommen?", "accepted", "angenommen"], ["I still haven't heard from you.", "Ich habe immer noch nichts von Ihnen gehört.", "haven't heard", "nichts gehört"], ["How long will it take to decide?", "Wie lange dauert die Entscheidung?", "decide", "entscheiden"]],
+  f12: [["I'm lost. Can you help me?", "Ich habe mich verlaufen. Können Sie mir helfen?", "I'm lost", "ich habe mich verlaufen"], ["Is this the right building?", "Ist das hier das richtige Gebäude?", "building", "Gebäude"], ["Which floor is it on?", "In welchem Stock ist es?", "floor", "Stock", "r5"], ["Is it far from here?", "Ist es weit von hier?", "far", "weit"], ["Where are the toilets?", "Wo sind die Toiletten?", "toilets", "Toiletten"], ["How do I find room 204?", "Wie finde ich Raum 204?", "room", "Raum"]]
+};
+const VT_SCH_SCHWER = [
+  ["f1", "Hi, sorry to bother you, but I was on the train this morning and now I can't find my student card anywhere.", "Hallo, entschuldigen Sie die Störung, aber ich war heute Morgen im Zug und jetzt finde ich meinen Studierendenausweis nirgends.", "can't find", "nicht finden", "I can't find my card.", "Ich kann meine Karte nicht finden."],
+  ["f2", "I've been trying to get into the portal since yesterday, but it keeps telling me that my password is wrong.", "Ich versuche seit gestern, in das Portal zu kommen, aber es meldet immer, dass mein Passwort falsch ist.", "password", "Passwort", "My password doesn't work.", "Mein Passwort funktioniert nicht."],
+  ["f3", "I emailed you a couple of things last week, and I was just wondering whether you've got everything you need.", "Ich habe Ihnen letzte Woche ein paar Sachen per E-Mail geschickt und wollte nur wissen, ob Sie alles haben, was Sie brauchen.", "everything", "alles", "Do you have all my documents?", "Haben Sie alle meine Unterlagen?"],
+  ["f5", "I transferred the money about ten days ago, but the system still says that I haven't paid anything.", "Ich habe das Geld vor etwa zehn Tagen überwiesen, aber im System steht immer noch, dass ich nichts bezahlt habe.", "money", "Geld", "Did you receive my payment?", "Haben Sie meine Zahlung erhalten?"],
+  ["f6", "My landlord is asking for some kind of official letter that says I'm really a student here.", "Mein Vermieter möchte ein offizielles Schreiben, in dem steht, dass ich wirklich hier studiere.", "official letter", "offizielles Schreiben", "I need a certificate of enrolment.", "Ich brauche eine Immatrikulationsbescheinigung."],
+  ["f7", "I know I'm a bit late, but is there any chance that I could still register this week?", "Ich weiß, ich bin etwas spät dran, aber könnte ich mich diese Woche vielleicht noch anmelden?", "late", "spät", "Am I too late?", "Bin ich zu spät dran?"],
+  ["f8", "I was really ill last Tuesday, so I couldn't come to the exam, and now I don't know what to do.", "Ich war letzten Dienstag sehr krank und konnte deshalb nicht zur Prüfung kommen, und jetzt weiß ich nicht, was ich tun soll.", "exam", "Prüfung", "I missed my exam.", "Ich habe meine Prüfung verpasst."],
+  ["f10", "My brother applied here in the spring, but he's at work right now, so he asked me to come and talk to you.", "Mein Bruder hat sich hier im Frühling beworben, aber er ist gerade bei der Arbeit, deshalb hat er mich gebeten, mit Ihnen zu sprechen.", "brother", "Bruder", "It's about my brother's application.", "Es geht um die Bewerbung meines Bruders."],
+  ["f11", "I sent off my application a long time ago, and I still haven't heard anything back from you.", "Ich habe meine Bewerbung schon vor langer Zeit abgeschickt und immer noch nichts von Ihnen gehört.", "application", "Bewerbung", "What is the status of my application?", "Wie ist der Stand meiner Bewerbung?"],
+  ["f12", "Excuse me, I'm supposed to meet someone in the library, but I've been walking around for half an hour.", "Entschuldigung, ich soll jemanden in der Bibliothek treffen, aber ich laufe schon eine halbe Stunde herum.", "library", "Bibliothek", "Where is the library?", "Wo ist die Bibliothek?"]
+];
+const VT_SCH_HOER_NAH = { f1: ["f2", "f10"], f2: ["f1", "f5"], f3: ["f4", "f5", "f6", "f8", "f11"], f4: ["f3", "f6", "f11", "f12"], f5: ["f2", "f3", "f7"], f6: ["f3", "f4", "f8", "f10", "f12"], f7: ["f3", "f4", "f8", "f11"], f8: ["f3", "f6", "f7", "f12"], f9: ["f11", "f12"], f10: ["f1", "f3", "f11"], f11: ["f3", "f4", "f7", "f10"], f12: ["f6", "f9"] }; /* Themen, die beim Hören auch passen könnten: nicht als falsche Antwort anbieten */
+const VT_SCH_HOERLISTE = VT_SCH_FAELLE.flatMap((e) => [...e.hoert.map(([en, de]) => [en, de, ...e.wort.find(([w]) => en.toLowerCase().includes(w))]), ...VT_SCH_VARIANTEN[e.id]].map(([en, de, wort, wde, antwort], i) => ({ id: e.id + "." + i, e, en, de, wort, wde, antwort: VT_SCH_RETTUNG.find((y) => y.id === antwort) || e })));
+function vtSchHoerStand() { if (!isObj(userStats.schalterHoer)) userStats.schalterHoer = {}; return userStats.schalterHoer; }
+const vtSchHoerStufe = (x) => Math.max(0, Math.min(3, Math.floor(Number(vtSchHoerStand()[x.id])) || 0));
+const vtSchHoerKann = () => VT_SCH_HOERLISTE.filter((x) => vtSchHoerStufe(x) > 0).length;
+const vtSchHoerFalsch = (e, en) => VT_SCH_FAELLE.filter((y) => y !== e && !VT_SCH_HOER_NAH[e.id].includes(y.id) && !y.wort.some(([w]) => en.toLowerCase().includes(w)));
+/* Zehn Sätze aus zehn Themen: bis zu drei bekannte (schneller gesprochen), sonst neue, gelernte Themen zuerst; zwei schwere, sobald acht Sätze sitzen */
+function vtSchHoerWahl() {
+  const je = shuffle(VT_SCH_FAELLE).map((e) => shuffle(VT_SCH_HOERLISTE.filter((x) => x.e === e)).sort((a, b) => vtSchHoerStufe(a) - vtSchHoerStufe(b))[0]);
+  const wert = (x) => vtSchHoerStufe(x) + (vtSchGelernt(x.e) ? 0 : 0.5), schwer = vtSchHoerKann() >= 8 ? shuffle(VT_SCH_SCHWER).slice(0, 2) : [];
+  const alt = shuffle(VT_SCH_HOERLISTE.filter((x) => [1, 2].includes(vtSchHoerStufe(x)))).filter((x, i, a) => a.findIndex((y) => y.e === x.e) === i).slice(0, 3);
+  const l = shuffle([...alt, ...je.filter((x) => !alt.some((y) => y.e === x.e)).sort((a, b) => wert(a) - wert(b))].slice(0, 10 - schwer.length));
+  schwer.forEach(([id, en, de, wort, wde, leicht, leichtDe], i) => l.splice(3 + i * 4, 0, { e: VT_SCH_FAELLE.find((e) => e.id === id), en, de, wort, wde, leicht, leichtDe, antwort: id === "f2" ? VT_SCH_RETTUNG[5] : VT_SCH_FAELLE.find((e) => e.id === id) }));
+  return l;
+}
+function vtSchVerstehen() {
+  const reihe = vtSchHoerWahl().map((x) => ({ x, mal: 0 })), n = reihe.length; let fertig = 0, gut = 0, gefragt = 0;
+  const RATE = [0.7, 0.85, 1, 1], titel = () => `👂 Verstehen-Training · ${Math.min(fertig + 1, n)} von ${n}`, bild = (html) => vtSchFenster(titel(), html, fertig / n);
+  const ton = (wo, label, en, rate, akz) => {
+    const st = window.vtMuted && vtSchTon(en).querySelector(".sch-stumm"); $(wo).append(btn(label, () => vtSchSprich(en, rate, akz), "duo-btn-secondary w-full py-3")); if (st) $(wo).append(st);
+  };
+  /* nachgefragt: Die Person sagt es noch einmal, langsamer oder einfacher */
+  const frage = (q, nach) => {
+    const x = q.x, en = nach && x.leicht ? x.leicht : x.en, st = x.leicht ? 1 : vtSchHoerStufe(x), rate = nach ? 0.55 : RATE[st], akz = nach || !st ? null : vtSchAkzent(); let hilfe = Boolean(nach);
+    bild(`<div class="panel space-y-2"><div class="muted">${nach ? `👤 Die Person sagt es noch einmal, ${x.leicht ? "jetzt einfacher" : "jetzt langsamer"}:` : "👤 Eine Person kommt an den Schalter. Worum geht es?"}</div><div id="sch-ton" class="space-y-2"></div><div id="sch-text"></div></div><div id="sch-wahl" class="grid gap-2"></div>`);
+    ton("sch-ton", "🔊 Noch einmal hören", en, rate, akz);
+    $("sch-text").append(btn("Text zeigen", () => { hilfe = true; $("sch-text").innerHTML = `<div class="big" lang="en">${esc(en)}</div>`; }, "chip"));
+    q.wahl = q.wahl || shuffle([x.e, ...shuffle(vtSchHoerFalsch(x.e, x.en)).slice(0, 3)]); /* nach dem Nachfragen dieselbe Auswahl */
+    q.wahl.forEach((y) => $("sch-wahl").append(btn(`${y.icon} ${y.titel}`, () => loesung(q, y === x.e, hilfe), "btn w-full text-left")));
+    if (!nach) $("sch-wahl").append(btn("🆘 Ich habe es nicht verstanden", () => rettung(q), "btn w-full text-left sch-sos"));
+    TimerManager.set(() => vtSchSprich(en, rate, akz), 250);
+  };
+  const rettung = (q) => {
+    const e = shuffle(VT_SCH_RETTUNG.filter((r) => ["r2", "r3"].includes(r.id)))[0];
+    bild(`<div class="panel space-y-2"><div class="big">Kein Problem!</div><div>Frag ruhig nach. Sag es laut:</div>${vtSchSatz(e.en, e.de, e.laut)}<div id="sch-ton" class="space-y-2"></div></div><div id="sch-nav" class="grid gap-2"></div>`);
+    ton("sch-ton", "🔊 Anhören", e.en);
+    $("sch-nav").append(btn("Laut gesagt · Weiter", () => frage(q, true), "duo-btn-primary py-3"));
+    TimerManager.set(() => vtSchSprich(e.en), 200);
+  };
+  const loesung = (q, ok, hilfe) => {
+    const x = q.x, erst = !q.mal++;
+    if (ok && erst) { if (hilfe) gefragt++; else gut++; }
+    if (x.id && erst) { vtSchHoerStand()[x.id] = !ok ? 0 : hilfe ? vtSchHoerStufe(x) : Math.min(3, vtSchHoerStufe(x) + 1); save.stats(); }
+    bild(`<div class="font-black">${ok ? "✅ Richtig verstanden: " : "Leider nicht. Es ging um: "}${x.e.icon} ${esc(x.e.titel)}</div>${!ok && erst ? `<div class="muted">Der Satz kommt gleich noch einmal.</div>` : ""}<div class="panel space-y-2"><div class="big" lang="en">${vtSchMarkiert(x.en, [[x.wort]])}</div><div>${esc(x.de)}</div><div class="sch-wort">🔑 <b lang="en">${esc(x.wort)}</b> = ${esc(x.wde)}</div>${x.leicht ? `<div class="muted">Einfach gesagt: <span lang="en">${esc(x.leicht)}</span> (${esc(x.leichtDe)})</div>` : ""}<div id="sch-ton" class="space-y-2"></div></div><div class="muted text-center">💬 So kannst du antworten:<br><b lang="en">${esc(x.antwort.en)}</b><br>${esc(x.antwort.de)}</div><div id="sch-nav" class="grid gap-2"></div>`);
+    ton("sch-ton", "🔊 Noch einmal hören", x.en, 0.8);
+    reihe.shift(); if (!ok && erst) { q.wahl = null; reihe.push(q); } else fertig++;
+    $("sch-nav").append(btn(reihe.length ? "Weiter →" : "Ergebnis", () => (reihe.length ? frage(reihe[0]) : ende()), "duo-btn-primary py-3")); $("sch-nav").scrollIntoView({ block: "nearest" });
+  };
+  const ende = () => {
+    vtSchFenster("👂 Geschafft!", `<div class="panel space-y-2"><div class="big">🏆 ${gut} von ${n} sofort verstanden</div>${gefragt ? `<div>${gefragt} mit Nachfragen oder Text. Nachfragen ist am Schalter genau richtig.</div>` : ""}<div class="muted">Du verstehst jetzt ${vtSchHoerKann()} von ${VT_SCH_HOERLISTE.length} Sätzen. Bekannte Sätze kommen wieder und werden dann schneller gesprochen.</div></div><div id="sch-nav" class="grid gap-2"></div>`);
+    if (vtImTag()) { vtSchEndKnoepfe(); $("sch-nav").append(btn("👂 Noch 10 Sätze", vtSchVerstehen, "chip")); return; }
+    $("sch-nav").append(btn("Noch 10 Sätze", vtSchVerstehen, "duo-btn-primary py-3"), btn(vtSchWegName("←"), openSchalter, "duo-btn-secondary py-3"));
+  };
+  frage(reihe[0]);
+}
+const vtSchVerstehenKnopf = () => btn(`👂 Verstehen-Training: Was will die Person? · ${vtSchHoerKann()} von ${VT_SCH_HOERLISTE.length}`, vtSchVerstehen, "btn w-full text-left");
 /* RÜCKBLICK NACH DEM DIENST: antippen, was vorkam. Schweres kommt am nächsten Tag wieder, Häufiges steht im Spickzettel oben (userStats.schalterOft). */
 function vtSchOft(id) { const o = userStats.schalterOft; return isObj(o) ? Number(o[id]) || 0 : 0; }
 function vtSchRueckblick() {
@@ -8503,6 +8590,17 @@ const VT_REVIEWED = {
     "quadratisch", // richtig geschrieben, fehlte im Wortbestand (Meldung #4, geprüft am 22.12.2026)
     "gelten", // richtig geschrieben, fehlte im Wortbestand (Meldung #4, geprüft am 22.12.2026)
     "anlächeln", // richtig geschrieben, fehlte im Wortbestand (Meldung #8, geprüft am 22.12.2026)
+    "Original", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
+    "letzter", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
+    "Partneruniversität", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
+    "Erasmus", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
+    "entschieden", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
+    "offizielles", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
+    "Portemonnaie", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
+    "Automat", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
+    "Störung", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
+    "gebeten", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
+    "langer", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
   ]
 };
 // ===== VON HAND GEPRÜFT – Ende =====
@@ -9198,7 +9296,8 @@ function runDiagnostics(opts = {}) {
     add("Uni-Start", "Gespräche am Schalter enthalten alle Leitfaden-Sätze", fehlt.length ? "fail" : "ok", fehlt.length ? "fehlt: " + fehlt.slice(0, 3).join("; ") : VT_SCH_GESPRAECHE.length + " Gespräche, " + VT_SCH_LEITFADEN.size + " Leitfaden-Sätze");
     { const da = new Set(ALL.filter((p) => /^A[12]$/.test(p.level)).map(makePairId)), weg = VT_SCH_WOERTER.filter((id, i, a) => !da.has(id) || a.indexOf(id) !== i); add("Uni-Start", "Wörter für den Schalter gibt es als A1/A2-Karten", weg.length ? "fail" : "ok", weg.length ? "fehlt oder doppelt: " + weg.slice(0, 3).join("; ") : VT_SCH_WOERTER.length + " Wörter kommen zuerst"); }
     { const bad = VT_SCH_GRAM.filter((m) => !(m.regel && m.bsp.length === 3 && (!m.mark || m.bsp.every(([a]) => a.toLowerCase().includes(m.mark.toLowerCase()))) && m.ueb.length === 4 && m.ueb.every((u) => u.length === 5 && u[0].split("___").length === 2 && new Set(u.slice(1, 4)).size === 3))).map((m) => m.id); add("Uni-Start", "Grammatik am Schalter vollständig", bad.length ? "fail" : "ok", bad.length ? "unvollständig: " + bad.join(", ") : VT_SCH_GRAM.length + " Muster mit je 4 Aufgaben"); }
-    const runden = VT_SCH_RUNDEN.flatMap((r) => r.x).filter(Boolean).length; add("Uni-Start", "Schalter-Schnellkurs vollständig", bad.length || ids.size !== VT_SCH.length || runden !== VT_SCH.length ? "fail" : "ok", bad.length ? "unvollständig: " + bad.join(", ") : VT_SCH.length + " Sätze in " + VT_SCH_RUNDEN.length + " Runden"); }
+    const runden = VT_SCH_RUNDEN.flatMap((r) => r.x).filter(Boolean).length; { const f = VT_SCH_HOERLISTE.filter((x) => !x.wort || !x.wde || !x.en.toLowerCase().includes(x.wort.toLowerCase()) || vtSchHoerFalsch(x.e, x.en).length < 3), g = VT_SCH_SCHWER.filter((x) => !x[1].toLowerCase().includes(x[3].toLowerCase()) || vtSchHoerFalsch(VT_SCH_FAELLE.find((e) => e.id === x[0]), x[1]).length < 3), dop = VT_SCH_HOERLISTE.length - new Set(VT_SCH_HOERLISTE.map((x) => x.en)).size, n = VT_SCH_FAELLE.filter((e) => VT_SCH_HOERLISTE.filter((x) => x.e === e).length < 8).length; add("Uni-Start", "Verstehen-Training: Hörsätze mit Schlüsselwort und drei klar falschen Themen", f.length || g.length || dop || n ? "fail" : "ok", f.length || g.length || dop || n ? [...f.map((x) => x.en), ...g.map((x) => x[1]), dop + " doppelt", n + " Themen zu kurz"].join(" · ") : VT_SCH_HOERLISTE.length + " Sätze, " + VT_SCH_SCHWER.length + " schwere"); }
+    add("Uni-Start", "Schalter-Schnellkurs vollständig", bad.length || ids.size !== VT_SCH.length || runden !== VT_SCH.length ? "fail" : "ok", bad.length ? "unvollständig: " + bad.join(", ") : VT_SCH.length + " Sätze in " + VT_SCH_RUNDEN.length + " Runden"); }
   { const nRep = vtReports().length; add("Technik", "Gemeldete Fehler auf diesem Gerät", nRep ? "info" : "ok", nRep ? nRep + (nRep === 1 ? " Meldung" : " Meldungen") + " – ☰ Menü → ⚑ Gemeldete Fehler" : "keine Meldungen"); }
   add("Technik", "Vorlesen hat in dieser Sitzung geklappt", vtTts.fails && !vtTts.okCount ? "warn" : vtTts.okCount ? "ok" : "info", vtTts.okCount ? vtTts.okCount + "× gesprochen" + (vtTts.fails ? ", " + vtTts.fails + "× ohne Ton" : "") : vtTts.fails ? vtTts.fails + "× ohne Ton – 🩺 Ton-Check unter 🔊 Stimmen" : "noch nichts vorgelesen");
   const nav = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
@@ -9620,6 +9719,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-23", "Neu im Schalter-Schnellkurs: „👂 Verstehen-Training“. 96 Hörsätze zu 12 Themen, erst langsam, dann schneller. Du übst auch, ruhig nachzufragen, wenn du nichts verstehst."],
   ["2026-12-23", "Die gewohnte Ansicht ist wieder da und immer die Startseite. „Heute“ und „Mein Weg“ findest du jetzt hinter einem Knopf: „☀️ Einfache Ansicht“."],
   ["2026-12-23", "Neu aufgeräumt: Du siehst nur noch, was jetzt dran ist, und lernst eine Sache nach der anderen. „Mein Weg“ zeigt deine 5 Schritte."],
   ["2026-12-22", "Lektorat: 4 Textstellen verbessert (z. B. Gespräch „Studierendenausweis verloren“, Verben mit Präposition)."],
