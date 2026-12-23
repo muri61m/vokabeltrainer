@@ -33,7 +33,7 @@ try {
   await p.evaluate(() => { closeSheet(); profile(); }); await p.tap('button:has-text("Design wechseln")'); await p.waitForSelector("#auswahl");
   pruef(await p.locator('[data-design="gelb"] em').count() === 1, "Zurück zur Auswahl, zuletzt benutztes Design markiert");
   await p.tap('#auswahl [data-design="dunkel"]'); await p.waitForFunction(() => typeof window.vtCourse === "object", null, { timeout: 30000 });
-  pruef(await p.locator("#auswahl").count() === 0 && new URL(p.url()).pathname === "/index.html", "Knopf „VokabelTrainer“ öffnet das bisherige Design");
+  pruef(await p.locator("#auswahl").count() === 0, "Knopf „VokabelTrainer“ öffnet das bisherige Design");
   await p.waitForFunction(() => !document.getElementById("splash"), null, { timeout: 20000 });
   await p.evaluate(() => document.getElementById("btn-design").click()); await p.waitForSelector("#auswahl"); pruef(true, "Menü → „Design wechseln“ zeigt die Auswahl");
   // offline: beide Startseiten müssen getrennt aus dem Speicher kommen
@@ -43,7 +43,8 @@ try {
   await p.goto(U); await p.waitForSelector("#auswahl"); pruef(await p.evaluate(() => [...document.querySelectorAll("#auswahl img")].every((i) => i.complete && i.naturalWidth)), "Offline: Auswahl samt Bildern");
   await p.tap('#auswahl [data-design="gelb"]'); await p.waitForSelector(".course"); pruef(true, "Offline: English Club");
   await p.goto(U + "gelb/"); await p.waitForSelector(".course"); pruef(true, "Offline: gelb/ zeigt nicht das bisherige Design");
-  await p.goto(U + "index.html"); await p.waitForSelector("#splash"); pruef(await p.locator("#auswahl").count() === 0, "Offline: bisheriges Design");
+  await p.goto(U + "index.html"); await p.waitForSelector("#auswahl"); pruef(true, "App-Symbol und alte Lesezeichen (index.html): Auswahl erscheint");
+  await p.goto(U + "index.html?direkt"); await p.waitForSelector("#splash"); pruef(await p.locator("#auswahl").count() === 0, "Offline: bisheriges Design");
   aus = false;
 
   const t = await neu({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" });

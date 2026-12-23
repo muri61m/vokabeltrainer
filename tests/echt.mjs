@@ -35,7 +35,7 @@ const server = http.createServer(async (q, s) => {
   fs.createReadStream(f).pipe(s);
 });
 await new Promise((r) => server.listen(Number(process.env.PORT_APP || 0), "127.0.0.1", r));
-const URL_APP = `http://127.0.0.1:${server.address().port}/index.html`;
+const URL_APP = `http://127.0.0.1:${server.address().port}/index.html?direkt`;
 const PAUSE = Number(process.env.TON_PAUSE || 20000); // Wartezeit, wenn das Gerät eine Sprache noch nicht sprechen kann (Stimme lädt)
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [], note = (status, name, detail = "") => { results.push({ status, name, detail: String(detail) }); console.log(`${status.padEnd(5)} ${name}${detail ? " – " + detail : ""}`); }, check = (ok, name, detail) => { note(ok ? "OK" : "FEHL", name, detail); return ok; };

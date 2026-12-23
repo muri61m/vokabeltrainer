@@ -19,7 +19,7 @@ const DATEI = path.resolve(args.find((a) => /\.html$/.test(a)) || path.join(ROOT
 const html = fs.readFileSync(DATEI, "utf8");
 const server = http.createServer((q, s) => { const p = new URL(q.url, "http://x").pathname; if (p === "/index.html") { s.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); s.end(html); } else { s.writeHead(404); s.end(); } });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const URL_APP = `http://127.0.0.1:${server.address().port}/index.html`;
+const URL_APP = `http://127.0.0.1:${server.address().port}/index.html?direkt`;
 const browser = await chromium.launch();
 
 const GROESSEN = [

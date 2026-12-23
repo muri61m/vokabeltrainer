@@ -6,7 +6,7 @@ Englisch lernen von A1 bis C2 mit Uni-Start – auf Deutsch erklärt, auch offli
 
 **App öffnen:** https://muri61m.github.io/vokabeltrainer/
 
-- **🎨 Zwei Designs:** Beim Öffnen der Webseite wählst du „English Club“ (gelb, `gelb/index.html`) oder den bisherigen „VokabelTrainer“ (`index.html`). Wechseln: im VokabelTrainer ☰ Menü → „🎨 Design wechseln“, im English Club oben auf der Startseite („🎨 Auswahl“) oder im Profil. Beide haben eigene Inhalte und getrennte Lernstände.
+- **🎨 Zwei Designs:** Bei jedem Öffnen (Webseite oder App-Symbol) wählst du „English Club“ (gelb, `gelb/index.html`) oder den bisherigen „VokabelTrainer“ (`index.html`). Wechseln: im VokabelTrainer ☰ Menü → „🎨 Design wechseln“, im English Club oben auf der Startseite („🎨 Auswahl“) oder im Profil. Beide haben eigene Inhalte und getrennte Lernstände.
 - **Als App installieren:** Android (Chrome) → Menü ⋮ → „App installieren“ · iPhone/iPad (Safari) → Teilen → „Zum Home-Bildschirm“ · PC (Chrome/Edge) → Installieren-Symbol in der Adressleiste.
 - **Lernstand:** bleibt nur im Browser deines Geräts. Sicherung: ▶ Lernpfad → Profil → „Datei exportieren“; auf einem anderen Gerät dort „Sicherung laden“.
 - **Online-Dienste:** Wörterbuch-Aussprache und Ersatzstimme sind aus, bis du sie unter ▶ Lernpfad → Profil → Stimmen & Audio einschaltest.

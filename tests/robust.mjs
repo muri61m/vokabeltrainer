@@ -27,7 +27,7 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(f).pipe(res);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const URL_APP = `http://127.0.0.1:${server.address().port}/index.html`;
+const URL_APP = `http://127.0.0.1:${server.address().port}/index.html?direkt`;
 const browser = await pw[BR].launch(BR === "chromium" && process.getuid && process.getuid() === 0 ? { args: ["--no-sandbox"] } : {});
 console.log(`Robustheit: ${BR} · ${URL_APP} · ${browser.version()}`);
 

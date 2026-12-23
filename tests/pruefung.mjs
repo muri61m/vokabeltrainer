@@ -32,7 +32,7 @@ if (!BASE) {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   BASE = `http://127.0.0.1:${server.address().port}/`;
 }
-const URL_APP = BASE.replace(/\/?$/, "/") + "index.html";
+const URL_APP = BASE.replace(/\/?$/, "/") + "index.html?direkt";
 
 // ---------- Gerät ----------
 const SAMSUNG_UA = "Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36";
