@@ -392,7 +392,7 @@ await step("Schalter-Schnellkurs", async () => {
   const { ctx, page, errors } = await openApp("normal");
   await page.evaluate(() => { try { closeModal(); } catch (_) {} document.querySelector('#app-nav [data-nav="practice"]').click(); }); await page.waitForTimeout(300);
   await page.click("#btn-schalter"); await page.waitForTimeout(300);
-  check(await page.evaluate(() => /Mein Weg/.test(document.getElementById("modal-title").textContent) && document.querySelectorAll("#sch-runden button").length === 5), "Knopf „🗺️ Mein Weg am Schalter“ öffnet den Weg mit fünf Schritten");
+  check(await page.evaluate(() => /Schalter-Schnellkurs/.test(document.getElementById("modal-title").textContent) && document.querySelectorAll("#sch-runden button").length === 4 && /Spickzettel/.test(document.getElementById("sch-start").textContent) && !!document.querySelector("#sch-ges button")), "Knopf „⚡ Schalter-Schnellkurs“ öffnet die Übersicht mit Spickzettel und Gesprächen");
   const alt = await page.evaluate(() => JSON.stringify(userStats.schalter || null));
   const r = await page.evaluate(() => {
     const b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = {};
@@ -410,7 +410,7 @@ await step("Schalter-Schnellkurs", async () => {
     st[falsch] = { b: -9, on: 1e99 }; const wieFaellig = vtSchFaellig().length === 1; vtSchMerken(VT_SCH.find((x) => x.id === falsch), true); o.heil = wieFaellig && st[falsch].b === 1 && st[falsch].on === h + 1;
     o.klar = VT_SCH_FAELLE.every((e) => e.hoert.every(([t]) => e.wort.some(([w]) => t.toLowerCase().includes(w)) && VT_SCH_FAELLE.filter((y) => y !== e && !y.wort.some(([w]) => t.toLowerCase().includes(w))).length >= 3));
     const sich = backupData(); userStats.schalter = {}; restoreBackup(sich); o.sicherung = Object.keys(userStats.schalter).length;
-    userStats.schalter = "kaputt"; openSchalter(); o.kaputt = !!document.getElementById("sch-runden");
+    userStats.schalter = "kaputt"; openSchalter(); o.kaputt = !!document.getElementById("sch-start");
     vtSchZettel(); const s = document.getElementById("sch-suche"); const suche = (q) => { s.value = q; s.dispatchEvent(new Event("input")); return [...document.querySelectorAll("#sch-f details")].filter((d) => !d.hidden).map((d) => d.querySelector("summary").textContent); };
     o.lost = suche("lost"); o.frist = suche("Frist"); o.nichts = suche("xyz").length === 0 && /write that down/.test(document.getElementById("sch-leer").textContent); o.mehrwort = suche("lost card").length === 1 && suche("password").length === 1; suche("Vollmacht"); o.vollmacht = [...document.querySelectorAll("#sch-m button")].filter((x) => !x.hidden).some((x) => /We need a power of attorney/.test(x.textContent)); return o;
   });
@@ -460,8 +460,13 @@ await step("Schalter-Schnellkurs", async () => {
 await step("Heute", async () => {
   const { ctx, page, errors } = await openApp("normal", {}, "");
   const sicht = () => page.evaluate(() => { const v = (id) => { const e = document.getElementById(id); return !!e && e.getClientRects().length > 0; }; return { heute: v("heute"), panel: v("ctrl-panel"), stage: v("stage"), zurueck: v("btn-zu-heute"), einfach: v("btn-einfach"), n: [...document.querySelectorAll("button")].filter((b) => b.getClientRects().length).length, schritte: vtHeuteStand().map((x) => x.titel) }; });
+  // Die App startet immer in der normalen Ansicht; die einfache öffnet nur der Knopf, auch wenn ein Gerät sie sich früher gemerkt hat
+  await page.evaluate(() => { for (const k of ["vt_ansicht_v1", "vt_ansicht_v2"]) localStorage.setItem(k, "einfach"); }); await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2500);
   let s = await sicht();
-  check(s.heute && !s.panel && !s.stage && s.n <= 4 && s.schritte.length === 2, "Neue Nutzer sehen nur eine Aufgabe, einen Knopf und drei Bereiche", JSON.stringify(s));
+  check(s.panel && s.stage && s.einfach && !s.heute, "App startet in der normalen Ansicht, die einfache ist nur ein Knopf", JSON.stringify(s));
+  await page.evaluate(() => document.getElementById("splash")?.click()); await page.waitForTimeout(700);
+  await page.click("#btn-einfach"); await page.waitForTimeout(400); s = await sicht();
+  check(s.heute && !s.panel && !s.stage && s.n <= 5 && s.schritte.length === 2, "Einfache Ansicht: eine Aufgabe, ein Knopf, drei Bereiche und der Weg zurück", JSON.stringify(s));
   await page.click("#heute-los button"); await page.waitForTimeout(300);
   check(/Schritt 1/.test(await page.evaluate(() => document.getElementById("modal-title").textContent)), "„Los geht’s“ startet den ersten Schritt");
   await page.click("#modal-close"); await page.waitForTimeout(300); s = await sicht();
@@ -479,16 +484,20 @@ await step("Heute", async () => {
   check(s.stage && s.zurueck && !s.heute && !s.panel, "Übung zeigt nur die Aufgabe und „✕“", JSON.stringify(s));
   await page.click("#btn-zu-heute"); await page.waitForTimeout(300); s = await sicht();
   const nachRunde = s.heute; await page.evaluate(() => { openSchalter(); document.querySelector("#sch-alle button").click(); }); await page.waitForTimeout(400); s = await sicht();
-  check(nachRunde && s.panel && s.stage && s.einfach && !s.heute, "„Alle Übungen und Menü“ zeigt die volle Ansicht", JSON.stringify(s));
-  await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2500); s = await sicht();
-  const bleibt = s.panel && !s.heute; await page.evaluate(() => document.getElementById("btn-einfach").click()); await page.waitForTimeout(400); s = await sicht();
-  check(bleibt && s.heute && !s.panel, "Die Wahl bleibt nach dem Neuladen, „Einfache Ansicht“ führt zurück", JSON.stringify(s));
+  const ausWeg = nachRunde && s.panel && s.stage && s.einfach && !s.heute;
+  await page.evaluate(() => { document.getElementById("btn-einfach").click(); [...document.querySelectorAll("#heute-mehr button")].find((b) => /Normale Ansicht/.test(b.textContent)).click(); }); await page.waitForTimeout(400); s = await sicht();
+  check(ausWeg && s.panel && s.stage && !s.heute, "„← Normale Ansicht“ führt aus „Heute“ und „Mein Weg“ zurück", JSON.stringify(s));
+  await page.evaluate(() => document.getElementById("btn-einfach").click()); await page.waitForTimeout(300); await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2500); s = await sicht();
+  const normal = s.panel && !s.heute; await page.evaluate(() => { document.getElementById("splash")?.remove(); document.getElementById("btn-einfach").click(); }); await page.waitForTimeout(400); s = await sicht(); const heute = s.heute;
+  await page.evaluate(() => history.back()); await page.waitForTimeout(500); s = await sicht(); const taste = s.panel && !s.heute && await page.evaluate(() => typeof vtHeute === "function");
+  await page.evaluate(() => document.getElementById("btn-einfach").click()); await page.waitForTimeout(400); s = await sicht();
+  check(normal && heute && taste && s.heute && !s.panel, "Nach dem Neuladen wieder normal; Zurück-Taste führt aus „Heute“ zur normalen Ansicht", JSON.stringify({ normal, heute, taste, ...s }));
   const fokus = await page.evaluate(() => {
     const v = (q) => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0; }, n = (q) => [...document.querySelectorAll(q)].filter((x) => x.getClientRects().length).length, aktiv = () => [...document.querySelectorAll("#app-nav button")].filter((x) => x.getClientRects().length && x.getAttribute("aria-current") === "page").map((x) => x.textContent).join(), o = {}, alt = JSON.stringify(userStats);
     vtHeute(); o.leiste = n("#app-nav button") === 3 && aktiv() === "☀️Heute"; document.querySelector("#app-nav [data-schalter]").click(); o.weg = aktiv() === "🗺️Mein Weg" && v("#app-nav") && !v("#modal-close") && n("#sch-runden button") === 5;
     document.querySelector("#app-nav [data-zettel]").click(); o.zettel = aktiv() === "📋Spickzettel" && v("#sch-suche"); document.querySelector('#app-nav [data-nav="practice"]').click(); o.zurueck = aktiv() === "☀️Heute" && v("#heute") && !v("#modal");
     vtSchRunde(0); o.lernen = !v("#app-nav") && v("#modal-balken") && v("#modal-close") && n("#sch-nav button") === 1 && !!document.getElementById("modal").classList.contains("voll"); document.getElementById("modal-close").click(); o.zu = v("#app-nav") && v("#heute");
-    const st = vtHeuteStand; vtHeuteStand = () => st().map((x) => ({ ...x, fertig: true })); vtHeute(); o.fertig = /Für heute geschafft/.test(document.getElementById("heute").textContent) && /App jetzt schließen/.test(document.getElementById("heute").textContent) && n("#heute button") === 0; vtHeuteStand = st;
+    const st = vtHeuteStand; vtHeuteStand = () => st().map((x) => ({ ...x, fertig: true })); vtHeute(); o.fertig = /Für heute geschafft/.test(document.getElementById("heute").textContent) && /App jetzt schließen/.test(document.getElementById("heute").textContent) && n("#heute button") === 1; vtHeuteStand = st;
     userStats = JSON.parse(alt); vtHeute(); return o;
   });
   check(Object.values(fokus).every(Boolean), "Fokus: drei Bereiche unten, beim Lernen nur die Aufgabe, danach „Für heute geschafft“", JSON.stringify(fokus));

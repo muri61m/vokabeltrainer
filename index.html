@@ -1600,7 +1600,7 @@ body.ud-open.focus-mode .ud-nav{display:none!important}
     <button id="readMore" type="button" class="btn text-[#49c0f8]">📚 Lesetexte</button>
     <button type="button" class="btn text-[#7ee32f]" data-course="uni">🏫 Uni-Start ab null</button>
     <button type="button" class="btn text-[#49c0f8]" data-course="phrasebook">💬 Sätze für Bewerbungen</button>
-    <button type="button" class="btn text-[#ffc800]" data-schalter>🗺️ Mein Weg am Schalter</button>
+    <button type="button" class="btn text-[#ffc800]" data-schalter>⚡ Schalter-Schnellkurs</button>
     <button id="office-entry" class="btn text-[#49c0f8]" type="button">🏫 Front Office</button>
     <button id="moreTools" type="button" class="btn text-[#7ee32f]">➕ Lern-Studio</button>
     <button id="btn-stats" type="button" class="btn text-[#7ee32f]">📊 Fortschritt</button>
@@ -1660,12 +1660,12 @@ body.ud-open.focus-mode .ud-nav{display:none!important}
 <main class="w-full max-w-4xl mx-auto px-3.5 pb-10 flex-1">
   <section id="heute" aria-label="Heute lernen"></section>
   <div id="lern-kopf"><button type="button" id="btn-zu-heute" class="chip" data-ansicht="heute" aria-label="Beenden, zurück zu Heute">✕</button><span id="lern-balken" class="weg-balken" aria-hidden="true"><span></span></span></div>
-  <button type="button" id="btn-einfach" class="btn" data-ansicht="einfach">☀️ Einfache Ansicht</button>
-  <button type="button" id="btn-schalter" class="sch-cta" data-schalter>🗺️ Mein Weg am Schalter <small>Front Office ab null: Sätze, Gespräche, Spickzettel</small></button>
+  <button type="button" id="btn-schalter" class="sch-cta" data-schalter>⚡ Schalter-Schnellkurs <small>Front Office ab null: Sätze, Gespräche, Spickzettel</small></button>
   <div id="vt-plan-bar" class="vt-plan-bar" role="region" aria-label="Tagesplan">
     <span class="vt-plan-txt"><b>📅 Tagesplan</b> <span id="vt-plan-text">wird berechnet …</span></span>
     <span class="vt-plan-acts"><button id="btn-quick-pathdue" type="button" class="chip text-[#49c0f8]" hidden title="Fällige Lernkarten im Lernpfad wiederholen">🗺️ Lernpfad</button><button id="btn-quick-unidue" type="button" class="chip text-[#7ee32f]" hidden title="Fällige Sätze im Uni-Start wiederholen">🏫 Uni-Start</button><button id="vt-plan-problem" type="button" class="chip text-[#ff7373]" hidden>🧩 Problemwörter</button><button id="vt-plan-go" type="button" class="duo-btn-primary px-3.5 py-2 text-xs">▶ Heute lernen</button></span>
   </div>
+  <button type="button" id="btn-einfach" class="btn" data-ansicht="einfach">☀️ Einfache Ansicht</button>
   <div class="flex items-end justify-between gap-2 mb-2">
     <div><h1 id="mode-title" class="text-lg font-black"></h1><div id="session-label" class="text-xs font-bold text-[#9bb0ba]"></div></div>
     <div class="text-right text-xs font-extrabold"><div class="flex justify-end items-center gap-1 mb-1"><button type="button" class="mute-btn" aria-pressed="false" aria-label="Ton stumm schalten" title="Ton an – tippen zum Stummschalten">🔊</button><button id="btn-focus-on" type="button" class="chip text-[#7ee32f]" title="Nur die Aufgabe zeigen, alles andere ausblenden (Taste F)">🎯 Fokus</button><button id="btn-report" type="button" class="chip text-[#ffc800]" title="Fehler in dieser Aufgabe melden (bleibt auf dem Gerät)" aria-label="Fehler melden">⚑<span class="hidden sm:inline"> Melden</span></button></div><div id="hud-pos" class="text-[#49c0f8]"></div><div class="text-[#9bb0ba]"><span id="hud-combo"></span> · <span id="hud-xp"></span></div></div>
@@ -4087,6 +4087,7 @@ function vtSchMarkiert(en, woerter) {
   return h;
 }
 const vtSchWorte = (e) => `<div class="sch-wort">🔑 ${e.wort.map(([a, b]) => `<b lang="en">${esc(a)}</b> = ${esc(b)}`).join(" · ")}</div>`;
+const vtSchWegName = (z) => (vtEinfach() ? z + " Mein Weg" : z === "←" ? "← Übersicht" : "⚡ Übersicht");
 function vtSchFenster(titel, html, anteil, seite) { openModal(titel, html); vtVoll(anteil, seite); $("modal-body").scrollTop = 0; return $("modal-body"); }
 /* MEIN WEG: fünf Schritte, erst 18 Sätze in vier Schritten, dann ganze Gespräche. VT_SCH_KANN = „Danach kannst du …“ */
 const VT_SCH_KANN = ["begrüßen, nachfragen und Zeit gewinnen", "helfen, wenn Karte, Technik oder Unterlagen Probleme machen", "Fragen zu Zahlung, Frist und Prüfung beantworten", "zu Austausch und Bewerbung antworten und den Weg zeigen", "ganze Gespräche am Schalter führen"];
@@ -4095,7 +4096,31 @@ function vtSchWeg() {
   const o = vtSchOffeneRunde();
   return { x, jetzt: o >= 0 ? o : x[4].da < x[4].von ? 4 : -1 };
 }
+/* Übersicht in der normalen Ansicht */
+function vtSchUebersicht() {
+  const faellig = vtSchFaellig(), offen = vtSchOffeneRunde(), n = VT_SCH.filter(vtSchGelernt).length;
+  const gN = VT_SCH_GESPRAECHE.filter((g) => vtSchG()[g.id]).length, gOffen = VT_SCH_GESPRAECHE.find((g) => !vtSchG()[g.id]) || VT_SCH_GESPRAECHE.find((g) => vtSchG()[g.id] !== 2);
+  vtSchFenster("⚡ Schalter-Schnellkurs", `<div>Du musst nicht jedes Wort verstehen: <b>Erkenne das Schlüsselwort und antworte mit einem festen Satz.</b></div>
+    <div id="sch-start" class="grid gap-2"></div>
+    <div class="font-black">1. Kurze Sätze lernen <span class="muted">${n} von ${VT_SCH.length}</span></div><div id="sch-runden" class="grid gap-2"></div>
+    <div class="font-black">2. Verstehen üben</div><div id="sch-hoeren" class="grid gap-2"></div>
+    <div class="font-black">3. Grammatik in 3 Minuten <span class="muted">${VT_SCH_GRAM.filter(vtSchGrDa).length} von ${VT_SCH_GRAM.length}</span></div><div id="sch-gram" class="grid gap-2"></div>
+    <div class="font-black">4. Ganze Gespräche führen <span class="muted">${gN} von ${VT_SCH_GESPRAECHE.length}</span></div><div id="sch-ges" class="grid gap-2"></div>
+    <details class="panel sch-info"><summary>So lernst du am schnellsten</summary><p>1. Satz anhören und zweimal laut nachsprechen. In der Lautschrift ist GROSS betont. Der Ton zeigt es genauer.</p><p>2. Aus dem Kopf sagen, erst dann nachsehen. Unsicheres kommt gleich noch einmal.</p><p>3. Jeden Tag ein Schritt oder ein Gespräch, dazu die fälligen Sätze.</p><p>4. Abends 2 Minuten wiederholen, schlafen, morgens vor dem Dienst noch einmal.</p><p>5. Im Dienst den Spickzettel offen lassen. Danach antippen, was schwer war.</p></details>
+    <div class="muted text-xs">Gebühren, Fristen und Zuständigkeiten sind Beispiele. Prüfe mit deinem Team, was bei euch gilt. Tippe keine echten Namen oder Nummern ein.</div>`);
+  const s = $("sch-start"), z = "duo-btn-secondary py-3", li = "btn w-full text-left";
+  if (faellig.length) s.append(btn(`🔁 ${faellig.length} ${faellig.length === 1 ? "Satz" : "Sätze"} wiederholen`, () => vtSchUeben(faellig, "Wiederholen"), "duo-btn-primary py-3"));
+  else if (offen >= 0) s.append(btn(`▶ Schritt ${offen + 1} starten`, () => vtSchRunde(offen), "duo-btn-primary py-3"));
+  else if (gOffen) s.append(btn(`▶ Gespräch: ${gOffen.titel}`, () => vtSchGWahl(gOffen), "duo-btn-primary py-3"));
+  s.append(btn("📋 Spickzettel für den Dienst", vtSchZettel, z));
+  VT_SCH_RUNDEN.forEach((r, i) => $("sch-runden").append(btn(`${r.x.every(vtSchGelernt) ? "✅" : i + 1 + "."} ${r.t}`, () => vtSchRunde(i), li)));
+  $("sch-hoeren").append(btn("🎧 Probe: Was will die Person?", () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true), li), btn(`⏱️ Blitzrunde: schnell antworten${Number(userStats.blitz) > 0 ? " · Rekord " + Math.min(8, Number(userStats.blitz)) + " von 8" : ""}`, vtSchBlitz, li), btn("🔢 Namen, Nummern, Datum, Betrag", vtSchHoeren, li), btn(`📈 Wochen-Check${vtWocheLetzter() ? " · zuletzt " + vtWocheLetzter().p + " von 10" : ""}`, vtWoche, li));
+  if (vtSchRec()) $("sch-hoeren").append(btn(`🎤 Sprechen prüfen: ${userStats.sprechen === true ? "an" : "aus"}`, () => { if (userStats.sprechen === true) userStats.sprechen = false; else delete userStats.sprechen; save.stats(); toast(userStats.sprechen === false ? "Sprechen prüfen ist aus." : "Tippe beim nächsten Satz auf „🎤 Sprechen prüfen“."); openSchalter(); }, li));
+  VT_SCH_GRAM.forEach((m) => $("sch-gram").append(btn(`${vtSchGrDa(m) ? "✅" : "🧩"} ${m.titel}`, () => vtSchGrammatik(m), li)));
+  $("sch-ges").append(btn(`💬 ${VT_SCH_GESPRAECHE.length} Gespräche ansehen und führen`, vtSchGespraeche, li));
+}
 function openSchalter() {
+  if (!vtEinfach()) return vtSchUebersicht();
   const w = vtSchWeg(), li = "btn w-full text-left";
   vtSchFenster("Mein Weg", `<div id="sch-runden" class="grid gap-1"></div>${w.jetzt < 0 ? `<div class="font-black">🏆 Alle 5 Schritte geschafft. Die App wiederholt weiter mit dir.</div>` : ""}
     <details class="sch-info" id="sch-extra"><summary>Mehr üben (freiwillig)</summary>
@@ -4112,7 +4137,7 @@ function openSchalter() {
   $("sch-hoeren").append(btn("🎧 Probe: Was will die Person?", () => vtSchUeben(shuffle(VT_SCH_FAELLE).slice(0, 5), "Probe am Schalter", true), li), btn(`⏱️ Blitzrunde: schnell antworten${Number(userStats.blitz) > 0 ? " · Rekord " + Math.min(8, Number(userStats.blitz)) + " von 8" : ""}`, vtSchBlitz, li), btn("🔢 Namen, Nummern, Datum, Betrag", vtSchHoeren, li), btn(`📈 Wochen-Check${vtWocheLetzter() ? " · zuletzt " + vtWocheLetzter().p + " von 10" : ""}`, vtWoche, li), btn("🏫 14 kleine Situationen (Uni-Start)", () => { closeModal(); window.vtCourse.open("uni"); }, li));
   if (vtSchRec()) $("sch-hoeren").append(btn(`🎤 Sprechen prüfen: ${userStats.sprechen === true ? "an" : "aus"}`, () => { if (userStats.sprechen === true) userStats.sprechen = false; else delete userStats.sprechen; save.stats(); toast(userStats.sprechen === false ? "Sprechen prüfen ist aus." : "Tippe beim nächsten Satz auf „🎤 Sprechen prüfen“."); openSchalter(); $("sch-extra").open = true; }, li));
   VT_SCH_GRAM.forEach((m) => $("sch-gram").append(btn(`${vtSchGrDa(m) ? "✅" : "🧩"} ${m.titel}`, () => vtSchGrammatik(m), li)));
-  if (vtEinfach()) $("sch-alle").append(btn("☰ Alle Übungen und Menü", () => { closeModal(); vtAnsicht("alle"); toast("Zurück geht es mit „☀️ Einfache Ansicht“."); }, li));
+  if (vtEinfach()) $("sch-alle").append(btn("← Normale Ansicht", () => { closeModal(); vtAnsicht("alle"); }, li));
 }
 /* Kennenlernen, je Bildschirm eine Sache: erst hören, was die Person sagt, dann die eigene Antwort */
 function vtSchRunde(nr) {
@@ -4135,7 +4160,7 @@ function vtHeuteNaechster() { return vtHeuteStand().find((x) => !x.fertig); }
 function vtWeiter() { vtHeute(); const n = vtHeuteNaechster(); if (n) vtHeuteStart(n); }
 const vtWeiterText = () => { const n = vtHeuteNaechster(); return n ? `Weiter: ${n.kurz}` : "Fertig für heute"; };
 const vtImTag = () => vtEinfach() && vtHeuteOffen();
-function vtSchEndKnoepfe(haupt) { $("sch-nav").append(btn(vtWeiterText(), vtWeiter, (haupt === false ? "duo-btn-secondary" : "duo-btn-primary") + " py-3"), btn("🗺️ Mein Weg", openSchalter, "chip")); }
+function vtSchEndKnoepfe(haupt) { $("sch-nav").append(btn(vtWeiterText(), vtWeiter, (haupt === false ? "duo-btn-secondary" : "duo-btn-primary") + " py-3"), btn(vtSchWegName("🗺️"), openSchalter, "chip")); }
 /* Üben: erst Thema am Schlüsselwort erkennen, dann die Antwort aus dem Kopf laut sagen */
 function vtSchUeben(liste, name, probe) {
   const reihe = shuffle(liste).map((e) => ({ e, mal: 0 })), gesamt = reihe.length, sicher = new Set(), neu = new Set(liste.filter((e) => !vtSchGelernt(e)).map((e) => e.id));
@@ -4179,7 +4204,7 @@ function vtSchUeben(liste, name, probe) {
     if (name === "Abendrunde") { userStats.abendTag = start; save.stats(); } else if (name !== "Wiederholen") { if (neu.size && !probe) userStats.schalterRunde = start; vtHeuteErledigt(); } else { userStats.schalterWdh = dayStamp(); save.stats(); }
     vtSchFenster("⚡ Geschafft!", `<div class="panel space-y-2"><div class="big">🏆 ${sicher.size} von ${gesamt} auf Anhieb</div><div>${probe && neu.size ? "Neue Sätze lernst du in den Schritten 1 bis 4. Erst dann merkt sich die App deinen Stand." : sicher.size === gesamt ? name === "Abendrunde" ? "Sehr gut! Im Schlaf festigt sich das. Morgen früh fragt dich die App noch einmal." : "Sehr gut! Die App fragt dich in den nächsten Tagen noch einmal." : "Die unsicheren Sätze kommen morgen wieder."}</div></div><div id="sch-nav" class="grid gap-2"></div>`);
     if (vtImTag()) return vtSchEndKnoepfe();
-    $("sch-nav").append(btn("🗺️ Mein Weg", openSchalter, "duo-btn-primary py-3"), btn("📋 Spickzettel für den Dienst", vtSchZettel, "duo-btn-secondary py-3"));
+    $("sch-nav").append(btn(vtSchWegName("🗺️"), openSchalter, "duo-btn-primary py-3"), btn("📋 Spickzettel für den Dienst", vtSchZettel, "duo-btn-secondary py-3"));
   };
   if (reihe.length) frage(); else openSchalter();
 }
@@ -4205,7 +4230,7 @@ function vtSchZettel() {
     $("sch-rb").hidden = Boolean(q);
     $("sch-leer").textContent = n ? "" : "Kein Treffer. Sag: „Could you write that down, please?“";
   });
-  if (!vtEinfach()) $("sch-nav").append(btn("← Mein Weg", openSchalter, "duo-btn-secondary py-3"));
+  if (!vtEinfach()) $("sch-nav").append(btn(vtSchWegName("←"), openSchalter, "duo-btn-secondary py-3"));
 }
 /* Kleine Wörter für den Anfang und das Ende eines Gesprächs */
 const VT_SCH_KLEIN = [["Good morning!", "Guten Morgen!"], ["Yes, of course.", "Ja, natürlich."], ["Here you are.", "Bitte schön."], ["Thank you for waiting.", "Danke fürs Warten."], ["You're welcome.", "Gern geschehen."], ["Have a nice day!", "Schönen Tag noch!"], ["Goodbye!", "Auf Wiedersehen!"]];
@@ -4240,7 +4265,7 @@ function vtSchGespraeche() {
   const n = VT_SCH_GESPRAECHE.filter((g) => vtSchG()[g.id]).length;
   vtSchFenster("💬 Ganze Gespräche", `<div>Du sitzt am Schalter. Die Person spricht, du antwortest. Alle Sätze aus deinem Front-Office-Leitfaden kommen vor.</div><div class="muted">${n} von ${VT_SCH_GESPRAECHE.length} geführt · 🟡 mit Auswahl · ✅ frei gesprochen</div><div id="sch-liste" class="grid gap-2"></div><div id="sch-nav" class="grid gap-2"></div>`);
   VT_SCH_GESPRAECHE.forEach((g) => $("sch-liste").append(btn(`${[g.icon, "🟡", "✅"][Number(vtSchG()[g.id]) || 0] || g.icon} ${g.titel}`, () => vtSchGWahl(g), "btn w-full text-left")));
-  $("sch-nav").append(btn("← Mein Weg", openSchalter, "duo-btn-secondary py-3"));
+  $("sch-nav").append(btn(vtSchWegName("←"), openSchalter, "duo-btn-secondary py-3"));
 }
 function vtSchGWahl(g) {
   vtSchFenster(`${g.icon} ${g.titel}`, `<div id="sch-start" class="grid gap-2"></div><details class="sch-info"><summary>Ganzes Gespräch lesen und anhören</summary><div id="sch-text" class="grid gap-2"></div></details>`);
@@ -4343,7 +4368,7 @@ function vtSchGrUeben(m) {
     userStats.schalterGrTag = dayStamp(); save.stats();
     vtSchFenster("🧩 Geschafft!", `<div class="panel space-y-2"><div class="big">🏆 ${gut} von ${reihe.length} auf Anhieb</div><div>${esc(m.regel)}</div></div><div id="sch-nav" class="grid gap-2"></div>`);
     if (vtImTag()) return vtSchEndKnoepfe();
-    $("sch-nav").append(btn("Noch einmal üben", () => vtSchGrUeben(m), "duo-btn-secondary py-3"), btn("🗺️ Mein Weg", openSchalter, "duo-btn-secondary py-3"));
+    $("sch-nav").append(btn("Noch einmal üben", () => vtSchGrUeben(m), "duo-btn-secondary py-3"), btn(vtSchWegName("🗺️"), openSchalter, "duo-btn-secondary py-3"));
   };
   schritt();
 }
@@ -4390,7 +4415,7 @@ function vtSchMikro(en) {
   const knopf = btn("🎤 Sprechen prüfen", () => {
     if (userStats.sprechen === true) return hoere();
     aus.innerHTML = `<div class="sch-l">Die App zeigt dir, welche Wörter ankamen. Dafür schickt dein Browser die Aufnahme meist an seinen Anbieter, zum Beispiel Google oder Apple. Sprich nur Übungssätze, keine echten Namen oder Nummern.</div><div class="grid gap-2 sch-frage"></div>`;
-    aus.querySelector(".sch-frage").append(btn("Nein, danke", () => { userStats.sprechen = false; save.stats(); box.innerHTML = `<div class="muted">Ausgeschaltet. Einschalten kannst du es in „Mein Weg“ unter „Mehr üben“.</div>`; }, "duo-btn-secondary py-3"), btn("Einschalten", () => { userStats.sprechen = true; save.stats(); hoere(); }, "duo-btn-primary py-3"));
+    aus.querySelector(".sch-frage").append(btn("Nein, danke", () => { userStats.sprechen = false; save.stats(); box.innerHTML = `<div class="muted">Ausgeschaltet. Einschalten kannst du es ${vtEinfach() ? "in „Mein Weg“ unter „Mehr üben“" : "in der Übersicht des Schnellkurses"}.</div>`; }, "duo-btn-secondary py-3"), btn("Einschalten", () => { userStats.sprechen = true; save.stats(); hoere(); }, "duo-btn-primary py-3"));
   }, "btn w-full");
   box.append(knopf, aus); return box;
 }
@@ -4424,7 +4449,7 @@ function vtWoche() {
   if (!vtWocheBereit()) return toast("Lerne zuerst die Schritte 1 bis 4. Dann ist der Wochen-Check für dich da.");
   const alt = vtWocheLetzter();
   vtSchFenster("📈 Wochen-Check", `<div class="panel space-y-2"><div class="big">10 Fragen, etwa 4 Minuten</div><div>Nur Sätze und Muster, die du schon gelernt hast. Was noch nicht sitzt, kommt danach öfter.</div></div>${vtWocheListe().length ? `<div class="font-black">Deine letzten Ergebnisse</div><div>${vtWocheVerlauf()}</div>` : ""}<div id="sch-nav" class="grid gap-2"></div>`);
-  $("sch-nav").append(btn(alt && !vtWocheDran() ? "▶ Zur Übung starten (zählt nicht)" : "▶ Starten", () => vtWocheLauf(vtWocheDran()), "duo-btn-primary py-3"), btn("← Mein Weg", openSchalter, "duo-btn-secondary py-3"));
+  $("sch-nav").append(btn(alt && !vtWocheDran() ? "▶ Zur Übung starten (zählt nicht)" : "▶ Starten", () => vtWocheLauf(vtWocheDran()), "duo-btn-primary py-3"), btn(vtSchWegName("←"), openSchalter, "duo-btn-secondary py-3"));
 }
 function vtWocheLauf(zaehlt) {
   const fr = vtWocheFragen(), schwach = []; let i = 0, p = 0;
@@ -4448,7 +4473,7 @@ function vtWocheLauf(zaehlt) {
     const v = vor && zaehlt ? n - vor.p : 0;
     vtSchFenster("📈 Dein Ergebnis", `<div class="panel space-y-2"><div class="big">🏆 ${n} von 10</div><div>${!zaehlt ? "Nur zur Übung, das Ergebnis wird nicht gespeichert." : !vor ? "Das ist dein Startwert. Nächste Woche siehst du, wie du dich verbessert hast." : v > 0 ? `${v} mehr als beim letzten Mal. Sehr gut!` : v < 0 ? "Etwas weniger als beim letzten Mal. Die schwachen Sätze kommen jetzt öfter." : "Genauso viel wie beim letzten Mal."}</div>${zaehlt && schwach.some((q) => q.e || q.m) ? `<div class="muted">Das kommt morgen wieder: ${[...new Set(schwach.filter((q) => q.e || q.m).map((q) => (q.e ? q.e.en : q.m.titel)))].map(esc).join(" · ")}</div>` : ""}</div>${vtWocheListe().length ? vtWocheVerlauf() : ""}<div id="sch-nav" class="grid gap-2"></div>`);
     if (vtImTag()) return vtSchEndKnoepfe();
-    $("sch-nav").append(btn("🗺️ Mein Weg", openSchalter, "duo-btn-secondary py-3"));
+    $("sch-nav").append(btn(vtSchWegName("🗺️"), openSchalter, "duo-btn-secondary py-3"));
   };
   schritt();
 }
@@ -4488,7 +4513,7 @@ function vtSchBlitz() {
     const best = Math.max(0, Math.min(8, Number(userStats.blitz) || 0)); userStats.blitz = Math.max(best, gut); vtHeuteErledigt();
     vtSchFenster("⏱️ Blitzrunde geschafft!", `<div class="panel space-y-2"><div class="big">🏆 ${gut} von ${fr.length} rechtzeitig</div><div>${gut > best ? "Neuer Rekord!" : "Dein Rekord: " + best + " von 8"}</div></div><div id="sch-nav" class="grid gap-2"></div>`);
     if (vtImTag()) return vtSchEndKnoepfe();
-    $("sch-nav").append(btn("Noch einmal", vtSchBlitz, "duo-btn-secondary py-3"), btn("🗺️ Mein Weg", openSchalter, "duo-btn-secondary py-3"));
+    $("sch-nav").append(btn("Noch einmal", vtSchBlitz, "duo-btn-secondary py-3"), btn(vtSchWegName("🗺️"), openSchalter, "duo-btn-secondary py-3"));
   };
   schritt();
 }
@@ -4548,20 +4573,20 @@ function vtSchHoeren() {
       onEnter($("sch-in"), () => { if ($("sch-in").value.trim()) pruefen($("sch-in").value.trim()); });
     }
   };
-  const ende = () => { vtSchFenster("🔢 Fertig!", `<div class="panel space-y-2"><div class="big">🏆 ${gut} von ${arten.length} verstanden</div><div>Im Dienst hilft immer: <b lang="en">Could you write that down, please?</b></div></div><div id="sch-nav" class="grid gap-2"></div>`); $("sch-nav").append(btn("Noch einmal", vtSchHoeren, "duo-btn-primary py-3"), btn("← Mein Weg", openSchalter, "duo-btn-secondary py-3")); };
+  const ende = () => { vtSchFenster("🔢 Fertig!", `<div class="panel space-y-2"><div class="big">🏆 ${gut} von ${arten.length} verstanden</div><div>Im Dienst hilft immer: <b lang="en">Could you write that down, please?</b></div></div><div id="sch-nav" class="grid gap-2"></div>`); $("sch-nav").append(btn("Noch einmal", vtSchHoeren, "duo-btn-primary py-3"), btn(vtSchWegName("←"), openSchalter, "duo-btn-secondary py-3")); };
   vtSchFenster("🔢 Namen und Nummern", `<div class="panel space-y-2 sch-l"><p>Studierende nennen oft Nummern, buchstabieren ihren Namen oder sagen ein Datum. Das übst du hier mit erfundenen Angaben.</p><p>🔑 <b lang="en">oh</b> = 0, wie zero<br>🔑 <b lang="en">double three</b> = 33<br>🔑 <b lang="en">thirteen</b> = 13, <b lang="en">thirty</b> = 30<br>🔑 Achtung: <b lang="en">E</b> klingt wie „i“, <b lang="en">I</b> wie „ai“, <b lang="en">A</b> wie „ei“, <b lang="en">W</b> wie „dabbel-ju“, <b lang="en">Z</b> wie „sed“ (in den USA „sie“)</p></div><div id="sch-nav" class="grid gap-2"></div>`);
-  $("sch-nav").append(btn("▶ 8 Aufgaben starten", schritt, "duo-btn-primary py-3"), btn("🔤 ABC und Ziffern anhören", () => { closeModal(); window.vtCourse.alphabet(); }, "duo-btn-secondary py-3"), btn("← Mein Weg", openSchalter, "duo-btn-secondary py-3"));
+  $("sch-nav").append(btn("▶ 8 Aufgaben starten", schritt, "duo-btn-primary py-3"), btn("🔤 ABC und Ziffern anhören", () => { closeModal(); window.vtCourse.alphabet(); }, "duo-btn-secondary py-3"), btn(vtSchWegName("←"), openSchalter, "duo-btn-secondary py-3"));
 }
 document.addEventListener("click", (e) => { const t = e.target.closest; if (!t) return; if (e.target.closest("[data-schalter]")) openSchalter(); else if (e.target.closest("[data-zettel]")) vtSchZettel(); });
 /* ===== EINFACHE ANSICHT „HEUTE“ =====
    Für Anfänger: ein Knopf führt durch den Tag (1. Sätze wiederholen, 2. ein Schritt im Schalter-Schnellkurs, 3. Wörter nach Tagesplan).
-   Alles andere bleibt hinter „Alle Übungen und Menü“. Die Wahl merkt sich dieses Gerät (vt_ansicht_v2: einfach | alle). */
-const VT_ANSICHT_KEY = "vt_ansicht_v2"; /* v2: Mit dem neuen Uni-Kurs beginnen alle einmal wieder in der einfachen Ansicht */
-function vtEinfach() { let w = window.__vtAnsicht || ""; if (!w) try { w = localStorage.getItem(VT_ANSICHT_KEY) || ""; } catch (_) {} return w !== "alle"; }
+   Auf Murats Wunsch vom 23.12.2026 startet die App immer in der normalen Ansicht. Die einfache öffnet nur der Knopf „☀️ Einfache Ansicht“;
+   sie gilt bis „← Normale Ansicht“ oder bis zum nächsten Start und wird deshalb nicht gespeichert. */
+function vtEinfach() { return window.__vtAnsicht === "einfach"; }
 function vtAnsicht(w) {
-  window.__vtAnsicht = w; try { localStorage.setItem(VT_ANSICHT_KEY, w); } catch (_) {}
+  window.__vtAnsicht = w;
   document.body.classList.toggle("einfach", w !== "alle"); vtOrderCache = null; vtNavName();
-  if (w !== "alle") { window.hideExtra?.(); vtHeute(); } else { document.body.classList.remove("heute-offen"); if (!document.body.classList.contains("course-open")) restartMode(); updateSmartHero(); }
+  if (w !== "alle") { window.hideExtra?.(); vtHeute(); vtZurueckMerken(1); } else { document.body.classList.remove("heute-offen"); if (!document.body.classList.contains("course-open")) restartMode(); updateSmartHero(); }
   window.scrollTo(0, 0);
 }
 function vtHeuteErledigt() { userStats.schalterTag = dayStamp(); save.stats(); }
@@ -4610,6 +4635,7 @@ function vtHeuteZeichnen() {
     const spaeter = vtAbendSpaeter() ? "In etwa 45 Minuten wartet hier noch eine Abendrunde: 2 Minuten. Wenn du dann schon schläfst, macht das nichts." : vtStunde() < 17 && sa && userStats.abendTag !== dayStamp() ? "Heute Abend ab 17 Uhr wartet hier noch eine Abendrunde: 2 Minuten." : sa ? "Morgen früh wiederholst du die Sätze kurz vor dem Dienst." : "Morgen geht es hier weiter.";
     box.innerHTML = `<div class="heute-seite heute-fertig"><div class="pokal" aria-hidden="true">🏆</div><h1>Für heute geschafft!</h1><p>${was ? `Heute gelernt: ${was}. ` : ""}Du kannst die App jetzt schließen.</p><p>${spaeter}</p><div id="heute-mehr" class="grid gap-2"></div></div>`;
   }
+  $("heute-mehr").append(btn("← Normale Ansicht", () => vtAnsicht("alle"), "btn w-full"));
   try { updateSmartHero(); } catch (_) {}
   if ($("backup-reminder") && $("backup-reminder").classList.contains("show")) $("heute-mehr").append(btn("💾 Lernstand sichern", openData, "btn w-full"));
 }
@@ -4627,12 +4653,12 @@ window.vtPfadFertig = (n) => { if (n > 0) { userStats.pfadTag = dayStamp(); save
 const vtHeuteKnopf = () => (vtImTagschritt() ? `<button type="button" class="duo-btn-primary w-full py-3" data-ansicht="weiter">${esc(vtWeiterText())}</button>` : vtEinfach() ? '<button type="button" class="duo-btn-primary w-full py-3" data-ansicht="heute">☀️ Weiter mit Heute</button>' : "");
 /* In der einfachen Ansicht heißt der Bereich oben „Heute“ */
 function vtNavName() { const b = document.querySelector('#app-nav [data-nav="practice"]'); if (b) b.innerHTML = vtEinfach() ? '<span aria-hidden="true">☀️</span>Heute' : "Üben"; }
-/* ZURÜCK-TASTE des Handys: beendet in der einfachen Ansicht zuerst die Aufgabe und führt zu „Heute“, erst danach verlässt sie die App */
-/* Stufe 1: Aufgabe oder Bereich über „Heute“, Stufe 2: Fenster über einer laufenden Aufgabe (zum Beispiel „Melden“) */
-function vtZurueckMerken(stufe = 1) { if (!vtEinfach()) return; try { const da = Number(history.state && history.state.vt) || 0; if (da < stufe) history.pushState({ vt: stufe }, ""); } catch (_) {} }
+/* ZURÜCK-TASTE des Handys: beendet in der einfachen Ansicht zuerst die Aufgabe und führt zu „Heute“, danach zur normalen Ansicht */
+/* Stufe 1: „Heute“, Stufe 2: Aufgabe oder Bereich über „Heute“, Stufe 3: Fenster über einer laufenden Aufgabe (zum Beispiel „Melden“) */
+function vtZurueckMerken(stufe = 2) { if (!vtEinfach()) return; try { const da = Number(history.state && history.state.vt) || 0; if (da < stufe) history.pushState({ vt: stufe }, ""); } catch (_) {} }
 window.addEventListener("popstate", () => {
   if (!vtEinfach()) return;
-  if (!$("modal").classList.contains("hidden")) dismissModal(); else if (!vtHeuteOffen() || document.body.classList.contains("course-open")) document.querySelector('#app-nav [data-nav="practice"]').click();
+  if (!$("modal").classList.contains("hidden")) dismissModal(); else if (!vtHeuteOffen() || document.body.classList.contains("course-open")) document.querySelector('#app-nav [data-nav="practice"]').click(); else vtAnsicht("alle");
 });
 function vtNavAktiv(seite) {
   if (!vtEinfach()) return;
@@ -4652,7 +4678,7 @@ let officePart=-1
 function officePool(){return BY_ID.frontoffice.pairs.filter(p=>officePart<0||p.section===officePart)}
 function openOffice(){
  const r=BY_ID.frontoffice
- openModal('🏫 Front Office · Schalter & Infodesk',`<p class="muted"><button type="button" class="btn text-[#ffc800]" data-schalter>🗺️ Mein Weg am Schalter</button> <button type="button" class="btn text-[#7ee32f]" data-course="uni">🏫 Einfache Sätze für Bewerbungen</button></p><p class="muted">Die folgenden Karten sind Fachenglisch ab B1. Zuständigkeiten, Kontakte, Gebühren und Fristen dienen nur als Beispiele. Verwende im Dienst die aktuellen Angaben deiner Hochschule.</p>
+ openModal('🏫 Front Office · Schalter & Infodesk',`<p class="muted"><button type="button" class="btn text-[#ffc800]" data-schalter>⚡ Schalter-Schnellkurs</button> <button type="button" class="btn text-[#7ee32f]" data-course="uni">🏫 Einfache Sätze für Bewerbungen</button></p><p class="muted">Die folgenden Karten sind Fachenglisch ab B1. Zuständigkeiten, Kontakte, Gebühren und Fristen dienen nur als Beispiele. Verwende im Dienst die aktuellen Angaben deiner Hochschule.</p>
  <div class="space-y-2"><label for="office-group">Themenbereich</label>
  <select class="select w-full" id="office-group"><option value="-1">Alle Bereiche gemischt</option>${officeGroups.map((g,i)=>`<option value="${i}">${esc(g.title)}</option>`).join('')}</select>
  <div id="office-count" class="muted"></div>
@@ -7891,7 +7917,7 @@ function openModal(title, html) {
   $("modal-title").textContent = title;
   $("modal-body").innerHTML = html;
   $("modal").classList.remove("hidden");
-  vtZurueckMerken(vtImTagschritt() || (!vtHeuteOffen() && !document.body.classList.contains("course-open")) ? 2 : 1);
+  vtZurueckMerken(vtImTagschritt() || (!vtHeuteOffen() && !document.body.classList.contains("course-open")) ? 3 : 2);
 }
 /* Ganzer Bildschirm in der einfachen Ansicht. anteil (0 bis 1): Lernbildschirm mit Balken statt Überschrift; seite: Bereich mit Leiste unten */
 function vtVoll(anteil, seite) {
@@ -9594,6 +9620,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-23", "Die gewohnte Ansicht ist wieder da und immer die Startseite. „Heute“ und „Mein Weg“ findest du jetzt hinter einem Knopf: „☀️ Einfache Ansicht“."],
   ["2026-12-23", "Neu aufgeräumt: Du siehst nur noch, was jetzt dran ist, und lernst eine Sache nach der anderen. „Mein Weg“ zeigt deine 5 Schritte."],
   ["2026-12-22", "Lektorat: 4 Textstellen verbessert (z. B. Gespräch „Studierendenausweis verloren“, Verben mit Präposition)."],
   ["2026-12-22", "Lernmethoden aus der Forschung: neue Sätze zweimal aus dem Kopf, Abendrunde vor dem Schlafen, Wenn-dann-Pläne, wechselnde Stimmen, Blitzrunde und „Was war heute am Schalter?“."],
@@ -10090,7 +10117,7 @@ try {
   updateProgress();
   wordOfDay();
   startSession("cat_01_start");
-  window.__vtAnsicht = vtEinfach() ? "einfach" : "alle"; /* gilt für diesen Tab, auch wenn ein zweiter umschaltet */
+  window.__vtAnsicht = vtEinfach() ? "einfach" : "alle";
   document.body.classList.toggle("einfach", vtEinfach()); vtNavName();
   if ($("welcome-card")) $("welcome-card").classList.remove("hidden");
   selfTest();
@@ -15835,7 +15862,7 @@ const uni = (()=>{
       '<div class="ud-preview"><div><strong>'+english(unit.lines[0][0])+'</strong>'+F(p(unit.lines[0][1]))+'</div>'+g('🔊 Anhören',()=>speak(unit.lines[0][0]),'ud-hear')+'</div>')+
      btn(active?'▶ Weiterlernen':count?'▶ Einheit starten':'▶ Mit Satz 1 starten',()=>study(id))+'</div>':
      '<h2>Alle 14 Situationen geübt</h2>'+v('Wiederhole jetzt die Sätze ohne Vorlage oder übe das Gespräch noch einmal.')+btn('Sätze wiederholen',()=>repeat(false))
-   return '<div class="ud-start">'+head+'<button type="button" class="sch-cta" data-schalter>🗺️ Mein Weg am Schalter <small>Front Office ab null: Sätze, Gespräche, Spickzettel</small></button>'+
+   return '<div class="ud-start">'+head+'<button type="button" class="sch-cta" data-schalter>⚡ Schalter-Schnellkurs <small>Front Office ab null: Sätze, Gespräche, Spickzettel</small></button>'+
      (f.length?'<div class="ud-due">'+g('🔁 '+f.length+(f.length===1?' Satz ist':' Sätze sind')+' fällig · Wiederholen',()=>repeat(true),'on')+'</div>':'')+
      S(intro)+
      top(A('Deine 14 Situationen'),learned().length?g('🔁 Geübte Sätze',()=>repeat(false),'ud-repeat'):'')+

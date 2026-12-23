@@ -24,6 +24,7 @@ Beauftragt von Murat am 22.12.2026. Jede Etappe wird einzeln gebaut, doppelt gep
 | 7 | Wochen-Check: 10 Fragen vom Schalter, Ergebnis im Vergleich zur Vorwoche | sichtbarer Fortschritt, schwache Sätze kommen öfter | fertig |
 | 8 | Lernmethoden aus der Forschung: neue Sätze zweimal mit Abstand abrufen, Abendrunde und Morgen-Start, Wenn-dann-Pläne, wechselnde Stimmen, Blitzrunde, Rückblick nach dem Dienst | jede Methode als eigener Prüfpunkt, Tag bleibt bei etwa 15 bis 20 Minuten | fertig |
 | 9 | Fokus auf Lernen (beauftragt am 23.12.2026): beim Öffnen eine Aufgabe und ein Knopf, beim Lernen eine Sache je Bildschirm, der Uni-Stoff als ein Weg mit 5 Schritten, drei Bereiche unten | höchstens 4 Knöpfe auf der Startseite, beim Lernen kein Menü, klares Ende „Für heute geschafft“ | fertig |
+| 10 | Zurück zur gewohnten Ansicht (beauftragt am 23.12.2026): Die App startet immer in der normalen Ansicht wie vor Etappe 1, die einfache gibt es nur über den Knopf „☀️ Einfache Ansicht“ | Startseite wie Version 14, dazu genau ein neuer Knopf; „← Normale Ansicht“ und Zurück-Taste führen zurück | fertig |
 
 ### Quellen zu Etappe 8
 
@@ -35,6 +36,7 @@ Beauftragt von Murat am 22.12.2026. Jede Etappe wird einzeln gebaut, doppelt gep
 
 ## Regeln für jede Etappe
 
-- Kein Lernstand geht verloren; die volle Ansicht bleibt mit einem Tipp erreichbar.
+- Kein Lernstand geht verloren.
+- Die App startet in der normalen Ansicht. Die einfache Ansicht bleibt ein Knopf und wird nicht wieder zur Startseite, außer Murat wünscht es. Aussehen und Aufbau der normalen Ansicht bleiben gleich.
 - Texte in einfachem Deutsch, britisches Englisch.
 - Eigene Prüfpunkte, alle Tests grün, unabhängige Zweitprüfung, Live-Abgleich.
