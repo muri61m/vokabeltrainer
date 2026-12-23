@@ -27,6 +27,9 @@ try {
   if (process.argv[2]) await p.screenshot({ path: path.join(process.argv[2], "auswahl.png") });
   await p.tap('#auswahl [data-design="gelb"]'); await p.waitForSelector(".course");
   pruef(new URL(p.url()).pathname === "/gelb/index.html", "Knopf „English Club“ öffnet den English Club");
+  if (process.argv[2]) { await p.evaluate(() => closeSheet()); await p.screenshot({ path: path.join(process.argv[2], "club.png") }); }
+  await p.evaluate(() => { closeSheet(); home(); }); await p.tap(".zurAuswahl"); await p.waitForSelector("#auswahl"); pruef(true, "English Club: Knopf „Auswahl“ auf der Startseite führt zurück");
+  await p.tap('#auswahl [data-design="gelb"]'); await p.waitForSelector(".course");
   await p.evaluate(() => { closeSheet(); profile(); }); await p.tap('button:has-text("Design wechseln")'); await p.waitForSelector("#auswahl");
   pruef(await p.locator('[data-design="gelb"] em').count() === 1, "Zurück zur Auswahl, zuletzt benutztes Design markiert");
   await p.tap('#auswahl [data-design="dunkel"]'); await p.waitForFunction(() => typeof window.vtCourse === "object", null, { timeout: 30000 });
