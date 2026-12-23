@@ -75,7 +75,7 @@ async function tour(page) {
   await t("zurück zu Üben", () => { const b = [...document.querySelectorAll("#app-nav button")].find((x) => x.innerText.trim() === "Üben"); b && b.click(); });
   await t("Statistik", () => { const b = document.getElementById("btn-stats"); b && b.click(); });
   await t("Fenster zu", () => { const b = document.getElementById("modal-close"); b && b.click(); });
-  await t("Einfache Ansicht „Heute“", () => { vtAnsicht("einfach"); if (!document.querySelector("#heute-schritte button")) throw new Error("„Heute“ ist leer"); });
+  await t("Einfache Ansicht „Heute“", () => { vtAnsicht("einfach"); if (!document.querySelector("#heute-los button, .heute-fertig")) throw new Error("„Heute“ ist leer"); });
   await t("volle Ansicht", () => { vtAnsicht("alle"); });
   await t("Selbsttest", () => { window.__diag = runDiagnostics(); });
   return { out, bad };

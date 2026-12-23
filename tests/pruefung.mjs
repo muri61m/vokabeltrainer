@@ -392,11 +392,11 @@ await step("Schalter-Schnellkurs", async () => {
   const { ctx, page, errors } = await openApp("normal");
   await page.evaluate(() => { try { closeModal(); } catch (_) {} document.querySelector('#app-nav [data-nav="practice"]').click(); }); await page.waitForTimeout(300);
   await page.click("#btn-schalter"); await page.waitForTimeout(300);
-  check(await page.evaluate(() => /Schalter-Schnellkurs/.test(document.getElementById("modal-title").textContent) && !!document.getElementById("sch-start")), "Knopf „⚡ Schalter-Schnellkurs“ öffnet den Kurs");
+  check(await page.evaluate(() => /Mein Weg/.test(document.getElementById("modal-title").textContent) && document.querySelectorAll("#sch-runden button").length === 5), "Knopf „🗺️ Mein Weg am Schalter“ öffnet den Weg mit fünf Schritten");
   const alt = await page.evaluate(() => JSON.stringify(userStats.schalter || null));
   const r = await page.evaluate(() => {
     const b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = {};
-    userStats.schalter = {}; vtSchRunde(1); for (let i = 0; i < 3; i++) b(/Weiter/).click(); b(/Jetzt üben/).click();
+    userStats.schalter = {}; vtSchRunde(1); for (let i = 0; i < 7; i++) b(/Weiter/).click(); b(/Jetzt üben/).click();
     let n = 0, falsch = false; const erste = new Set();
     while (document.getElementById("sch-wahl") && n++ < 40) {
       const kn = [...document.querySelectorAll("#sch-wahl button")]; o.vier = kn.length === 4 && o.vier !== false;
@@ -410,7 +410,7 @@ await step("Schalter-Schnellkurs", async () => {
     st[falsch] = { b: -9, on: 1e99 }; const wieFaellig = vtSchFaellig().length === 1; vtSchMerken(VT_SCH.find((x) => x.id === falsch), true); o.heil = wieFaellig && st[falsch].b === 1 && st[falsch].on === h + 1;
     o.klar = VT_SCH_FAELLE.every((e) => e.hoert.every(([t]) => e.wort.some(([w]) => t.toLowerCase().includes(w)) && VT_SCH_FAELLE.filter((y) => y !== e && !y.wort.some(([w]) => t.toLowerCase().includes(w))).length >= 3));
     const sich = backupData(); userStats.schalter = {}; restoreBackup(sich); o.sicherung = Object.keys(userStats.schalter).length;
-    userStats.schalter = "kaputt"; openSchalter(); o.kaputt = !!document.getElementById("sch-start");
+    userStats.schalter = "kaputt"; openSchalter(); o.kaputt = !!document.getElementById("sch-runden");
     vtSchZettel(); const s = document.getElementById("sch-suche"); const suche = (q) => { s.value = q; s.dispatchEvent(new Event("input")); return [...document.querySelectorAll("#sch-f details")].filter((d) => !d.hidden).map((d) => d.querySelector("summary").textContent); };
     o.lost = suche("lost"); o.frist = suche("Frist"); o.nichts = suche("xyz").length === 0 && /write that down/.test(document.getElementById("sch-leer").textContent); o.mehrwort = suche("lost card").length === 1 && suche("password").length === 1; suche("Vollmacht"); o.vollmacht = [...document.querySelectorAll("#sch-m button")].filter((x) => !x.hidden).some((x) => /We need a power of attorney/.test(x.textContent)); return o;
   });
@@ -419,7 +419,7 @@ await step("Schalter-Schnellkurs", async () => {
   check(r.lost.length === 1 && /Karte verloren/.test(r.lost[0]) && r.frist.length === 1 && r.nichts && r.vollmacht && r.mehrwort, "Spickzettel findet deutsche und englische Schlüsselwörter", JSON.stringify([r.lost, r.frist]));
   await page.evaluate((a) => { const v = JSON.parse(a); if (v) userStats.schalter = v; else delete userStats.schalter; save.stats(); closeModal(); vtCourse.open("uni"); }, alt); await page.waitForTimeout(400);
   await page.click("#vp [data-schalter]"); await page.waitForTimeout(300);
-  check(await page.evaluate(() => !!document.getElementById("sch-start") && !document.getElementById("modal").classList.contains("hidden")), "Schnellkurs öffnet sich auch aus dem Uni-Start");
+  check(await page.evaluate(() => !!document.getElementById("sch-runden") && !document.getElementById("modal").classList.contains("hidden")), "Schnellkurs öffnet sich auch aus dem Uni-Start");
   const g = await page.evaluate(() => {
     const b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = { fehlt: vtSchFehlend(), kaputt: [] };
     userStats.schalterG = {};
@@ -459,30 +459,54 @@ await step("Schalter-Schnellkurs", async () => {
 // Einfache Ansicht „Heute“: Start, ganzer Tag, Fenster schließen, Umschalten, Neuladen, Wörter für den Schalter zuerst
 await step("Heute", async () => {
   const { ctx, page, errors } = await openApp("normal", {}, "");
-  const sicht = () => page.evaluate(() => { const v = (id) => { const e = document.getElementById(id); return !!e && e.getClientRects().length > 0; }; return { heute: v("heute"), panel: v("ctrl-panel"), stage: v("stage"), zurueck: v("btn-zu-heute"), einfach: v("btn-einfach"), n: [...document.querySelectorAll("button")].filter((b) => b.getClientRects().length).length, schritte: [...document.querySelectorAll("#heute-schritte button")].map((b) => b.innerText.replace(/\s+/g, " ")) }; });
+  const sicht = () => page.evaluate(() => { const v = (id) => { const e = document.getElementById(id); return !!e && e.getClientRects().length > 0; }; return { heute: v("heute"), panel: v("ctrl-panel"), stage: v("stage"), zurueck: v("btn-zu-heute"), einfach: v("btn-einfach"), n: [...document.querySelectorAll("button")].filter((b) => b.getClientRects().length).length, schritte: vtHeuteStand().map((x) => x.titel) }; });
   let s = await sicht();
-  check(s.heute && !s.panel && !s.stage && s.n <= 16 && s.schritte.length === 2, "Neue Nutzer sehen die einfache Ansicht „Heute“", JSON.stringify(s));
+  check(s.heute && !s.panel && !s.stage && s.n <= 4 && s.schritte.length === 2, "Neue Nutzer sehen nur eine Aufgabe, einen Knopf und drei Bereiche", JSON.stringify(s));
   await page.click("#heute-los button"); await page.waitForTimeout(300);
-  check(/Runde 1/.test(await page.evaluate(() => document.getElementById("modal-title").textContent)), "„Jetzt lernen“ startet den ersten Schritt");
+  check(/Schritt 1/.test(await page.evaluate(() => document.getElementById("modal-title").textContent)), "„Los geht’s“ startet den ersten Schritt");
   await page.click("#modal-close"); await page.waitForTimeout(300); s = await sicht();
   check(s.heute && !s.stage, "Fenster schließen führt zurück zu „Heute“", JSON.stringify(s));
   const tag = await page.evaluate(() => {
     const b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = {};
-    vtSchUeben(VT_SCH_RUNDEN[0].x, "Runde 1"); let r1 = 0; while (b(/Antwort zeigen/) && r1++ < 30) { b(/Antwort zeigen/).click(); b(/Konnte ich/).click(); } o.zweimal = r1 === 12;
-    o.knopf = !!b(/Weiter mit Heute/); b(/Weiter mit Heute/).click(); o.st = vtHeuteStand().map((x) => x.icon + x.fertig); o.naechstes = vtSchNaechstes().text;
-    userStats.schalter.r1.on = vtSchTag(); vtHeute(); o.wdh = vtHeuteStand().map((x) => x.icon + x.fertig); vtHeuteStand()[0].los(); b(/Antwort zeigen/).click(); b(/Konnte ich/).click(); b(/Weiter mit Heute/).click(); o.wdhFertig = vtHeuteStand().map((x) => x.icon + x.fertig);
+    vtSchUeben(VT_SCH_RUNDEN[0].x, "Schritt 1"); let r1 = 0; while (b(/Antwort zeigen/) && r1++ < 30) { b(/Antwort zeigen/).click(); b(/Konnte ich/).click(); } o.zweimal = r1 === 12;
+    o.knopf = /^Weiter: 5 neue Wörter$/.test((b(/^Weiter/) || {}).textContent); b(/^Weiter/).click(); o.kette = /Neue Wörter/.test(document.getElementById("modal-title").textContent); vtHeute(); o.st = vtHeuteStand().map((x) => x.icon + x.fertig); o.naechstes = vtSchNaechstes().text;
+    userStats.schalter.r1.on = vtSchTag(); vtHeute(); o.wdh = vtHeuteStand().map((x) => x.icon + x.fertig); vtHeuteStand()[0].los(); b(/Antwort zeigen/).click(); b(/Konnte ich/).click(); b(/^Weiter/).click(); vtHeute(); o.wdhFertig = vtHeuteStand().map((x) => x.icon + x.fertig);
     const w = vtNewOrder().map((p) => p.en); o.woerter = w.indexOf("card") >= 0 && w.indexOf("card") < 20 && w.indexOf("nickname") > 60; o.gleich = new Set(vtNewOrder()).size === w.length; return o;
   });
-  check(tag.zweimal && tag.knopf && tag.st.join() === "⚡true,🌱false" && /Runde 2/.test(tag.naechstes) && tag.wdh.join() === "🔁false,⚡true,🌱false" && tag.wdhFertig[0] === "🔁true", "Tag läuft Schritt für Schritt weiter", JSON.stringify(tag));
+  check(tag.zweimal && tag.knopf && tag.st.join() === "⚡true,🌱false" && tag.kette && /Schritt 2/.test(tag.naechstes) && tag.wdh.join() === "🔁false,⚡true,🌱false" && tag.wdhFertig[0] === "🔁true", "Tag läuft Schritt für Schritt weiter", JSON.stringify(tag));
   check(tag.woerter && tag.gleich, "Neue Wörter beginnen mit Grundwörtern und Wörtern für den Schalter", JSON.stringify(tag));
   await page.evaluate(() => { startSession("unlearned_only", vtNewCandidates(2), "new"); }); await page.waitForTimeout(400); s = await sicht();
-  check(s.stage && s.zurueck && !s.heute && !s.panel, "Übung zeigt nur die Aufgabe und „← Heute“", JSON.stringify(s));
+  check(s.stage && s.zurueck && !s.heute && !s.panel, "Übung zeigt nur die Aufgabe und „✕“", JSON.stringify(s));
   await page.click("#btn-zu-heute"); await page.waitForTimeout(300); s = await sicht();
-  const nachRunde = s.heute; await page.evaluate(() => [...document.querySelectorAll("#heute-mehr button")].pop().click()); await page.waitForTimeout(400); s = await sicht();
+  const nachRunde = s.heute; await page.evaluate(() => { openSchalter(); document.querySelector("#sch-alle button").click(); }); await page.waitForTimeout(400); s = await sicht();
   check(nachRunde && s.panel && s.stage && s.einfach && !s.heute, "„Alle Übungen und Menü“ zeigt die volle Ansicht", JSON.stringify(s));
   await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2500); s = await sicht();
   const bleibt = s.panel && !s.heute; await page.evaluate(() => document.getElementById("btn-einfach").click()); await page.waitForTimeout(400); s = await sicht();
   check(bleibt && s.heute && !s.panel, "Die Wahl bleibt nach dem Neuladen, „Einfache Ansicht“ führt zurück", JSON.stringify(s));
+  const fokus = await page.evaluate(() => {
+    const v = (q) => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0; }, n = (q) => [...document.querySelectorAll(q)].filter((x) => x.getClientRects().length).length, aktiv = () => [...document.querySelectorAll("#app-nav button")].filter((x) => x.getClientRects().length && x.getAttribute("aria-current") === "page").map((x) => x.textContent).join(), o = {}, alt = JSON.stringify(userStats);
+    vtHeute(); o.leiste = n("#app-nav button") === 3 && aktiv() === "☀️Heute"; document.querySelector("#app-nav [data-schalter]").click(); o.weg = aktiv() === "🗺️Mein Weg" && v("#app-nav") && !v("#modal-close") && n("#sch-runden button") === 5;
+    document.querySelector("#app-nav [data-zettel]").click(); o.zettel = aktiv() === "📋Spickzettel" && v("#sch-suche"); document.querySelector('#app-nav [data-nav="practice"]').click(); o.zurueck = aktiv() === "☀️Heute" && v("#heute") && !v("#modal");
+    vtSchRunde(0); o.lernen = !v("#app-nav") && v("#modal-balken") && v("#modal-close") && n("#sch-nav button") === 1 && !!document.getElementById("modal").classList.contains("voll"); document.getElementById("modal-close").click(); o.zu = v("#app-nav") && v("#heute");
+    const st = vtHeuteStand; vtHeuteStand = () => st().map((x) => ({ ...x, fertig: true })); vtHeute(); o.fertig = /Für heute geschafft/.test(document.getElementById("heute").textContent) && /App jetzt schließen/.test(document.getElementById("heute").textContent) && n("#heute button") === 0; vtHeuteStand = st;
+    userStats = JSON.parse(alt); vtHeute(); return o;
+  });
+  check(Object.values(fokus).every(Boolean), "Fokus: drei Bereiche unten, beim Lernen nur die Aufgabe, danach „Für heute geschafft“", JSON.stringify(fokus));
+  // Hinweisleiste verdeckt den Knopf nicht, ehrliche Vorschau, Einzahl, Zurück-Taste
+  const drum = await page.evaluate(async () => {
+    const o = {}, w = (ms) => new Promise((r) => setTimeout(r, ms)), alt = JSON.stringify(userStats), v = (q) => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0; };
+    vtHeute(); vtBar("vt-upd-done", "✓ <b>App aktualisiert</b> · Version 99, Stand 01.01.2027: " + "Neues in dieser Version. ".repeat(6), [["OK", null, true], ["Neuigkeiten", null]]); await w(100);
+    const k = document.querySelector("#heute-los button").getBoundingClientRect(), l = document.getElementById("vt-upd-done").getBoundingClientRect(); o.hoehe = Math.round(l.height); const da = document.elementsFromPoint(k.left + k.width / 2, k.top + k.height / 2).filter((e) => !e.closest("#splash"))[0]; /* Der Startbildschirm liegt nach dem Neuladen noch darüber */ o.oben = da ? da.tagName + (da.closest("[id]") || {}).id : "nichts"; o.leiste = l.height < 240 && document.querySelector("#heute-los button").contains(da);
+    vtSchRunde(0); o.leisteWeg = !v("#vt-upd-done"); closeModal(); document.getElementById("vt-upd-done").remove();
+    const d = () => document.getElementById("heute-danach").textContent; vtHeute(); o.danach = /Lückensätze/.test(d());
+    userStats.schalterTag = dayStamp(); vtHeute(); o.nurWoerter = /neue Wörter/.test(document.querySelector("#heute h1").textContent) && /Danach heute: .*Lückensätze/.test(d());
+    const srs = srsMap; srsMap = { [makePairId(ALL[0])]: { level: 1, nextDue: Date.now() - 1000, errors: 0 } }; vtHeute(); o.einzahl = document.querySelector("#heute h1").textContent === "1 fälliges Wort" && /Dieses Wort/.test(document.getElementById("heute").textContent) && /neue Wörter, Lückensätze/.test(d()); srsMap = srs;
+    userStats = JSON.parse(alt); userStats.schalter = {}; for (const r of VT_SCH_RUNDEN.slice(0, 3)) for (const e of r.x) userStats.schalter[e.id] = { b: 2, on: vtSchTag() + 2 }; delete userStats.schalterTag; delete userStats.schalterVor; vtHeute(); o.woche = !vtWocheDran() && (/Wochen-Check/.test(d()) || Boolean(vtWocheLetzter()));
+    userStats = JSON.parse(alt); vtHeute(); vtHeuteStart(vtHeuteNaechster()); const offen = v("#modal"); history.back(); await w(300); o.zurueck = offen && !v("#modal") && v("#heute") && v("#app-nav");
+    startSession("unlearned_only", vtNewCandidates(2), "new"); vtZurueckMerken(); openModal("Test", "x"); history.back(); await w(300); const nochDa = !v("#modal") && v("#stage") && !v("#heute"); history.back(); await w(300); o.zurueckZweimal = nochDa && v("#heute");
+    vtTagschritt(); vtCourse.trainCards(); openModal("Test", "x"); history.back(); await w(300); const karte = !v("#modal") && v("#vp"); history.back(); await w(300); o.zurueckKarten = karte && v("#heute") && !document.body.classList.contains("tagschritt"); return o;
+  });
+  check(Object.values(drum).every(Boolean), "Hinweis verdeckt „Los geht’s“ nicht, Vorschau und Einzahl stimmen, Zurück-Taste beendet die Aufgabe", JSON.stringify(drum));
   await page.evaluate(() => vtCourse.open("course")); await page.waitForTimeout(500); const kurs = await page.evaluate(() => document.getElementById("vp") && document.getElementById("vp").getClientRects().length > 0);
   await page.evaluate(() => document.querySelector('#app-nav [data-nav="practice"]').click()); await page.waitForTimeout(400); s = await sicht();
   check(kurs && s.heute, "Lernpfad öffnet sich, „Üben“ führt zurück zu „Heute“", JSON.stringify(s));
@@ -511,13 +535,13 @@ await step("Heute", async () => {
     window.vtStundeTest = 18; o.ohne = !abend(); for (const e of VT_SCH_RUNDEN[0].x) vtSchMerken(e, true); o.zuFrueh = !abend(); userStats.schalterNeu.um -= 46 * 60000; window.vtStundeTest = 16; o.vor17 = !abend(); window.vtStundeTest = 18; o.da = !!abend() && !abend().fertig && /6 Sätze/.test(abend().text);
     abend().los(); let n = 0; while (b(/Antwort zeigen/) && n++ < 20) { b(/Antwort zeigen/).click(); b(/Konnte ich/).click(); } o.einmal = n === 6; o.fertig = abend().fertig; { const um = userStats.schalterNeu.um; vtSchNeuVormerken("r1"); o.um = userStats.schalterNeu.um === um && abend().fertig; vtSchNeuVormerken("f9"); o.neuerAbend = userStats.abendTag !== dayStamp(); userStats.schalterNeu.ids.pop(); } o.abstand = userStats.schalter.r1.b === 1 && userStats.schalter.r1.on === h + 1;
     window.vtStundeTest = 7; userStats.schalter.r1.on = h; o.morgen = /Vor dem Dienst/.test(vtHeuteStand().find((x) => x.icon === "🔁").titel); userStats.schalter.r1.on = h + 1; delete window.vtStundeTest;
-    vtSchRunde(1); o.plan = /Wenn ich „lost“ höre, dann sage ich: I can print a new card/.test(document.getElementById("modal-body").textContent); vtSchRunde(0); o.plan2 = /Wenn jemand an den Schalter kommt, dann sage ich/.test(document.getElementById("modal-body").textContent);
+    vtSchRunde(1); b(/^Weiter/).click(); o.plan = /Wenn ich „lost“ höre, dann sage ich: I can print a new card/.test(document.getElementById("modal-body").textContent); vtSchRunde(0); o.plan2 = /Wenn jemand an den Schalter kommt, dann sage ich/.test(document.getElementById("modal-body").textContent);
     for (const e of VT_SCH_RUNDEN[1].x) userStats.schalter[e.id] = { b: 2, on: h + 2 }; vtSchBlitz(); o.zeit = !!document.querySelector(".sch-zeit"); for (let i = 0; i < 8; i++) { b(/Gesagt/).click(); b(i ? /✅ Ja/ : /🔁 Nein/).click(); } o.blitz = userStats.blitz === 7 && /7 von 8|geschafft/.test(document.getElementById("modal-title").textContent + document.getElementById("modal-body").textContent) && userStats.schalterTag === dayStamp();
     { const s = VT_SCH_BLITZ_SEK.slice(); VT_SCH_BLITZ_SEK[0] = VT_SCH_BLITZ_SEK[1] = 0.05; vtSchBlitz(); for (let i = 0; i < 8; i++) { await w(120); b(/✅ Ja/).click(); } o.zuSpaet = /0 von 8/.test(document.getElementById("modal-body").textContent); VT_SCH_BLITZ_SEK[0] = s[0]; VT_SCH_BLITZ_SEK[1] = s[1]; }
     vtSchBlitz(); closeModal(); await w(100); o.zu = document.getElementById("modal").classList.contains("hidden");
-    vtSchRueckblick(); const f = [...document.querySelectorAll("#sch-liste button")], k = (t) => f.find((x) => t.test(x.textContent)); k(/Zahlung/).click(); k(/Zahlung/).click(); k(/Weg/).click(); b(/Speichern/).click(); o.schwer = !userStats.schalter.f5 && !userStats.schalter.f12 && userStats.schalterOft.f12 === 1 && /Runde 3/.test(vtSchNaechstes().text) && !vtWocheBereit(); openSchalter(); o.gleich = !!b(/Runde 3 starten/); { const sch = userStats.schalter; userStats.schalter = {}; o.erst1 = vtSchOffeneRunde() === 0; userStats.schalter = sch; }
+    vtSchRueckblick(); const f = [...document.querySelectorAll("#sch-liste button")], k = (t) => f.find((x) => t.test(x.textContent)); k(/Zahlung/).click(); k(/Zahlung/).click(); k(/Weg/).click(); b(/Speichern/).click(); o.schwer = !userStats.schalter.f5 && !userStats.schalter.f12 && userStats.schalterOft.f12 === 1 && /Schritt 3/.test(vtSchNaechstes().text) && !vtWocheBereit(); openSchalter(); o.gleich = /Schritt 3/.test(document.querySelector("#sch-runden .jetzt").textContent); { const sch = userStats.schalter; userStats.schalter = {}; o.erst1 = vtSchOffeneRunde() === 0; userStats.schalter = sch; }
     vtSchRueckblick(); { const g = [...document.querySelectorAll("#sch-liste button")], z = g.find((x) => /Karte verloren/.test(x.textContent)); z.click(); z.click(); g.find((x) => /Weg/.test(x.textContent)).click(); b(/Speichern/).click(); } o.gelernt = userStats.schalter.f1.b === 1 && userStats.schalter.f1.on === h + 1 && userStats.schalterOft.f12 === 1 && userStats.schalterOft.f1 === 1;
-    userStats.schalterOft.f12 = 5; vtSchZettel(); o.oben = /Weg/.test(document.querySelector("#sch-f details summary").textContent); userStats.schalterOft = userStats.schalterNeu = userStats.blitz = "kaputt"; vtSchZettel(); vtHeute(); openSchalter(); o.heil = !!document.getElementById("sch-start");
+    userStats.schalterOft.f12 = 5; vtSchZettel(); o.oben = /Weg/.test(document.querySelector("#sch-f details summary").textContent); userStats.schalterOft = userStats.schalterNeu = userStats.blitz = "kaputt"; vtSchZettel(); vtHeute(); openSchalter(); o.heil = !!document.getElementById("sch-runden");
     const S0 = speechSynthesis.getVoices; speechSynthesis.getVoices = () => [{ lang: "en-GB", name: "a" }, { lang: "en-US", name: "b" }, { lang: "de-DE", name: "c" }]; const ak = new Set(Array.from({ length: 60 }, vtSchAkzent)); speechSynthesis.getVoices = () => [{ lang: "en-GB", name: "a" }]; o.stimmen = ak.has("en-GB") && ak.has("en-US") && ak.size === 2 && vtSchAkzent() === null; speechSynthesis.getVoices = S0;
     userStats = JSON.parse(alt); save.stats(); vtHeute(); return o;
   });
@@ -534,11 +558,11 @@ await step("Heute", async () => {
       const b = kn(/Weiter zu Satz|Jetzt ausprobieren|Antwort vergleichen|Laut geübt|^Weiter$/); const alle = [...vp().querySelectorAll("button")].filter((x) => /Laut geübt/.test(x.textContent)); (alle[0] || b)?.click(); await w(60);
     }
     o.vorher = vc.uniDue(); vtHeute(); const s = () => vtHeuteStand().find((x) => x.icon === "🔁"); o.text = s() ? s().text : "";
-    if (o.vorher) { s().los(); await w(200); for (let i = 0; i < 40 && !/Wiederholung beendet/.test(vp().textContent); i++) { const wahl = [...vp().querySelectorAll("#ud-options button")]; for (const x of wahl.length ? falschZuerst(wahl) : []) { if (!vp().querySelector("#ud-options button")) break; x.click(); await w(30); } kn(/^Weiter$/)?.click(); await w(60); } o.knopf = !!kn(/Weiter mit Heute/); kn(/Weiter mit Heute/).click(); await w(100); }
+    if (o.vorher) { s().los(); await w(200); for (let i = 0; i < 40 && !/Wiederholung beendet/.test(vp().textContent); i++) { const wahl = [...vp().querySelectorAll("#ud-options button")]; for (const x of wahl.length ? falschZuerst(wahl) : []) { if (!vp().querySelector("#ud-options button")) break; x.click(); await w(30); } kn(/^Weiter$/)?.click(); await w(60); } o.nur = !document.getElementById("app-nav").getClientRects().length && !vp().querySelector("nav").getClientRects().length && document.getElementById("btn-zu-heute").getClientRects().length > 0 && !kn(/Übersicht/); o.knopf = !!kn(/^(Weiter: |Fertig für heute)/); vtHeute(); await w(100); }
     o.nachher = s() ? s().text : "weg"; o.heute = document.getElementById("heute").getClientRects().length > 0;
     vc.trainCards(true); await w(200); o.leer = /Keine Karten bereit/.test(vp().textContent); vc.trainCards(); await w(200); o.voll = /1\/\d+/.test(vp().textContent); vtHeute(); return o;
   });
-  check(echt.vorher === 3 && /Uni-Start/.test(echt.text) && echt.knopf && !/Uni-Start/.test(echt.nachher) && echt.heute, "Uni-Start wiederholen bleibt nicht hängen und führt zurück zu „Heute“", JSON.stringify(echt));
+  check(echt.vorher === 3 && /Uni-Start/.test(echt.text) && echt.knopf && echt.nur && !/Uni-Start/.test(echt.nachher) && echt.heute, "Uni-Start wiederholen bleibt nicht hängen und führt zurück zu „Heute“", JSON.stringify(echt));
   check(echt.leer && echt.voll, "Lernpfad-Wiederholung aus „Heute“ zeigt nur fällige Karten", JSON.stringify(echt));
   const mic = await page.evaluate(async () => {
     const w = (ms) => new Promise((r) => setTimeout(r, ms)), b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = {}, alt = userStats.sprechen, R = [window.SpeechRecognition, window.webkitSpeechRecognition]; let sagt = "", start = 0;

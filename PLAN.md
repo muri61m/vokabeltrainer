@@ -23,6 +23,7 @@ Beauftragt von Murat am 22.12.2026. Jede Etappe wird einzeln gebaut, doppelt gep
 | 6 | Sprechen prüfen: Die App hört zu und zeigt, welche Wörter ankamen | freiwillig, funktioniert auch ohne Mikrofon | fertig |
 | 7 | Wochen-Check: 10 Fragen vom Schalter, Ergebnis im Vergleich zur Vorwoche | sichtbarer Fortschritt, schwache Sätze kommen öfter | fertig |
 | 8 | Lernmethoden aus der Forschung: neue Sätze zweimal mit Abstand abrufen, Abendrunde und Morgen-Start, Wenn-dann-Pläne, wechselnde Stimmen, Blitzrunde, Rückblick nach dem Dienst | jede Methode als eigener Prüfpunkt, Tag bleibt bei etwa 15 bis 20 Minuten | fertig |
+| 9 | Fokus auf Lernen (beauftragt am 23.12.2026): beim Öffnen eine Aufgabe und ein Knopf, beim Lernen eine Sache je Bildschirm, der Uni-Stoff als ein Weg mit 5 Schritten, drei Bereiche unten | höchstens 4 Knöpfe auf der Startseite, beim Lernen kein Menü, klares Ende „Für heute geschafft“ | fertig |
 
 ### Quellen zu Etappe 8
 
