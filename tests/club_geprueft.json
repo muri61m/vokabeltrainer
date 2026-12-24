@@ -170,7 +170,9 @@
   {"wort": "Croissants", "grund": "in den Neuigkeiten, von Hand gelesen (geprüft am 24.12.2026)"},
   {"wort": "ausgibst", "grund": "in den Neuigkeiten, von Hand gelesen (geprüft am 24.12.2026)"},
   {"wort": "vorgelesen", "grund": "richtiges Wort in den Neuigkeiten, Version 34 (geprüft am 24.12.2026)"},
-  {"wort": "schaltest", "grund": "richtiges Wort in den Neuigkeiten, Version 34 (geprüft am 24.12.2026)"}
+  {"wort": "schaltest", "grund": "richtiges Wort in den Neuigkeiten, Version 34 (geprüft am 24.12.2026)"},
+  {"wort": "merkt", "grund": "Form von „merken“"},
+  {"wort": "Standardstimme", "grund": "Zusammensetzung aus „Standard“ und „Stimme“"}
  ],
  "texte": [
   {"regel": "Grammatik Deutsch", "text": "Um ein Uhr essen wir zu Mittag.", "grund": "„um ein Uhr“ ist die richtige Form der Uhrzeit (geprüft am 24.12.2026)"},
