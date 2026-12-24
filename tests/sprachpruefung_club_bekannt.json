@@ -35,6 +35,41 @@
    "text": "Please open your books at page thirty-three.",
    "stelle": "at",
    "grund": "britisches Englisch: „open your books at page …“ (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Das Englische macht einen feinen Unterschied zwischen „house“ und „home“.",
+   "stelle": "house",
+   "grund": "zitiertes englisches Wort (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Das Englische macht einen feinen Unterschied zwischen „house“ und „home“.",
+   "stelle": "home",
+   "grund": "zitiertes englisches Wort (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "PRAEP_GEN",
+   "text": "Lass uns wegen ein paar Pence keine Haarspalterei betreiben.",
+   "stelle": "wegen ein",
+   "grund": "„ein paar“ (einige) wird nicht gebeugt (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "PRP_DAT_AKK",
+   "text": "Die Studierenden müssen ein Bauernhaus in Wales entwerfen.",
+   "stelle": "in",
+   "grund": "Eigenname „Wales“, der Fall ist richtig (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "PRP_DAT_AKK",
+   "text": "Meine Tante möchte ein Bauernhaus in Wales mieten.",
+   "stelle": "in",
+   "grund": "Eigenname „Wales“, der Fall ist richtig (geprüft am 24.12.2026)"
   }
  ]
 }
