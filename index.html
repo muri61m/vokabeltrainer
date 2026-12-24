@@ -1465,9 +1465,9 @@ body.ud-open.focus-mode .ud-nav{display:none!important}
 </head>
 <body class="antialiased selection:bg-sky-500/30"><script>
 /* Auswahl bei jedem Öffnen der Webseite, auch über „index.html“ und das App-Symbol: bisheriges Design oder „English Club“ (Ordner gelb/).
-   Beide Apps haben getrennte Lernstände. Mit „?direkt“ am Ende der Adresse öffnet sich das bisherige Design ohne Auswahl (für die Prüfungen). */
+   Beide Apps haben getrennte Lernstände. Mit „?direkt“ am Ende der Adresse öffnet sich das bisherige Design ohne Auswahl (für die Prüfungen), ebenso mit einer Liste im Link („#liste=“, siehe vtListeAusLink). */
 (() => {
-  if (!/^https?:$/.test(location.protocol) || /[?&]direkt\b/.test(location.search)) return;
+  if (!/^https?:$/.test(location.protocol) || /[?&]direkt\b/.test(location.search) || /^#liste=/.test(location.hash)) return;
   let zuletzt = ""; try { zuletzt = localStorage.getItem("vt_design") || ""; } catch (_) {}
   const merke = (d) => { try { localStorage.setItem("vt_design", d); } catch (_) {} };
   const karte = (id, ziel, titel, text, bild) => `<a class="aw-fenster" data-design="${id}" href="${ziel}"><span class="aw-leiste" aria-hidden="true"><i></i><i></i><i></i></span><img src="auswahl/${bild}.webp" alt="" width="390" height="500"><span class="aw-text"><b>${titel}</b>${zuletzt === id ? "<em>Zuletzt benutzt</em>" : ""}<small>${text}</small><span class="aw-knopf">Öffnen</span></span></a>`;
@@ -8501,13 +8501,34 @@ async function vtListeLesen(f) {
     const b = new Uint8Array(await f.arrayBuffer()); let t;
     if (!ort || !ort.isConnected) return;
     if (b[0] === 255 && b[1] === 254) t = new TextDecoder("utf-16le").decode(b); else { try { t = new TextDecoder("utf-8", { fatal: true }).decode(b); } catch (_) { t = new TextDecoder("windows-1252").decode(b); } }
-    const r = vtListen.ausText(t, vtListen.text(f.name.replace(/\.[^.]*$/, "").replace(/_/g, " ")) || "Meine Liste"), zahl = (l) => new Set(l.k.flatMap((k) => k[2].map((z) => z.join("|")))).size;
-    if (r.listen.reduce((n, l) => n + zahl(l), 0) < 4) return sag(t.includes("\t") ? "In dieser Datei stehen zu wenige Wörter. Es müssen mindestens 4 sein." : "In dieser Datei fehlen die Tabulatoren zwischen Englisch und Deutsch.");
+    const h = vtListeFrage(t, vtListen.text(f.name.replace(/\.[^.]*$/, "").replace(/_/g, " ")) || "Meine Liste"); if (h) sag(h);
+  } catch (_) { sag("Diese Datei lässt sich nicht lesen."); }
+}
+/* Fragt vor dem Laden nach. Ist der Text keine brauchbare Liste, kommt der Hinweis dazu zurück. */
+function vtListeFrage(t, name) {
+    const r = vtListen.ausText(t, name), zahl = (l) => new Set(l.k.flatMap((k) => k[2].map((z) => z.join("|")))).size;
+    if (r.listen.reduce((n, l) => n + zahl(l), 0) < 4) return t.includes("\t") ? "In dieser Datei stehen zu wenige Wörter. Es müssen mindestens 4 sein." : "In dieser Datei fehlen die Tabulatoren zwischen Englisch und Deutsch.";
     vtListeNeu = r.listen;
     const alt = r.listen.some((l) => vtListen.alle().some((x) => x.n === l.n));
     openModal(r.listen.length === 1 ? "Diese Liste laden?" : `${r.listen.length} Listen laden?`, r.listen.map((l) => `<div class="panel text-left"><b>📗 ${esc(l.n)}</b><div class="muted">${l.k.length} Kapitel · ${vtZahlWort(zahl(l))}</div></div>`).join("") + (alt ? `<div>Eine Liste mit demselben Namen wird ersetzt. Dein Lernstand bleibt.</div>` : "") + (r.ohne ? `<div class="muted">Ohne Übersetzung und deshalb ausgelassen: ${r.ohne} ${r.ohne === 1 ? "Zeile" : "Zeilen"}</div>` : "") + `<div class="grid grid-cols-2 gap-2" id="li-ja"></div>`);
     $("li-ja").append(btn("Abbrechen", openListen, "duo-btn-secondary py-3"), btn("Laden", vtListeNehmen, "duo-btn-primary py-3"));
-  } catch (_) { sag("Diese Datei lässt sich nicht lesen."); }
+    return "";
+}
+/* Liste aus einem Link: „index.html#liste=…“ mit dem Text der Datei, gepackt (Deflate) und als base64url geschrieben.
+   Der Teil nach # geht nie an den Server und verschwindet sofort aus der Adresse. Geladen wird erst nach der Rückfrage. */
+async function vtListeAusLink() {
+  if (!/^#liste=/.test(location.hash)) return;
+  const daten = location.hash.slice(7).replace(/-/g, "+").replace(/_/g, "/");
+  history.replaceState(history.state, "", location.pathname + location.search);
+  if ($("splash")) $("splash").click();
+  let h = "Dieser Link enthält keine lesbare Liste. Lade stattdessen die Textdatei.";
+  try {
+    const roh = Uint8Array.from(atob(daten), (x) => x.charCodeAt(0)), teile = []; let n = 0;
+    const lauf = new Blob([roh]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+    for (let s; !(s = await lauf.read()).done;) { n += s.value.length; if (n > 5e6) { lauf.cancel().catch(() => {}); throw new Error("zu groß"); } teile.push(s.value); }
+    h = vtListeFrage(new TextDecoder("utf-8", { fatal: true }).decode(await new Blob(teile).arrayBuffer()), "Meine Liste").replace("dieser Datei", "diesem Link");
+  } catch (_) {}
+  if (h) { openListen(); $("li-msg").textContent = h; }
 }
 function vtListeNehmen() {
   const neu = vtListeNeu; vtListeNeu = [];
@@ -10059,6 +10080,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-24", "English Club: Tippen, Umdrehen, richtig und falsch klingen jetzt überall, englische Wörter werden von allein vorgelesen. VokabelTrainer: Eigene Listen lassen sich auch über einen Link laden. Er fragt vorher nach und verschickt nichts."],
   ["2026-12-24", "English Club: Boutique mit Mode und Boostern, Schatztruhen mit Schlüsseln, 30 Alben mit 360 Karten samt Album-Quiz und eine Modenschau mit einem Motto für jeden Tag. Bezahlt wird nur mit gesammelten Croissants, nie mit echtem Geld."],
   ["2026-12-24", "English Club: neuer Aufbau mit drei Bereichen für Vokabeln, Grammatik und eigene Listen. Dazu elf Übungen am Ende jeder Unit, Hörübungen, Duelle, dein Lernstand mit typischen Fehlern, Urkunden, Gastrunden und Töne."],
   ["2026-12-24", "VokabelTrainer und English Club: „Eigene Listen“ gibt es jetzt in beiden Designs. Einmal vom Gerät laden, dann mit allen Übungen lernen (☰ Menü → „Eigene Listen“). Außerdem passen 20 Beispielsätze besser zur Bedeutung ihres Wortes."],
@@ -10577,6 +10599,8 @@ try {
   { const vtDiagStart = () => setTimeout(diagBadge, 1500); if (document.readyState === "complete") vtDiagStart(); else window.addEventListener("load", vtDiagStart, { once: true }); }
   vtStorageCheck();
   window.addEventListener("storage", vtOtherTab);
+  if (document.readyState === "complete") vtListeAusLink(); else window.addEventListener("load", vtListeAusLink, { once: true });
+  window.addEventListener("hashchange", () => { if (/^#liste=/.test(location.hash)) location.reload(); });
 } catch (err) { showRuntimeError(err && err.message ? err.message : "Startfehler"); }
 ;(()=>{
 const rows=s=>s.trim().split('\n').map(x=>x.split('|'))

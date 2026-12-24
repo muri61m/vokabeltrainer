@@ -5415,10 +5415,19 @@ function speak(t,rate=.83){
  let msg=$('#msg')
  if(!t?.trim()){if(msg)msg.textContent='Gib zuerst einen Text ein.';return}
  if(!window.speechSynthesis){if(msg)msg.textContent='Vorlesen ist hier nicht verfügbar. Öffne die Datei in einem Browser mit englischer Stimme.';return}
- stopAudio();let sid=speechSerial,parts=[]
+ let ss=speechSynthesis,lief=ss.speaking||ss.pending;klangNr++;stopAudio();let sid=speechSerial,parts=[]
  for(let a of t.split(/(?<=[.!?])\s+/)){let line='';for(let word of a.split(/\s+/)){if(line.length+word.length>155&&line){parts.push(line);line=''}line+=(line?' ':'')+word}if(line)parts.push(line)}
- function sayNext(){if(sid!==speechSerial||!parts.length)return;let u=new SpeechSynthesisUtterance(parts.shift());u.lang='en-GB';u.rate=rate;u.onend=sayNext;u.onerror=e=>{if(sid===speechSerial&&msg&&!['canceled','interrupted'].includes(e.error))msg.textContent='Ton nicht verfügbar. Bitte prüfe die englische Stimme im Browser.'};speechSynthesis.speak(u)}
- sayNext()
+ function sayNext(){if(sid===speechSerial&&parts.length)sag(parts.shift(),besteStimme())}
+ /* Bleibt die gewählte Stimme stumm, folgt ein zweiter Versuch mit der Standardstimme des Geräts. Erst dann kommt ein Hinweis. */
+ function sag(text,v){
+  let u=new SpeechSynthesisUtterance(text),los=false,ende=false,weg=()=>{if(ende||sid!==speechSerial)return;ende=true;if(v){try{ss.cancel()}catch{}setTimeout(()=>{if(sid===speechSerial)sag(text)},60)}else stimmeStumm()}
+  u.lang=v?v.lang.replace('_','-'):'en-GB';if(v)u.voice=v;u.rate=rate*TEMPI[ansage.tempo][1]
+  u.onstart=()=>{los=true};u.onend=()=>{if(!ende){ende=true;sayNext()}};u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))weg()}
+  try{if(ss.paused)ss.resume();ss.speak(u)}catch{return weg()}
+  setTimeout(()=>{if(los||ende||sid!==speechSerial)return;if(!ss.speaking&&!ss.pending)weg();else setTimeout(()=>{if(!los)weg()},2500)},3500)
+ }
+ /* Chrome auf Android verschluckt eine Ansage, die direkt auf einen Abbruch folgt */
+ if(lief)setTimeout(sayNext,40);else sayNext()
 }
 const hoerText=w=>w.key?w[0].replace(/\(.*?\)/g,' ').replace(/…/g,', ').replace(/\//g,' or '):w[0]
 const jetzt=()=>round.karte||round.a[round.i]
@@ -5597,7 +5606,7 @@ const themaZeile=i=>line('G'+(i+1),lessons[i][0],lessons[i][1]+' · '+banks[i].l
 function alleThemen(){page('Alle Themen','home(1)',levels.map((a,l)=>'<label>'+a+' · '+stageNames[l]+'</label>'+gramIndices(l).map(themaZeile).join('')).join(''))}
 /* Dialog hinter dem Titel: Stufe, Buch, Wege zu allem */
 const tonZeile=()=>btn((toene?'🔊 Töne ausschalten':'🔇 Töne einschalten'),'tonSchalten()','wide leise')
-function werkzeuge(){modal('<h2>English Club '+(level()+1)+' · '+lvl()+'</h2>'+picker()+goalCard()+line('📘','Buch auswählen','Alle Stufen und eigene Listen','buch()','chapter')+line('🧭','Mein Lernweg','Fortschritt und Stufentest','pathway()','chapter')+line('📖','Praxis','Lesen, Hören, Schreiben und Sprechen','praxis()','chapter')+line('🔎','Wörterbuch','Englische und deutsche Begriffe','searchPage()','chapter')+line('🎙️','Pronunciation studio','Laute unterscheiden','studio()','chapter')+tonZeile()+btn('Schließen','closeSheet()','wide primary'),'werkzeug')}
+function werkzeuge(){modal('<h2>English Club '+(level()+1)+' · '+lvl()+'</h2>'+picker()+(listen.length?line('📗',listenName(),kartenWort(listen.reduce((n,l)=>n+listenZahl(l),0)),'home(2)','chapter'):'')+goalCard()+line('📘','Buch auswählen','Alle Stufen und eigene Listen','buch()','chapter')+line('🧭','Mein Lernweg','Fortschritt und Stufentest','pathway()','chapter')+line('📖','Praxis','Lesen, Hören, Schreiben und Sprechen','praxis()','chapter')+line('🔎','Wörterbuch','Englische und deutsche Begriffe','searchPage()','chapter')+line('🎙️','Pronunciation studio','Laute unterscheiden','studio()','chapter')+line('🗣️','Stimme und Ton','Vorlesen, Tempo und Stimme','tonSeite()','chapter')+tonZeile()+btn('Schließen','closeSheet()','wide primary'),'werkzeug')}
 function buch(){
  page('Buch auswählen','home()',kopfTitel('Vokabeltrainer','English Club')+'<label>Dein Englischbuch</label>'+(listen.length?line('📗',listenName(),(listen.length==1?'1 Liste':listen.length+' Listen')+' · '+kartenWort(listen.reduce((n,l)=>n+listenZahl(l),0)),'home(2)','chapter'):line('📥','Vokabelliste laden','Zum Beispiel aus deinem Schulbuch · bleibt auf deinem Gerät','home(2)','chapter'))
  +'<label>English Club</label>'+levels.map((a,i)=>line(a,'English Club '+(i+1),stageNames[i]+' · '+kartenWort(levelWords[i].length),'tab=0;setLevel('+i+')','chapter'+(i==level()?' zuletzt':''))).join('')
@@ -5749,7 +5758,7 @@ function textTask(){
  $('#taskText').innerHTML='<div class="panel"><h2>'+w.correct+' / 3 richtig</h2>'+btn('Noch einmal','workshop('+w.i+','+w.m+')','wide')+btn('Zur Schreibaufgabe','workshop('+w.i+',2)','wide primary')+btn('Zurück zur Praxis','praxis()','wide')+'</div>';return}
  let q=a.questions[w.j];$('#taskText').innerHTML='<small>Frage '+(w.j+1)+' von 3</small><h3 lang="en">'+q[0]+'</h3><div class="options textOptions">'+mix([1,2,3]).map(k=>btn(q[k],'textAnswer('+k+',this)')).join('')+'</div><div id="feedback" aria-live="polite"></div>'
 }
-function textAnswer(k,b){let w=workState;if(w.done)return;w.done=true;let q=stories[w.i].questions[w.j];if(k==1)w.correct++
+function textAnswer(k,b){let w=workState;if(w.done)return;w.done=true;let q=stories[w.i].questions[w.j];ton(k==1?'gut':'falsch');if(k==1)w.correct++
  document.querySelectorAll('.textOptions button').forEach(e=>{e.disabled=true;if(e.textContent==q[1])e.className='good';else if(e==b)e.className='bad'})
  $('#feedback').innerHTML='<div class="notice"><b>'+(k==1?'✓ Richtig!':q[1])+'</b><p>'+q[4]+'</p></div>'+btn(w.j==2?'Ergebnis':'Weiter','workState.j++;textTask()','wide primary');$('#feedback .primary').focus()}
 
@@ -5771,7 +5780,7 @@ function puzzleRender(){
 }
 function moveWord(n,remove=false){let x=puzzle;if(x.done)return;if(remove)x.picked.splice(n,1);else if(!x.picked.includes(n))x.picked.push(n);puzzleRender()}
 function judgeSentence(){
- let x=puzzle;if(x.done)return;x.done=true;let ans=x.picked.map(n=>x.opts[n]).join(' '),ok=norm(ans)==norm(x.target);if(!ok)x.wrong.push(x.target)
+ let x=puzzle;if(x.done)return;x.done=true;let ans=x.picked.map(n=>x.opts[n]).join(' '),ok=norm(ans)==norm(x.target);ton(ok?'gut':'falsch');if(!ok)x.wrong.push(x.target)
  $('#parts').innerHTML='<div class="box '+(ok?'good':'bad')+'">'+esc(ans||'–')+'</div>'
  $('#feedback').innerHTML='<div class="notice">'+(ok?'✓ Richtig!':'So lautet der Satz im Text')+'<h3>'+esc(x.target)+'</h3></div>'+btn('Weiter','puzzle.i++;newSentence()','wide primary')
 }
@@ -5993,7 +6002,7 @@ function verbAsk(){
 function verbGrade(){
  let x=verbRound;if(x.done)return;x.done=true;let v=x.a[x.i],ok=true,verg='';$('#weiss')?.remove();$('form .primary')?.remove()
  for(let k=1;k<=2;k++){let el=$(k==1?'#pastV':'#partV'),f=norm(el.value).replace(/\s*\/\s*/g,'/'),right=v[k].split('/').includes(f)||f==v[k];el.disabled=true;el.className=right?'good':'bad';if(!right){ok=false;if(f)verg+=vergleich(el.value,naechste(f,v[k].split('/')))}}
- if(!ok)x.wrong.push(v)
+ ton(ok?'gut':'falsch');if(!ok)x.wrong.push(v)
  $('#feedback').innerHTML='<div class="notice">'+(ok?'✓ Richtig!':'Lösung')+'<h3>'+v.slice(0,3).join(' · ')+'</h3>'+verg+(v[0]=='read'?'Aussprache · /riːd/ → /red/ → /red/':'')+'</div>'+btn('Weiter','verbRound.i++;verbAsk()','primary wide');$('#feedback .primary').focus()
 }
 function contextTest(){
@@ -6044,7 +6053,7 @@ function examAsk(){let x=exam,t=x.type,b=t==0?'checkIntro()':t==1?'pathway()':t=
  x.done=false;x.opts=mix(item.o)
  page(['Stufencheck','Stufentest','Grammatikmix','Was passt hier?'][t],b,'<div class="row"><span class="badge">'+levels[item.l]+'</span><b>'+(x.i+1)+' / '+x.a.length+'</b></div>'+bar(100*x.i/x.a.length)+(item.passage?'<article lang="en">'+item.passage+'</article>':'')+'<h2>'+item.q+'</h2><div class="options examOptions">'+x.opts.map((s,i)=>btn(s,'examAnswer('+i+',this)')).join('')+'</div><div id="feedback"></div>');stelle={text:item.q+' → '+item.a}
 }
-function examAnswer(i,b){let x=exam;if(x.done)return;x.done=true;let item=x.a[x.i],ok=x.opts[i]==item.a
+function examAnswer(i,b){let x=exam;if(x.done)return;x.done=true;let item=x.a[x.i],ok=x.opts[i]==item.a;ton(ok?'gut':'falsch')
  if(ok)x.scores[item.l]++;else x.errors.push(item)
  if(item.ga)gfMerken(item.gi,item.ga,ok)
  document.querySelectorAll('.examOptions button').forEach(e=>{e.disabled=true;if(e.textContent==item.a)e.className='good';else if(e==b)e.className='bad'})
@@ -6079,7 +6088,7 @@ function profile(){
  +btn('Der ganze Kurs','kurs()','wide primary')+btn(ico('ziel')+'　Bestenliste','rank()','wide primary')
  +btn('📮 Fehler melden','melden()','wide leise')+btn('📋 Meine Meldungen · '+meldungen().length,'meldeListe()','wide leise')
  +'<div class="panel"><b>📱 Übst du auf mehreren Geräten?</b> Dein Lernstand bleibt in diesem Browser. Über „Lernstand sichern oder laden“ nimmst du ihn als Datei mit.</div>'
- +btn('Tier wechseln','tiere()','wide leise')+btn('Anderes Buch','buch()','wide leise')+tonZeile()+btn('📊 Lernstand','lernstand()','wide leise')+btn('⚔️ Herausforderungen · '+p.duelle.length,'rank(3)','wide leise')+btn('Lernstand sichern oder laden','syncNow()','wide leise')+(webseite?btn('🎨 Design wechseln','location.href=\'../\'','wide leise'):'')+btn('🆕 Neuigkeiten · Version '+NEU[0][0],'neuSeite()','wide leise'))
+ +btn('Tier wechseln','tiere()','wide leise')+btn('Anderes Buch','buch()','wide leise')+btn('🗣️ Stimme und Ton','tonSeite()','wide leise')+tonZeile()+btn('📊 Lernstand','lernstand()','wide leise')+btn('⚔️ Herausforderungen · '+p.duelle.length,'rank(3)','wide leise')+btn('Lernstand sichern oder laden','syncNow()','wide leise')+(webseite?btn('🎨 Design wechseln','location.href=\'../\'','wide leise'):'')+btn('🆕 Neuigkeiten · Version '+NEU[0][0],'neuSeite()','wide leise'))
  stelle={text:'Allgemeine Meldung zur App'}
 }
 function switchTo(i){user(i);tab=0;profile()}
@@ -6220,11 +6229,11 @@ let d=luk?1:k?0:dir,ans=k==1||k==2&&writing?0:1-d;r.answer=luk?luecke(w).form:w[
 let opts=w.key?eigenWahl(w,ans):mix([w,...mix(all(w[3]).filter(v=>v!=w&&v[2]!=w[2]&&v[ans]!=w[ans])).slice(0,3)]);r.opts=luk?writing?[]:mix(lueckenWahl(w)):opts.map(v=>v[ans]);let s='<div class="row"><div style="flex:1">'+bar((r.i+1)/r.a.length*100)+'</div><small>'+(r.i+1)+' / '+(size===3?'∞':r.a.length)+'</small><span id="time"></span>'+btn(card(w).fav?'★':'☆','fav(this)','star')+'<button class="star flagge" aria-label="Fehler melden" title="Fehler melden" onclick="melden()">⚑</button></div>'
 if(!mode)s+=kartenBild(w,flip,'ask','blaettern',r.i)+wertung(r.wrong.length,r.correct,'answer')+(satz(w)&&(!dir||flip)?'<div class="center">'+btn('🔊 Satz anhören','satzHoeren()','plain satzknopf')+'</div>':'')+'<small class="center">Karte antippen zum Umdrehen. Mit ‹ und › blätterst du, ohne zu bewerten.</small>'
 else{s+=luk?'<div class="panel"><div class="cap" style="margin:0">Lückensatz</div><p class="lueckensatz" lang="en">'+lueckenSatz(w,writing)+'</p><p>'+esc(satz(w)[1])+'</p><small>Gesucht: <b>'+w[1]+'</b></small></div>':'<div class="panel"><div class="cap" style="margin:0">'+(k==1?'Lautschrift':k==2?'Hören':d?'Deutsch':'Englisch')+'</div><div class="center"><div class="word">'+q+'</div>'+(!d&&k!=1?(k?'':laut(w)+' ')+btn('🔊 Anhören','hear()','mini'):'')+'</div></div>';if(writing)s+=(r.tag=='ticket'?'<p>'+(r.twice?'Noch einmal richtig schreiben.':'Schreibe das Wort zweimal richtig.')+'</p>':'')+'<form onsubmit="typed();return false"><input id="entry" autocomplete="off" spellcheck="false" placeholder="'+(ans?'Deutsch':'Englisch')+' eingeben">'+(r.tag=='oral'?'<small>Die Spracheingabe kann Audio an den Browserdienst senden.</small><button type="button" class="wide" onclick="mic(dictate)">🎙️ Sprechen</button>':'')+'<button class="primary wide">Prüfen</button></form>'+WEISS;else s+='<div class="options">'+r.opts.map((v,i)=>btn('<span class="number">'+(i+1)+'</span>'+(luk&&luecke(w).vorn?upper(v):v),'answer('+ (v==r.answer)+',this)')).join('')+'</div>'+(mode==1||mode==3||luk?WEISS:'')}
-page(r.tag=='album'?serien[serie].name:nameOf(unit),backFn,s+'<section id="feedback" aria-live="polite"></section>');stelle={w,wo:modes[mode]};r.t0=Date.now();if(k==2)hear();if(writing)$('#entry').focus();if(mode==5){let t=blitzZeit(k,writing)+(w[0].length>19?4:0);$('#time').textContent=t+' s';timer=setInterval(()=>{if(dlg.open)return;$('#time').textContent=--t+' s';if(!t)writing&&norm($('#entry').value)?typed():answer(false)},1000)}}
+page(r.tag=='album'?serien[serie].name:nameOf(unit),backFn,s+'<section id="feedback" aria-live="polite"></section>');stelle={w,wo:modes[mode]};r.t0=Date.now();r.gehoert=k==2;if(k==2)hear();else if(!k&&mode!=5&&mode!=6&&(mode&&!d||!mode&&!dir==!flip)){r.gehoert=true;vorlesen(hoerText(w))}if(writing)$('#entry').focus();if(mode==5){let t=blitzZeit(k,writing)+(w[0].length>19?4:0);$('#time').textContent=t+' s';timer=setInterval(()=>{if(dlg.open)return;$('#time').textContent=--t+' s';if(!t)writing&&norm($('#entry').value)?typed():answer(false)},1000)}}
 function dictate(s){$('#entry').value=s}
 const WEISS='<button type="button" id="weiss" class="plain wide still" onclick="passen()">Weiß ich nicht</button>'
 function score(w,ok){today();let c=card(w);c.n=(c.n||0)+1;if(!ok)c.f=(c.f||0)+1;c.level=ok?Math.min(6,c.level+1):1;c.due=day()+[0,0,1,3,7,14,30][c.level];if(ok)round.correct++;else round.wrong.push(w);if(ok&&mode)schluesselZaehlen();if(!mode&&round.flip&&!round.nochmal&&p.log.cards<20&&++p.log.cards%10==0)round.bonus+=reward(10);save()}
-function answer(ok,b){let r=round;if(!mode)return karteBewerten(ok);if(r.done)return;r.done=true;ton(ok?'gut':'falsch');clearInterval(timer);r.zeit=(r.zeit||0)+Date.now()-r.t0;if(rec){token++;rec.abort();rec=null}let w=r.a[r.i];r.hold=r.tag=='ticket'&&(!ok||r.i>=10&&!r.twice);r.twice=r.hold&&ok;if(!r.hold)score(w,ok);else if(!ok){card(w).level=1;card(w).due=day();save()}document.querySelectorAll('.options button').forEach((el,i)=>{el.disabled=true;if(r.opts[i]==r.answer)el.className='good';else if(el==b)el.className='bad'});$('#weiss')?.remove();$('form .primary')?.remove();if($('#entry')){$('#entry').disabled=true;$('#entry').className=r.eingabe?ok?'good':'bad':''}$('#feedback').innerHTML='<div class="notice"><b>'+(r.nah?'✓ Fast richtig, nur ein Tippfehler':ok?'✓ Richtig!':r.weiss?'Kein Problem. So heißt es:':'Noch einmal üben')+'</b>'+(r.nah||!ok&&r.eingabe?vergleich(r.eingabe,r.nah||naechste(r.eingabe,erlaubt(r.answer,w))):'')+'<p>'+w[0]+' '+laut(w)+' · '+w[1]+'</p>'+satzFeld(w)+btn('🔊','hear()')+'</div>'+(r.nah?btn('Das wusste ich nicht · als falsch zählen','alsFalsch()','plain wide still'):'')+btn(r.hold?'Noch einmal':'Weiter →','next()','wide primary');$('#feedback .primary').focus()}
+function answer(ok,b){let r=round;if(!mode)return karteBewerten(ok);if(r.done)return;r.done=true;ton(ok?'gut':'falsch');clearInterval(timer);r.zeit=(r.zeit||0)+Date.now()-r.t0;if(rec){token++;rec.abort();rec=null}let w=r.a[r.i];r.hold=r.tag=='ticket'&&(!ok||r.i>=10&&!r.twice);r.twice=r.hold&&ok;if(!r.hold)score(w,ok);else if(!ok){card(w).level=1;card(w).due=day();save()}document.querySelectorAll('.options button').forEach((el,i)=>{el.disabled=true;if(r.opts[i]==r.answer)el.className='good';else if(el==b)el.className='bad'});$('#weiss')?.remove();$('form .primary')?.remove();if($('#entry')){$('#entry').disabled=true;$('#entry').className=r.eingabe?ok?'good':'bad':''}$('#feedback').innerHTML='<div class="notice"><b>'+(r.nah?'✓ Fast richtig, nur ein Tippfehler':ok?'✓ Richtig!':r.weiss?'Kein Problem. So heißt es:':'Noch einmal üben')+'</b>'+(r.nah||!ok&&r.eingabe?vergleich(r.eingabe,r.nah||naechste(r.eingabe,erlaubt(r.answer,w))):'')+'<p>'+w[0]+' '+laut(w)+' · '+w[1]+'</p>'+satzFeld(w)+btn('🔊','hear()')+'</div>'+(r.nah?btn('Das wusste ich nicht · als falsch zählen','alsFalsch()','plain wide still'):'')+btn(r.hold?'Noch einmal':'Weiter →','next()','wide primary');$('#feedback .primary').focus();if(!r.gehoert&&mode!=5)vorlesen(mode==6?satz(w)[0]:hoerText(w))}
 function next(){if(!round.hold)round.i++;round.flip=false;ask()}
 const komma=ms=>(ms/1000).toFixed(1).replace('.',',')
 function pairs(){
@@ -6234,7 +6243,7 @@ function pairs(){
  stelle={text:r.batch.map(w=>w[0]+' – '+w[1]).join('; ')}
  timer=setInterval(()=>{if(dlg.open)r.t0+=100;else $('#uhr').textContent=komma((r.zeit||0)+Date.now()-r.t0)},100)
 }
-function pick(i,d,b){let r=round,l=r.left;if(l&&l.b==b){b.classList.remove('on');r.left=null;return}if(!l||l.d==d){if(l)l.b.classList.remove('on');r.left={i,d,b};b.classList.add('on');return}l.b.classList.remove('on');r.left=null;if(l.i!=i){r.miss.add(i);r.miss.add(l.i);for(let e of [b,l.b]){e.classList.add('bad');setTimeout(()=>e.classList.remove('bad'),450)}$('#feedback').textContent='Versuch es noch einmal.';return}for(let e of [b,l.b]){e.disabled=true;e.classList.add('good');setTimeout(()=>e.classList.add('weg'),350)}score(r.batch[i],!r.miss.has(i));r.hit.push(i);$('#paarZahl').textContent=r.hit.length+' / '+r.batch.length;$('#feedback').textContent='✓ Richtig!';if(r.hit.length==r.batch.length){r.zeit=(r.zeit||0)+Date.now()-r.t0;r.i+=r.hit.length;ask()}}
+function pick(i,d,b){let r=round,l=r.left;if(l&&l.b==b){b.classList.remove('on');r.left=null;return}if(!d)vorlesen(hoerText(r.batch[i]));if(!l||l.d==d){if(l)l.b.classList.remove('on');r.left={i,d,b};b.classList.add('on');return}l.b.classList.remove('on');r.left=null;ton(l.i==i?'gut':'falsch');if(l.i!=i){r.miss.add(i);r.miss.add(l.i);for(let e of [b,l.b]){e.classList.add('bad');setTimeout(()=>e.classList.remove('bad'),450)}$('#feedback').textContent='Versuch es noch einmal.';return}for(let e of [b,l.b]){e.disabled=true;e.classList.add('good');setTimeout(()=>e.classList.add('weg'),350)}score(r.batch[i],!r.miss.has(i));r.hit.push(i);$('#paarZahl').textContent=r.hit.length+' / '+r.batch.length;$('#feedback').textContent='✓ Richtig!';if(r.hit.length==r.batch.length){r.zeit=(r.zeit||0)+Date.now()-r.t0;r.i+=r.hit.length;ask()}}
 
 function finish(){today();let r=round,l=p.log,von=mode?r.a.length:r.correct+r.wrong.length,offen=mode?0:r.a.length-von,n=Math.round(100*r.correct/(von||1)),full=r.a.length==all(unit).length&&unit>=0&&mode==1,passed=r.correct>=r.a.length*.8,add=(v,x)=>r.bonus+=reward(v,x),note='',fund=[],ganz=r.a.length==all(unit).length&&unit>=0,neueMed=[],medal=(k,m,name)=>{let [text,plus]=vergeben(k,unit,m,name);if(text){neueMed.push(text);r.bonus+=plus}},s=(r.zeit||0)/1000/r.a.length
 if(r.tag=='ticket'){p.until=Date.now()+1800000;save();return hofTicket()}
@@ -6389,7 +6398,7 @@ else s+='<div class="panel"><h2>'+q+'</h2></div>'+(gtype==2?'<details><summary>W
 page(lessons[g][0],gthemen?'gfSeite()':'rule(g)',s+'<div id="feedback"></div><details class="notice"><summary>Regel anzeigen</summary>'+lessons[g][2]+lessons[g][4].slice(0,3).map(example).join('')+'</details>');stelle={text:ga[0].replace('_','___')+' → '+ga[1]};if(gtype==2)$('#entry').focus()}
 function gtippen(){if(gflip)return;if(!norm($('#entry').value)){$('#feedback').innerHTML='<p>Schreib zuerst deine Antwort. Wenn du sie nicht weißt, tippe auf „Weiß ich nicht“.</p>';return}gcheck(gradeGrammar())}
 function gradeGrammar(){let ans=norm($('#entry').value);if(ans=='cannot have')ans="can't have";if(ans=='cannot')ans="can't";return ans==norm(ga[1])||g==5&&ga[1]!='whose'&&ans=='that'||g==44&&((ans=='though'&&ga[1]=='as'&&!ga[0].startsWith('Try '))||(ans=='as'&&ga[1]=='though'))||g==40&&ga[1]=='when'&&ans=='before'}
-function gcheck(ok,b){if(gflip)return;gflip=true;if(gtype!=1)ton(ok?'gut':'falsch');if(gtype==1){let alt=gnoten[gpos],k=g+':'+gfCode(ga[0]);if(!alt)gnoten[gpos]=alt={vor:p.gf[k]?.slice()};else{if(alt.ok)gcorrect--;else errors.splice(errors.indexOf(ga),1);if(alt.vor)p.gf[k]=alt.vor.slice();else delete p.gf[k]}alt.ok=ok}if(ok){gcorrect++;if(gtype!=1)schluesselZaehlen()}else errors.push(ga);gfMerken(g,ga,ok);if(gtype==1){gpos++;return gask()}document.querySelectorAll('.optionsG button').forEach(e=>{e.disabled=true;if(e.textContent==ga[1])e.className='good';else if(e==b)e.className='bad'});$('#weiss')?.remove();$('form .primary')?.remove();let v=gtype==2?$('#entry').value:'';if(gtype==2){$('#entry').disabled=true;$('#entry').className=norm(v)?ok?'good':'bad':''}$('#feedback').innerHTML='<div class="notice">'+(ok?'✓ Richtig!':'Lösung · '+ga[1])+(!ok&&norm(v)?vergleich(v,ga[1]):'')+example(ga)+'</div>'+btn('Weiter','gpos++;gask()','primary wide');$('#feedback .primary').focus()}
+function gcheck(ok,b){if(gflip)return;gflip=true;if(gtype!=1)ton(ok?'gut':'falsch');else if(ok)ton('gut');if(gtype==1){let alt=gnoten[gpos],k=g+':'+gfCode(ga[0]);if(!alt)gnoten[gpos]=alt={vor:p.gf[k]?.slice()};else{if(alt.ok)gcorrect--;else errors.splice(errors.indexOf(ga),1);if(alt.vor)p.gf[k]=alt.vor.slice();else delete p.gf[k]}alt.ok=ok}if(ok){gcorrect++;if(gtype!=1)schluesselZaehlen()}else errors.push(ga);gfMerken(g,ga,ok);if(gtype==1){gpos++;return gask()}document.querySelectorAll('.optionsG button').forEach(e=>{e.disabled=true;if(e.textContent==ga[1])e.className='good';else if(e==b)e.className='bad'});$('#weiss')?.remove();$('form .primary')?.remove();let v=gtype==2?$('#entry').value:'';if(gtype==2){$('#entry').disabled=true;$('#entry').className=norm(v)?ok?'good':'bad':''}$('#feedback').innerHTML='<div class="notice">'+(ok?'✓ Richtig!':'Lösung · '+ga[1])+(!ok&&norm(v)?vergleich(v,ga[1]):'')+example(ga)+'</div>'+btn('Weiter','gpos++;gask()','primary wide');$('#feedback .primary').focus()}
 let topic=1,diff=0,talk=0,friend=-1,bag,player=1
 const pics={},paintIcons=(start,icons)=>icons.split(' ').forEach((x,i)=>pics[words[start+i][0]]=x)
 paintIcons(0,'📕 🖊️ ✏️ 📏 ◽ 📓 📁 🧴 ✂️ 🧮 👝 🖌️ 🔪 📑 📖 🍱 🍼 🖍️ 🗺️ 📝 👩‍🏫 🧑‍🎓 🏫 📒 📅 ⏸️ 📚 ➗ 🧪 📜 🌍 🎨 🎶 ❓ 💬 📋 ❌ 💯 🔤 🔠 📄 🟩 🎒 🧑 🧑‍🤝‍🧑 👨‍🏫')
@@ -6428,7 +6437,7 @@ let score='<div class="score">'+[player,friend].map((id,i)=>id<0?'':'<span class
 let strip='<div class="strip">'+b.choices.map((w,i)=>{let ix=b.seq.indexOf(w),shown=done||ix<b.pos,visible=shown||ix==b.n-1;return btn('<sup>'+(diff==2&&!done?'?':ix+1)+'</sup><strong>'+(diff==1&&!visible?'❓':pics[w[0]])+'</strong>'+(visible?phrase(w):'')+(shown?'<small>['+w[2]+'] 🔊</small>':''),shown?'speak(bag.choices['+i+'][0])':'bagAnswer('+i+')',shown?'lit':i==b.pos&&!diff?'current':'')}).join('')+'</div>'
 renderPage('<div class="bag center">'+score+'<div class="stem">'+themes[topic][2]+' <b>'+b.seq.slice(0,done?b.n:b.pos).map(phrase).join(', ')+'</b>'+(done?'.':' …')+'</div>'+strip+(done?'<h1>'+(b.ok?'Bravo !':'Versuch es noch einmal')+'</h1>'+btn('🔊 Anhören','sayBag()')+btn(b.ok?b.n==b.deck.length?'Zum Spielmenü':'Weiter →':'Wiederholen',!b.ok?'showBag()':b.n==b.deck.length?'game()':'bag.n++;if(friend>=0)bag.turn=1-bag.turn;showBag()','dark launch'):'<div class="turn">'+animals[b.turn?friend:player]+' Your turn!</div><small>'+(talk?'Sprich jedes Wort einzeln oder tippe die Karten an.':'Tippe die Karten in der richtigen Reihenfolge an.')+'</small>'+(talk?btn('🎙️ Sprechen','mic(spoken)','primary'):'')+btn('🔊 Anhören','sayBag()','mini'))+'</div>',3)}
 function spoken(t){bagAnswer(bag.choices.findIndex(w=>[w[0],phrase(w)].map(norm).includes(norm(t))))}
-function bagAnswer(i){let b=bag,w=b.seq[b.pos];b.ok=b.choices[i]==w;if(b.ok&&++b.pos<b.n){playBag();speak(w[0]);return}if(b.ok){b.scores[b.turn]++;if(!b.turn)reward(1,true)}earn(-1);playBag(true);if(b.ok)speak(w[0])}
+function bagAnswer(i){let b=bag,w=b.seq[b.pos];b.ok=b.choices[i]==w;if(b.ok&&++b.pos<b.n){playBag();speak(w[0]);return}if(b.ok){b.scores[b.turn]++;if(!b.turn)reward(1,true)}earn(-1);playBag(true);ton(b.ok?'gut':'falsch');if(b.ok)speak(w[0])}
 
 /* --- The big pack: 11 Übungsseiten am Ende jeder Unit. p.pack['Paket:Seite'] = bestes Ergebnis in Prozent; ab 80 % ist eine Seite geschafft. --- */
 /* [Titel, Beschreibung, Modus, Richtung, Abfrage, Testart, Anzahl] */
@@ -6489,17 +6498,57 @@ function lautAntwort(j){
 }
 
 /* --- Töne: kurze Klänge direkt aus dem Browser, abschaltbar --- */
-const tonKey='englishclub_toene_v1',KLANG={gut:[[660,0,.12],[880,.09,.16]],falsch:[[233,0,.2]],fertig:[[523,0,.14],[659,.11,.14],[784,.22,.28]]}
-let toene=true,tonGeraet=null
+const tonKey='englishclub_toene_v1',KLANG={tipp:[[540,0,.06,'sine',.08]],wahl:[[440,0,.06,'sine',.09],[660,.05,.09,'sine',.09]],karte:[[330,0,.06,'triangle',.11],[494,.05,.08,'triangle',.11]],gut:[[587,0,.1,'triangle',.16],[880,.07,.17,'triangle',.17]],falsch:[[210,0,.15,'sawtooth',.11],[165,.09,.2,'sawtooth',.11]],fertig:[[523,0,.12,'triangle',.15],[659,.1,.12,'triangle',.15],[784,.2,.14,'triangle',.15],[1047,.3,.28,'triangle',.17]]}
+let toene=true,tonGeraet=null,tonEnde=0,klangNr=0
 try{toene=localStorage.getItem(tonKey)!='0'}catch{}
+function tonBereit(){tonGeraet??=new(window.AudioContext||window.webkitAudioContext)();if(tonGeraet.state!='running')tonGeraet.resume()}
 function ton(art){
- if(!toene)return
+ klangNr++;if(!toene||document.hidden)return
  try{
-  tonGeraet??=new(window.AudioContext||window.webkitAudioContext)();if(tonGeraet.state=='suspended')tonGeraet.resume()
-  let t=tonGeraet.currentTime+.01;for(let [hz,ab,lang] of KLANG[art]){let o=tonGeraet.createOscillator(),g=tonGeraet.createGain();o.frequency.value=hz;g.gain.setValueAtTime(.0001,t+ab);g.gain.linearRampToValueAtTime(.09,t+ab+.015);g.gain.exponentialRampToValueAtTime(.0001,t+ab+lang);o.connect(g).connect(tonGeraet.destination);o.start(t+ab);o.stop(t+ab+lang+.02)}
+  tonBereit()
+  /* Folgen zwei Klänge direkt aufeinander, spielen sie nacheinander */
+  let t=tonGeraet.currentTime+.01;if(tonEnde>t&&tonEnde<t+.5)t=tonEnde
+  for(let [hz,ab,lang,form,laut] of KLANG[art]){let o=tonGeraet.createOscillator(),g=tonGeraet.createGain();o.type=form;o.frequency.value=hz;g.gain.setValueAtTime(.0001,t+ab);g.gain.linearRampToValueAtTime(laut,t+ab+.012);tonEnde=t+ab+lang;g.gain.exponentialRampToValueAtTime(.0001,t+ab+lang);o.connect(g).connect(tonGeraet.destination);o.start(t+ab);o.stop(t+ab+lang+.02)}
  }catch{}
 }
-function tonSchalten(){toene=!toene;try{localStorage.setItem(tonKey,toene?'1':'0')}catch{}ton('gut');if(dlg.open)werkzeuge();else{let y=window.scrollY;profile();window.scrollTo(0,y)}}
+function tonSchalten(){toene=!toene;try{localStorage.setItem(tonKey,toene?'1':'0')}catch{}ton('gut');if(dlg.open)(dlg.dataset.art=='stimme'?tonSeite:werkzeuge)();else{let y=window.scrollY;profile();window.scrollTo(0,y)}}
+/* Jedes Tippen klingt kurz, außer die Taste löst selbst einen Klang oder eine Ansage aus */
+document.addEventListener('click',e=>{
+ let b=e.target.closest?.('button,a,summary');if(!toene||!b||b.disabled)return
+ try{tonBereit()}catch{return}
+ let nr=klangNr,art=b.matches('.card')?'karte':b.matches('.tile,.three button,.tierwahl button')?'wahl':'tipp'
+ setTimeout(()=>{if(nr==klangNr)ton(art)})
+},true)
+
+/* --- Stimme: beste englische Stimme des Geräts, Tempo und automatisches Vorlesen. Gilt für dieses Gerät, nicht je Tier. --- */
+const stimmKey='englishclub_stimme_v1',TEMPI=[['Langsam',.8],['Normal',1],['Zügig',1.2]],ansage={auto:true,tempo:1,name:''}
+let stummGesagt=false
+try{let x=JSON.parse(localStorage.getItem(stimmKey));if(x){ansage.auto=x.auto!==false;if(TEMPI[x.tempo])ansage.tempo=x.tempo;if(typeof x.name=='string')ansage.name=x.name}}catch{}
+/* Stimmen auf dem Gerät zuerst: Online-Stimmen schicken den Text an den Anbieter des Browsers. Dann passender Akzent, dann natürliche Stimmen; blecherne zuletzt. */
+const stimmNote=v=>(v.localService===false?0:300)+(/^en[-_]GB/i.test(v.lang)?100:0)+(/natural|neural|online/i.test(v.name)?60:0)+(/google/i.test(v.name)?50:0)+(/microsoft/i.test(v.name)?30:0)+(/daniel|serena|kate|oliver|libby|sonia|ryan|maisie|hazel|george|samantha/i.test(v.name)?20:0)-(/compact|espeak|festival|robot|multilingual/i.test(v.name)?50:0)
+function enStimmen(){try{return [...speechSynthesis.getVoices()].filter(v=>/^en([-_]|$)/i.test(v.lang)&&(navigator.onLine!==false||v.localService!==false)).sort((a,b)=>stimmNote(b)-stimmNote(a))}catch{return []}}
+const besteStimme=()=>{let a=enStimmen();return a.find(v=>v.name==ansage.name)||a[0]}
+/* Vorlesen ohne eigenes Antippen: nur wenn eingeschaltet, und nie die Lösung vor der Antwort */
+function vorlesen(t){if(!ansage.auto||!window.speechSynthesis)return;let nr=klangNr;speak(t);klangNr=nr}
+function stimmeStumm(){
+ let t='Die Vorlesestimme ist stumm geblieben.',m=dlg.open&&dlg.dataset.art=='stimme'&&$('#stimmMsg')
+ if(m){m.textContent=t+' Hilfe steht unter „Nichts zu hören?“.';$('dialog details').open=true;return}
+ if(stummGesagt)return;stummGesagt=true;toast(t+' Hilfe: oben auf den Titel tippen, dann „Stimme und Ton“.')
+}
+function ansageMerken(){try{localStorage.setItem(stimmKey,JSON.stringify(ansage))}catch{}}
+function tonSeite(){
+ let a=enStimmen(),da=a.some(v=>v.name==ansage.name)
+ modal('<h2>Stimme und Ton</h2>'+tonZeile()+btn(ansage.auto?'🗣️ Automatisches Vorlesen ausschalten':'🤫 Automatisches Vorlesen einschalten','vorlesenSchalten()','wide leise')
+ +'<small>Mit automatischem Vorlesen hörst du jedes englische Wort, sobald es auf der Karte steht oder du es antippst. Bei Aufgaben kommt es erst nach deiner Antwort, wenn es die Lösung ist.</small><label>Sprechtempo</label>'+choose(TEMPI.map(x=>x[0]),ansage.tempo,'sprechTempo')
+ +'<label for="stimmWahl">Englische Stimme</label>'+(a.length?'<select id="stimmWahl" style="width:100%" onchange="stimmWaehlen(+this.value)"><option value="-1">Beste Stimme automatisch</option>'+a.map((v,i)=>'<option value="'+i+'"'+(da&&v.name==ansage.name?' selected':'')+'>'+esc(v.name)+(v.localService===false?' (online)':'')+'</option>').join('')+'</select>'+(a.some(v=>v.localService===false)?'<small>Bei Stimmen mit „online“ schickt dein Browser den Text zum Vorlesen an seinen Anbieter.</small>':''):'<p>Dieser Browser hat noch keine englische Stimme gemeldet. Oft klappt das Vorlesen trotzdem.</p>')
+ +btn('🔊 Probe anhören','stimmProbe()','wide primary')+'<p id="stimmMsg" role="status"></p><details><summary>Nichts zu hören?</summary><ul><li>Drück eine Lautstärketaste und stell die <b>Medien</b> lauter. Der Klingelton zählt hier nicht.</li><li><b>Samsung und Android:</b> Such in den Einstellungen nach „Text-zu-Sprache“. Wähle Google oder Samsung und lade dort die Sprachdaten für Englisch.</li><li><b>iPhone und iPad:</b> Schalte den Lautlos-Modus aus. Weitere Stimmen lädst du unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte.</li><li><b>Computer:</b> Prüfe den Lautsprecher und installiere in den Spracheinstellungen eine englische Stimme.</li><li>Öffne die Seite direkt im Browser, nicht in der Vorschau einer anderen App.</li></ul></details>'+btn('Schließen','closeSheet()','wide'),'stimme')
+}
+function vorlesenSchalten(){ansage.auto=!ansage.auto;ansageMerken();if(!ansage.auto)stopAudio();tonSeite()}
+function sprechTempo(i){ansage.tempo=i;ansageMerken();tonSeite();stimmProbe()}
+function stimmWaehlen(i){ansage.name=enStimmen()[i]?.name||'';ansageMerken();stimmProbe()}
+function stimmProbe(){let m=$('#stimmMsg');if(!window.speechSynthesis){m.textContent='Dieser Browser kann nicht vorlesen.';return}m.textContent='';speak('Welcome to the English Club!')}
+/* Manche Browser melden ihre Stimmen erst nach dem Start */
+enStimmen();try{speechSynthesis.addEventListener('voiceschanged',()=>{if(dlg.open&&dlg.dataset.art=='stimme'&&!$('#stimmWahl')&&enStimmen().length)tonSeite()})}catch{}
 
 /* --- Schreiben: Lösungen, kleine Tippfehler und Vergleich Buchstabe für Buchstabe --- */
 /* Echte Wörter, die nur einen Buchstaben neben einer Lösung liegen. Sie zählen nie als Tippfehler. */
@@ -6694,6 +6743,7 @@ function gfSeite(){
 
 /* --- Version und Neuigkeiten: [Version, Datum, Text], Neues nach oben. Die Nummer ist dieselbe wie im VokabelTrainer (Anzahl der Zeilen in VT_NEU). --- */
 const NEU=[
+ [34,'2026-12-24','Mehr Ton: Tippen, Umdrehen, richtig und falsch klingen jetzt überall, und englische Wörter werden von allein vorgelesen. Unter „Stimme und Ton“ wählst du Stimme und Tempo oder schaltest alles aus. Deine eigenen Listen stehen jetzt auch im Menü neben dem Titel.'],
  [33,'2026-12-24','Neu rund um dein Tier: eine Boutique mit Mode und Boostern, Schatztruhen, die du mit Schlüsseln öffnest, 30 Alben mit 360 Karten und eine Modenschau mit einem neuen Motto für jeden Tag. Dein Gesamtstand bleibt gleich, auch wenn du Croissants ausgibst.'],
  [32,'2026-12-24','Der English Club hat einen neuen Aufbau mit drei Bereichen: Vokabeln, Grammatik und deine eigenen Listen. Am Ende jeder Unit wartet ein Paket mit elf Übungen. Neu sind auch Hörübungen für ähnliche Laute, Duelle, ein Lernstand mit deinen typischen Fehlern, Urkunden, Gastrunden und Töne.'],
  [31,'2026-12-24','„Eigene Listen“ gelten jetzt in beiden Designs: Einmal geladen, übst du sie hier und im VokabelTrainer. Der Lernstand bleibt je Design getrennt.'],
@@ -6919,7 +6969,7 @@ function blaettern(n){let r=round;r.flip=false;r.i=Math.max(0,r.i+n);ask()}
 function karteBewerten(ok){
  let r=round,i=r.i,w=r.a[i],c=card(w),alt=r.noten[i]
  if(alt){c.level=alt.level;if(alt.due==null)delete c.due;else c.due=alt.due;c.n=alt.n;c.f=alt.f;if(alt.ok)r.correct--;else r.wrong.splice(r.wrong.indexOf(w),1)}
- r.noten[i]={ok,level:c.level,due:c.due,n:c.n,f:c.f};r.nochmal=!!alt;score(w,ok);r.nochmal=false;next()
+ r.noten[i]={ok,level:c.level,due:c.due,n:c.n,f:c.f};r.nochmal=!!alt;score(w,ok);r.nochmal=false;if(ok)ton('gut');next()
 }
 
 /* --- Speed: Karteikarten gegen eine Uhr für den ganzen Stapel. Gezählt wird für die Phase nur die erste Bewertung. --- */
@@ -6935,7 +6985,7 @@ function tempoTick(){let r=round,jetztZeit=Date.now(),d=Math.min(2000,jetztZeit-
 function tempoBlatt(n){let r=round;r.pos=Math.max(0,r.pos+n);if(r.pos>=r.offen.length)r.pos=0;tempoKarte()}
 function tempoWertung(ok){
  let r=round,w=r.karte,erst=!r.nicht.has(w),letzte=r.pos>=r.offen.length-1
- r.offen.splice(r.pos,1);if(!ok){r.offen.push(w);r.nicht.add(w)}if(erst)score(w,ok)
+ r.offen.splice(r.pos,1);if(!ok){r.offen.push(w);r.nicht.add(w)}if(erst)score(w,ok);if(ok)ton('gut')
  if(letzte)r.pos=0;tempoKarte()
 }
 function tempoEnde(){

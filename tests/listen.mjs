@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { bericht } from "./bericht.mjs";
 const require = createRequire(import.meta.url);
@@ -144,6 +145,26 @@ try {
   // 11 · kaputte Daten im Speicher
   for (const boese of ["{", "7", '[{"n":"<b>x","k":[["","",[["a","b"],[1,2],null]]]},null,5]', '[{"n":"x"}]']) await q.evaluate((t) => localStorage.setItem(vtListen.listenKey, t), boese), await q.reload(), await q.waitForFunction(() => typeof vtListen === "object" && typeof S === "object"), check(await q.evaluate(() => { openListen(); const ok = !document.querySelector("#modal-body b b"); closeModal(); return ok && !!S.queue; }), "Beschädigter Speicher legt die App nicht lahm: " + boese.slice(0, 24));
   await neu.close();
+
+  // 12 · Liste aus einem Link (#liste=…): ohne Startauswahl, erst nach der Rückfrage, nichts davon geht an den Server
+  const packen = (t) => zlib.deflateRawSync(Buffer.from(t)).toString("base64url"), netz = [];
+  const dritt = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: "block" }); dritt.on("request", (r) => netz.push(r.method() + " " + r.url()));
+  const l = await dritt.newPage(); l.setDefaultTimeout(9000); l.on("pageerror", (e) => fehler.push("Link: " + e.message));
+  await l.goto(BASIS + "index.html#liste=" + packen(LISTE)); await l.waitForSelector("#li-ja button");
+  const ausLink = await l.evaluate(() => ({ text: /Testbuch 1/.test(document.getElementById("modal").innerText), da: vtListen.alle().length, adresse: location.href.includes("#"), auswahl: !!document.getElementById("auswahl") }));
+  check(ausLink.text && !ausLink.da && !ausLink.adresse && !ausLink.auswahl && !(await breit(l)), "Liste aus einem Link: fragt zuerst, Adresse ist danach sauber, keine Startauswahl davor", ausLink);
+  await l.waitForFunction(() => !document.getElementById("splash")); await l.locator("#li-ja button", { hasText: "Laden" }).click();
+  check(await l.evaluate(() => vtListen.alle().map((x) => x.n).join() === "Testbuch 1" && vtListen.baum()[0].alle.pairs.length === 19), "Liste aus einem Link: nach „Laden“ ist sie vollständig da");
+  await l.evaluate((h) => { location.hash = h; }, "liste=" + packen(LISTE.replaceAll("Testbuch 1", "Testbuch 2"))); await l.waitForFunction(() => /Testbuch 2/.test(document.getElementById("li-ja")?.closest("#modal")?.innerText || ""));
+  await l.locator("#li-ja button", { hasText: "Abbrechen" }).click(); check(await l.evaluate(() => vtListen.alle().map((x) => x.n).join() === "Testbuch 1"), "Liste aus einem Link: auch bei offener Seite, „Abbrechen“ ändert nichts");
+  const schlechteLinks = [];
+  for (const [h, soll] of [["%%%", /keine lesbare Liste/], [packen(LISTE).slice(0, 90), /keine lesbare Liste/], ["", /keine lesbare Liste|fehlen die Tabulatoren/], [packen("nur Text"), /diesem Link fehlen/], [packen("dog\tHund"), /diesem Link stehen zu wenige/], [packen("a\tb\n".repeat(2e6)), /keine lesbare Liste/]]) {
+    await l.goto("about:blank"); await l.goto(BASIS + "index.html#liste=" + h); const t = await l.waitForFunction(() => document.getElementById("li-msg")?.textContent, null, { timeout: 5000 }).then((x) => x.jsonValue(), () => "kein Hinweis");
+    if (!soll.test(t) || await l.evaluate(() => vtListen.alle().length !== 1 || location.href.includes("#"))) schlechteLinks.push([h.slice(0, 20), t]);
+  }
+  check(!schlechteLinks.length, "Kaputte, leere und viel zu große Links: verständlicher Hinweis, vorhandene Listen bleiben", schlechteLinks);
+  check(!netz.some((u) => /liste=/.test(u) || !/^GET http:\/\/127\.0\.0\.1|^GET (data|blob):/.test(u)), "Aus dem Link geht nichts an einen Server", netz.filter((u) => /liste=/.test(u) || !/^GET/.test(u)).map((u) => u.slice(0, 80)));
+  await dritt.close();
 } catch (e) { check(false, "Prüfung bis zum Ende gelaufen", e.stack.slice(0, 900)); }
 check(!fehler.length, "Keine Skriptfehler", fehler.slice(0, 5));
 
