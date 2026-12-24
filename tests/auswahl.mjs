@@ -5,13 +5,13 @@ import http from "node:http"; import fs from "node:fs"; import path from "node:p
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2" };
-let aus = false; const fehlt = [];
+let aus = false, stand = "a", langsam = 0; const fehlt = [];
 const server = http.createServer((q, s) => {
   if (aus) { q.socket.destroy(); return; }
   let rel = decodeURIComponent(new URL(q.url, "http://x").pathname); if (rel.endsWith("/")) rel += "index.html";
   const f = path.join(ROOT, rel);
   if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { fehlt.push(rel); s.writeHead(404); s.end(); return; }
-  s.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-cache" }); fs.createReadStream(f).pipe(s);
+  setTimeout(() => { s.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-cache", ETag: `"${stand}"` }); fs.createReadStream(f).pipe(s); }, rel.endsWith("/gelb/index.html") ? langsam : 0);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const U = `http://127.0.0.1:${server.address().port}/`;
@@ -46,6 +46,11 @@ try {
   await p.goto(U + "index.html"); await p.waitForSelector("#auswahl"); pruef(true, "App-Symbol und alte Lesezeichen (index.html): Auswahl erscheint");
   await p.goto(U + "index.html?direkt"); await p.waitForSelector("#splash"); pruef(await p.locator("#auswahl").count() === 0, "Offline: bisheriges Design");
   aus = false;
+  // neue Version bei langsamem Netz: Die App kommt aus dem Speicher, die neue Version wird im Hintergrund geladen und gemeldet
+  await p.goto(U + "gelb/index.html"); await p.waitForSelector(".course"); await p.waitForTimeout(800); pruef(await p.locator("#neuLeiste").count() === 0, "English Club: ohne neue Version keine Meldung");
+  stand = "b"; langsam = 5000; await p.reload(); await p.waitForSelector(".course"); await p.waitForSelector("#neuLeiste"); langsam = 0;
+  if (process.argv[2]) await p.screenshot({ path: path.join(process.argv[2], "club_neue_version.png") });
+  await Promise.all([p.waitForNavigation(), p.tap('#neuLeiste button:has-text("Jetzt neu laden")')]); await p.waitForSelector(".course"); await p.waitForTimeout(500); pruef(await p.locator("#neuLeiste").count() === 0, "English Club: Leiste „Neue Version geladen“ erscheint und „Jetzt neu laden“ holt die neue Version");
 
   const t = await neu({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" });
   await t.goto(U); await t.waitForSelector("#auswahl"); if (process.argv[2]) await t.screenshot({ path: path.join(process.argv[2], "auswahl_pc.png") });
@@ -57,7 +62,7 @@ try {
   const r = await g.evaluate(() => {
     const bad = [], sieh = (n) => { if (document.documentElement.scrollWidth > innerWidth) bad.push("zu breit: " + n); if (/undefined|NaN|\[object/.test(main.innerText)) bad.push("kaputter Text: " + n); if (!main.innerText.trim()) bad.push("leer: " + n); };
     for (let l = 0; l < 6; l++) { p.lv = l; for (let t = 0; t < 3; t++) { home(t); sieh("Start " + l + t); } pathway(); sieh("Lernweg " + l); contextTest(); sieh("Situation " + l); puzzles(); sieh("Satzbau " + l); }
-    units.forEach((u, i) => { setup(i); sieh(u[0]); for (let m = 0; m < 6; m++) { mode = m; settings(); start(); sieh(u[0] + " Modus " + m); } });
+    units.forEach((u, i) => { setup(i); sieh(u[0]); for (let m = 0; m < modes.length; m++) { mode = m; settings(); start(); sieh(u[0] + " Modus " + m); } });
     lessons.forEach((x, i) => { rule(i); sieh(x[0]); for (let t = 0; t < 3; t++) { gstart(t); sieh(x[0] + " Übung " + t); } });
     stories.forEach((x, i) => { for (let m = 0; m < 4; m++) { workshop(i, m); sieh(x.title + " " + m); } });
     for (const f of [profile, closet, album, yard, rank, verbHome, checkIntro, searchPage, () => game()]) { f(); sieh(f.name); }

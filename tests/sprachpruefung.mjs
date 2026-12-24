@@ -41,7 +41,7 @@ if (CLUB) try {
   const d = await clubTexte(browser, datei), q = (s) => "English Club, " + s, ganz = (s) => /[.!?…][”“’"]?$/.test(s);
   texte = d.karten.flatMap((k) => [[q("Karte „" + k.wort + "“"), "en", k.wort, false], [q("Karte „" + k.wort + "“"), "de", k.de, false], [q("Karte „" + k.wort + "“"), "en", k.satzEn, true], [q("Karte „" + k.wort + "“"), "de", k.satzDe, true]]);
   for (const x of aufgabenAuswahl(d)) if (x.thema !== 7) { const s = satzMitLoesung(x); texte.push([q("Grammatik " + x.thema + " „" + x.titel + "“"), "en", s, ganz(s)]); } // Thema 7: Lösung ist „bleibt“ oder „kann weg“
-  for (const x of d.texte) if (x.lang !== "mix") texte.push([q(x.quelle), x.lang, x.text, x.lang === "en"]);
+  for (const x of d.texte) if (x.lang !== "mix") texte.push([q(x.quelle), x.lang, x.text, x.lang === "en" && !x.wort]); // Einzelwörter (Lautpaare) sind keine Sätze
   for (const v of d.verben) texte.push([q("Verb „" + v.grund + "“"), "de", v.de, false]);
   version = "English Club";
 } catch (e) {
@@ -173,7 +173,7 @@ else neu.slice(0, 120).forEach((f, i) => {
   md.push("- Fehlalarm-Eintrag: `" + JSON.stringify({ sprache: f.sprache, regel: f.regel, text: f.text, stelle: f.stelle, grund: "…" }) + "`", "");
 });
 if (neu.length > (CLUB ? 150 : 120)) md.push(`… und ${neu.length - (CLUB ? 150 : 120)} weitere (sie erscheinen, sobald die ersten erledigt sind).`);
-fs.writeFileSync(path.join(AUS, ERGEBNIS + ".md"), process.env.PROBE ? `${neu.length} neu von ${funde.length}\n` + neu.map((f) => [f.sprache, f.regel, f.stelle, f.text, f.vorschlag[0] || "", f.satz ? 1 : 0].join("|")).join("\n") : md.join("\n") + "\n");
+fs.writeFileSync(path.join(AUS, ERGEBNIS + ".md"), md.join("\n") + "\n");
 if (neu.length) {
   console.log("\nNeue Hinweise:");
   for (const f of neu.slice(0, 300)) console.log(`- [${f.sprache}] ${f.regel}: „${f.stelle}“ in „${f.text}“ – ${f.hinweis}`);

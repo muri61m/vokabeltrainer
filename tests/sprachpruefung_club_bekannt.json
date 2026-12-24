@@ -1,5 +1,5 @@
 {
- "hinweis": "Geprüfte Fehlalarme für die Beispielsätze des English Club (node tests/sprachpruefung.mjs --club). Abgeschaltete Regeln stehen in tests/sprachpruefung_bekannt.json.",
+ "hinweis": "Geprüfte Fehlalarme für die Texte des English Club (node tests/sprachpruefung.mjs --club). Abgeschaltete Regeln stehen in tests/sprachpruefung_bekannt.json.",
  "bekannt": [
   {
    "sprache": "de",
@@ -70,6 +70,90 @@
    "text": "Meine Tante möchte ein Bauernhaus in Wales mieten.",
    "stelle": "in",
    "grund": "Eigenname „Wales“, der Fall ist richtig (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Problem und Lösung · Begründete Empfehlung · Verbindung mit because oder although",
+   "stelle": "because",
+   "grund": "englisches Wort in der Checkliste einer Schreibaufgabe (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Problem und Lösung · Begründete Empfehlung · Verbindung mit because oder although",
+   "stelle": "although",
+   "grund": "englisches Wort in der Checkliste einer Schreibaufgabe (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Vergangenheitsformen · Planänderung mit but · Alternative mit instead",
+   "stelle": "but",
+   "grund": "englisches Wort in der Checkliste einer Schreibaufgabe (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Vergangenheitsformen · Planänderung mit but · Alternative mit instead",
+   "stelle": "instead",
+   "grund": "englisches Wort in der Checkliste einer Schreibaufgabe (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "„Eigene Listen“ gelten jetzt in beiden Designs: Einmal geladen, übst du sie hier und im VokabelTrainer. Der Lernstand bleibt je Design getrennt.",
+   "stelle": "VokabelTrainer",
+   "grund": "Name der App, so geschrieben (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Ein Känguru-Baby heißt auf Englisch „joey“.",
+   "stelle": "joey",
+   "grund": "englisches Wort, im Satz erklärt (Sammelkarte, geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Im Tennis bedeutet das Wort „love“ null.",
+   "stelle": "love",
+   "grund": "englisches Wort, im Satz erklärt (Sammelkarte, geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "In Großbritannien sind „chips“ warm, und „crisps“ kommen aus der Tüte.",
+   "stelle": "chips",
+   "grund": "englisches Wort in Anführungszeichen (Sammelkarte, geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "In Großbritannien sind „chips“ warm, und „crisps“ kommen aus der Tüte.",
+   "stelle": "crisps",
+   "grund": "englisches Wort in Anführungszeichen (Sammelkarte, geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Manche Cricketspiele dauern fünf Tage.",
+   "stelle": "Cricketspiele",
+   "grund": "Zusammensetzung mit „Cricket“, richtig geschrieben (Sammelkarte, geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Scone",
+   "stelle": "Scone",
+   "grund": "britisches Gebäck, auch im Deutschen so genannt (Sammelkarte, geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Scones isst man mit Marmelade und dicker Sahne.",
+   "stelle": "Scones",
+   "grund": "britisches Gebäck, auch im Deutschen so genannt (Sammelkarte, geprüft am 24.12.2026)"
   }
  ]
 }

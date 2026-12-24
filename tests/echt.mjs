@@ -1,5 +1,6 @@
 // Prüfung in echten, fertig installierten Browsern (nicht in Test-Nachbauten): Safari auf dem Mac, Safari auf dem
 // iPhone (Simulator von Apple), Edge auf Windows, Chrome auf Android (Emulator von Google).
+// Geprüft werden beide Apps: zuerst der VokabelTrainer, dann der English Club (gelb/), am Ende beide ohne Internet.
 // Ohne Zusatzpakete: gesteuert wird über die Schnittstelle, die der Browser selbst mitbringt.
 // Aufruf: node tests/echt.mjs <Name> webdriver <http://127.0.0.1:4444> '<capabilities als JSON>'
 //         node tests/echt.mjs <Name> cdp <http://127.0.0.1:9222> [Adresse der App aus Sicht des Geräts, z. B. http://127.0.0.1:8123]
@@ -10,13 +11,14 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [NAME, ART, ZIEL, EXTRA] = process.argv.slice(2);
 if (!NAME || !/^(webdriver|cdp|seite)$/.test(ART) || !ZIEL) { console.error("Aufruf siehe Dateikopf"); process.exit(3); }
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png", ".webp": "image/webp" };
 // Weg „seite“: Skript in der Seite holt Befehle ab (POST, damit der Offline-Dienst nichts zwischenspeichert) und schickt Ergebnisse zurück
 const HELFER = `<script>(async()=>{const ich=String(Math.random());for(;;){try{const r=await fetch("/__befehl",{method:"POST",body:ich});if(r.status!==200)continue;const b=await r.json();let a;try{a={r:await (0,eval)(b.code)}}catch(e){a={e:String((e&&e.stack)||e)}}await fetch("/__antwort",{method:"POST",body:JSON.stringify({id:b.id,...a})})}catch(_){await new Promise(r=>setTimeout(r,500))}}})()</` + `script>`;
 const post = { wartend: null, befehle: [], offen: new Map(), seite: "", neu: () => {} };
@@ -31,11 +33,11 @@ const server = http.createServer(async (q, s) => {
   const f = path.join(ROOT, decodeURIComponent(new URL(q.url, "http://x").pathname).replace(/^\/+/, "") || "index.html");
   if (!f.startsWith(ROOT + path.sep) || !TYPES[path.extname(f)] || !fs.existsSync(f)) { s.writeHead(404); s.end(); return; }
   s.writeHead(200, { "Content-Type": TYPES[path.extname(f)], "Cache-Control": "no-cache" });
-  if (ART === "seite" && f.endsWith("index.html")) { s.end(fs.readFileSync(f, "utf8").replace("</head>", () => HELFER + "</head>")); return; }
+  if (ART === "seite" && f.endsWith("index.html")) { const h = fs.readFileSync(f, "utf8"); s.end(h.includes("</head>") ? h.replace("</head>", () => HELFER + "</head>") : h.replace("</title>", () => "</title>" + HELFER)); return; } // der English Club schreibt kein </head>
   fs.createReadStream(f).pipe(s);
 });
 await new Promise((r) => server.listen(Number(process.env.PORT_APP || 0), "127.0.0.1", r));
-const URL_APP = `http://127.0.0.1:${server.address().port}/index.html?direkt`;
+const BASIS = `http://127.0.0.1:${server.address().port}/`, URL_APP = BASIS + "index.html?direkt", URL_CLUB = BASIS + "gelb/index.html";
 const PAUSE = Number(process.env.TON_PAUSE || 20000); // Wartezeit, wenn das Gerät eine Sprache noch nicht sprechen kann (Stimme lädt)
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [], note = (status, name, detail = "") => { results.push({ status, name, detail: String(detail) }); console.log(`${status.padEnd(5)} ${name}${detail ? " – " + detail : ""}`); }, check = (ok, name, detail) => { note(ok ? "OK" : "FEHL", name, detail); return ok; };
@@ -80,6 +82,7 @@ async function seite() {
   const mach = (fn, arg) => new Promise((r, x) => { const id = ++nr, uhr = setTimeout(() => { post.offen.delete(id); x(new Error("Zeitüberschreitung in der Seite")); }, 400000); post.offen.set(id, (a) => { clearTimeout(uhr); a.e ? x(new Error("Seite: " + a.e.slice(0, 400))) : r(a.r); }); post.befehle.push({ id, code: `(${fn})(${JSON.stringify(arg === undefined ? null : arg)})` }); gib(); });
   return { info: "gesteuert über die Seite", goto: async (u) => { const da = neueSeite(120000), [c, ...a] = ZIEL.split(" "); const k = spawn(c, [...a, u], { stdio: "ignore", detached: true }); k.on("error", () => {}); k.unref(); await da; },
     reload: async () => { const da = neueSeite(120000); await mach(() => { setTimeout(() => location.reload(), 50); }); await da; }, eval: mach,
+    wechsel: async (u) => { const da = neueSeite(120000); await mach((u) => { setTimeout(() => { location.href = u; }, 50); }, u); await da; },
     tap: (sel) => mach((s) => { const e = document.querySelector(s); e.scrollIntoView({ block: "center" }); e.click(); }, sel),
     type: (sel, text) => mach(([s, t]) => { const e = document.querySelector(s); e.focus(); if (!document.execCommand("insertText", false, t)) { e.value = t; e.dispatchEvent(new Event("input", { bubbles: true })); } }, [sel, text]),
     shot: async () => { throw new Error("kein Bild"); }, ende: async () => {} };
@@ -96,7 +99,12 @@ const horchen = () => d.eval(() => { if (typeof vtAnsicht === "function" && vtEi
 const fehler = () => d.eval(() => { const b = document.getElementById("runtime-error-banner"), f = (window.__fehler || []).splice(0); if (b && !b.classList.contains("hidden")) f.push("Fehlerleiste: " + document.getElementById("runtime-error-text").textContent); return f.join(" | ").slice(0, 400); });
 const ueben = () => d.eval(() => { try { closeModal(); } catch (_) {} const n = [...document.querySelectorAll("#app-nav button")].find((x) => x.innerText.trim() === "Üben"); if (n) n.click(); const a = [...document.querySelectorAll("button.mode-cat")].find((x) => x.innerText.trim() === "Alle"); if (a) a.click(); });
 const breite = () => d.eval(() => document.scrollingElement.scrollWidth - document.documentElement.clientWidth);
-async function schritt(name, fn) { try { await fn(); } catch (e) { note("FEHL", name, "Abbruch: " + String((e && e.message) || e).split("\n")[0].slice(0, 300)); } }
+// Gegenprobe: Kann das Gerät diese Sprache ohne die App sprechen?
+const geraet = (text, l) => d.eval(([text, l]) => new Promise((ok) => {
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = l; u.onend = () => ok("fertig"); u.onerror = (e) => ok("Fehler: " + e.error); window.__u = u; setTimeout(() => speechSynthesis.speak(u), 200); setTimeout(() => ok("keine Rückmeldung"), 15000);
+}), [text, l]);
+// NUR="English Club|Offline" prüft nur die Schritte, deren Name dazu passt (zum Ausprobieren)
+async function schritt(name, fn) { if (process.env.NUR && !new RegExp(process.env.NUR).test(name)) return; try { await fn(); } catch (e) { note("FEHL", name, "Abbruch: " + String((e && e.message) || e).split("\n")[0].slice(0, 300)); } }
 
 await schritt("Start", async () => {
   check(await bereit(), "App startet vollständig", await d.eval(() => `${document.title} · ${navigator.userAgent}`));
@@ -158,10 +166,6 @@ await schritt("Sprachausgabe", async () => {
       return window.vtTts.log.slice(n0).map((x) => x.voice + ": " + x.result).join(" | ") || "ohne Rückmeldung";
     } catch (e) { return "Skriptfehler: " + e; }
   }, [text, l]);
-  // Gegenprobe: Kann das Gerät diese Sprache ohne die App sprechen?
-  const geraet = (text, l) => d.eval(([text, l]) => new Promise((ok) => {
-    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = l; u.onend = () => ok("fertig"); u.onerror = (e) => ok("Fehler: " + e.error); window.__u = u; setTimeout(() => speechSynthesis.speak(u), 200); setTimeout(() => ok("keine Rückmeldung"), 15000);
-  }), [text, l]);
   check(!r.fehlt, "Sprachausgabe ist vorhanden");
   // Hat das Prüfgerät eine Stimme, muss die App den Text wirklich zu Ende sprechen lassen (Edge ohne Tonausgabe und iPhone ohne echten Fingertipp: nur Anzeige).
   // Klappt es nicht, entscheidet die Gegenprobe: Spricht das Gerät ohne die App, ist es ein Fehler der App. Kann es die Sprache gar nicht (Stimme lädt noch), wird bis zu viermal gewartet und dann nur angezeigt.
@@ -178,11 +182,166 @@ await schritt("Sprachausgabe", async () => {
   }
   const wahl = await d.eval(() => { speech.loadVoices(); const n = (x) => String((x && x.lang) || "").replace("_", "-").toLowerCase(), v = window.speechSynthesis ? speechSynthesis.getVoices() : []; return { de: n(speech.selectedVoiceDe), en: n(speech.selectedVoiceEn), hatDe: v.some((x) => n(x) === "de-de"), hatEn: v.some((x) => n(x) === "en-gb") }; });
   check((!wahl.hatDe || wahl.de === "de-de") && (!wahl.hatEn || wahl.en === "en-gb"), "Gewählt sind Stimmen für Hochdeutsch und britisches Englisch, wenn vorhanden", `${wahl.de || "keine"}, ${wahl.en || "keine"}`);
-  const sw = await d.eval(async () => { if (!("serviceWorker" in navigator)) return "vom Browser hier nicht angeboten"; const r = await Promise.race([navigator.serviceWorker.ready.then(() => "bereit"), new Promise((r) => setTimeout(() => r("nicht bereit nach 20 Sekunden"), 20000))]); return r; });
-  note("INFO", "Offline-Dienst", sw);
   const f = await fehler(); check(!f, "Keine Skriptfehler", f);
 });
-try { fs.mkdirSync(path.join(ROOT, "ergebnis_bilder"), { recursive: true }); await ueben(); await warte(500); fs.writeFileSync(path.join(ROOT, "ergebnis_bilder", NAME.replace(/[^\wäöüß-]+/gi, "_") + ".png"), await d.shot()); } catch (_) {}
+const bild = async (name) => { try { fs.mkdirSync(path.join(ROOT, "ergebnis_bilder"), { recursive: true }); fs.writeFileSync(path.join(ROOT, "ergebnis_bilder", (NAME + name).replace(/[^\wäöüß-]+/gi, "_") + ".png"), await d.shot()); } catch (_) {} };
+await ueben().catch(() => {}); await warte(500); await bild("");
+
+// ---------- English Club (gelb/index.html) ----------
+const wechsel = (u) => (d.wechsel || d.goto)(u);
+const clubBereit = async () => { for (let i = 0; i < 120; i++) { if (await d.eval(() => typeof tonSeite === "function" && typeof listenWeg === "function" && !!document.querySelector(".bereiche")).catch(() => false)) return true; await warte(500); } return false; };
+// Schreibt mit, ohne etwas zu ersetzen: jede Ansage (hat das Gerät sie wirklich zu Ende gesprochen?), die Lautstärke der Töne und Skriptfehler
+const clubHorchen = () => d.eval(() => {
+  window.confirm = () => true; window.alert = () => {}; window.__fehler = [];
+  addEventListener("error", (e) => window.__fehler.push(String(e.message))); addEventListener("unhandledrejection", (e) => window.__fehler.push(String((e.reason && e.reason.message) || e.reason)));
+  window.__gesagt = []; const Ansage = window.SpeechSynthesisUtterance;
+  if (Ansage) window.SpeechSynthesisUtterance = function (t) {
+    const u = new Ansage(t), z = { t, wie: "" }; window.__gesagt.push(z);
+    u.addEventListener("start", (e) => { const v = e.utterance && e.utterance.voice; z.stimme = v ? v.name : "Standardstimme"; z.lang = v ? v.lang : ""; }); u.addEventListener("end", () => { z.wie = "fertig"; }); u.addEventListener("error", (e) => { z.wie = "Fehler: " + e.error; }); return u;
+  };
+  // Eigenes Tongerät zum Vergleich, beim selben ersten Fingertipp eingeschaltet: Bleibt auch das stumm, liegt es am Prüfgerät
+  const Geraet = window.AudioContext || window.webkitAudioContext; window.__spitze = 0;
+  if (Geraet) {
+    addEventListener("click", () => { try { window.__probe = window.__probe || new Geraet(); window.__probe.resume(); } catch (_) {} }, true);
+    const verbinde = AudioNode.prototype.connect; let messer = null;
+    AudioNode.prototype.connect = function (z, ...rest) { if (this.context instanceof Geraet && z === this.context.destination) { if (!messer || messer.context !== this.context) { messer = this.context.createAnalyser(); messer.fftSize = 2048; } verbinde.call(this, messer); } return verbinde.call(this, z, ...rest); };
+    setInterval(() => { if (!messer) return; const w = new Float32Array(2048); messer.getFloatTimeDomainData(w); for (const x of w) if (Math.abs(x) > window.__spitze) window.__spitze = Math.abs(x); }, 15);
+  }
+});
+const clubFehler = () => d.eval(() => (window.__fehler || []).splice(0).join(" | ").slice(0, 400));
+// Tippt einen sichtbaren Knopf mit diesem Text an, wenn ein Fenster offen ist, nur darin
+const tippe = async (text) => {
+  const da = await d.eval((text) => { document.querySelectorAll("[data-echt]").forEach((x) => x.removeAttribute("data-echt")); const b = [...(dlg.open ? dlg : document).querySelectorAll("button, summary")].find((x) => x.getClientRects().length && new RegExp(text).test(x.innerText.trim())); if (b) b.setAttribute("data-echt", "1"); return !!b; }, text);
+  if (!da) throw new Error(`Knopf „${text}“ fehlt`); await d.tap("[data-echt]"); await warte(500);
+};
+// Wartet, bis die App diese Texte zu Ende gesprochen hat (die App versucht es selbst ein zweites Mal)
+const gehoert = (texte, ab = 0, ms = 14000) => d.eval(async ([texte, ab, ms]) => {
+  const t0 = Date.now(), da = (t) => window.__gesagt.slice(ab).find((z) => z.t === t && z.wie === "fertig");
+  // Sind alle Versuche beendet und kommt keiner mehr nach, lohnt das Warten nicht
+  let n = -1, ruhig = 0; while (Date.now() - t0 < ms && !texte.every(da) && ruhig < 10) { await new Promise((r) => setTimeout(r, 200)); const z = window.__gesagt.slice(ab); ruhig = z.length && z.length === n && z.every((x) => x.wie) ? ruhig + 1 : 0; n = z.length; }
+  return { ok: texte.every(da), log: window.__gesagt.slice(ab).map((z) => `„${z.t}“ ${z.stimme || "nicht gestartet"}: ${z.wie || "ohne Rückmeldung"}`).join(" | ").slice(0, 400) };
+}, [texte, ab, ms]);
+const stand = () => d.eval(() => window.__gesagt.length);
+// Löst eine Ansage aus und verlangt, dass sie zu Ende gesprochen wird. Klappt es nicht, entscheidet die Gegenprobe ohne die App.
+let stumm = false; // hat sich das Gerät schon einmal als stumm erwiesen, wird nicht noch einmal minutenlang gewartet
+const ansage = async (name, tun, nochmal) => {
+  let ab = await stand(), texte = await tun(), h = await gehoert(texte, ab), kann = "";
+  const einmal = stumm || /iPhone/.test(NAME); // iPhone: ohne echten Fingertipp spricht Safari dort nie
+  for (let i = 0; i < 4 && !h.ok; i++) {
+    kann = await geraet("Good day", "en-GB"); if (kann !== "fertig" && !einmal) await warte(PAUSE);
+    ab = await stand(); texte = await nochmal(); h = await gehoert(texte, ab); if (kann === "fertig" || einmal) break;
+  }
+  stumm = !h.ok && kann !== "fertig";
+  if (h.ok || kann === "fertig") check(h.ok, name, h.log + (h.ok ? "" : " · ohne die App spricht das Gerät"));
+  else note("INFO", name, `Das Prüfgerät spricht gerade gar nicht, auch nicht ohne die App (${kann}) · ${h.log}`);
+};
+
+await schritt("English Club: Start", async () => {
+  await wechsel(URL_CLUB); check(await clubBereit(), "English Club startet vollständig", await d.eval(() => `Version ${NEU[0][0]} · ${words.length} Karten`)); await clubHorchen();
+  check(await d.eval(() => dlg.open && /My day/.test(dlg.innerText)), "English Club: Beim ersten Start erscheint der Tagesplan");
+  await tippe("^Los geht"); check(await d.eval(() => !dlg.open && document.querySelectorAll(".bereiche button").length === 3), "English Club: Ein Tipp auf „Los geht’s“ führt zur Startseite mit drei Reitern");
+});
+await schritt("English Club: Töne", async () => {
+  const k = await d.eval(async () => {
+    // Jeder Klang wird im Browser berechnet und gemessen. Das geht auch auf Geräten ohne Lautsprecher.
+    const Rechner = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!Rechner) return "fehlt"; const alt = [tonGeraet, tonBereit, tonEnde], out = {}; tonBereit = () => {};
+    try { for (const art of Object.keys(KLANG)) { tonGeraet = new Rechner(1, 44100, 44100); tonEnde = 0; ton(art); const w = (await tonGeraet.startRendering()).getChannelData(0); let laut = 0, lang = 0; for (let i = 0; i < w.length; i++) { const x = Math.abs(w[i]); if (x > laut) laut = x; if (x > 0.005) lang = i / 44100; } out[art] = [Math.round(laut * 100) / 100, Math.round(lang * 100) / 100]; } } finally { [tonGeraet, tonBereit, tonEnde] = alt; }
+    return out;
+  });
+  const w = typeof k === "object" ? Object.entries(k) : [];
+  check(w.length === 6 && w.every(([, [laut, lang]]) => laut > 0.05 && laut <= 1 && lang > 0.03 && lang < 0.9), "English Club: Alle sechs Klänge sind hörbar laut und kurz", w.map(([n, [laut, lang]]) => `${n} ${laut} (${lang} s)`).join(", ") || k);
+  await d.eval(() => { window.__spitze = 0; }); await d.tap(".titel .buch"); await warte(700);
+  const m = await d.eval(async () => { const t = tonGeraet && tonGeraet.currentTime, q = window.__probe && window.__probe.currentTime; await new Promise((r) => setTimeout(r, 300)); return { auf: dlg.open && dlg.dataset.art === "werkzeug", app: tonGeraet ? tonGeraet.state : "keins", laeuft: !!tonGeraet && tonGeraet.currentTime > t, probe: !!window.__probe && window.__probe.currentTime > q, spitze: Math.round(window.__spitze * 100) / 100, versteckt: document.hidden }; });
+  check(m.auf, "English Club: Ein Tipp auf den Titel öffnet das Menü");
+  const text = `Tongerät ${m.app}, gemessen ${m.spitze}${m.versteckt ? ", Seite im Hintergrund" : ""}`;
+  if (m.laeuft && m.spitze > 0.02 || m.probe) check(m.laeuft && m.spitze > 0.02, "English Club: Ein Fingertipp klingt wirklich", text + (m.laeuft ? "" : " · ohne die App läuft das Tongerät"));
+  else note("INFO", "English Club: Ton beim Tippen", `Auf diesem Prüfgerät läuft kein Tongerät, auch nicht ohne die App · ${text}`);
+});
+await schritt("English Club: Stimme", async () => {
+  if (!await d.eval(() => dlg.open)) await d.eval(() => werkzeuge());
+  await tippe("Stimme und Ton");
+  const s = await d.eval(() => { const a = enStimmen(), v = besteStimme(), b = $("#stimmWahl"); return { zahl: a.length, liste: b ? b.options.length - 1 : 0, wahl: v ? `${v.name} (${v.lang}${v.localService === false ? ", online" : ""})` : "Standardstimme", gb: !a.some((x) => x.localService !== false && /^en[-_]GB/i.test(x.lang)) || /^en[-_]GB/i.test(v.lang), da: dlg.dataset.art === "stimme" }; });
+  check(s.da && s.zahl === s.liste, "English Club: „Stimme und Ton“ zeigt alle englischen Stimmen des Geräts", `${s.zahl} Stimmen`); check(s.gb, "English Club: Hat das Gerät eine britische Stimme, ist sie gewählt", s.wahl);
+  const probe = async () => { await d.eval(() => { if (!(dlg.open && dlg.dataset.art === "stimme")) tonSeite(); }); await tippe("Probe anhören"); return ["Welcome to the English Club!"]; };
+  await ansage("English Club: „Probe anhören“ wird bis zum Ende gesprochen", probe, probe);
+  await d.eval(() => { stopAudio(); closeSheet(); });
+  const lang = ["This is the first sentence.", "Here comes the second one.", "And this is the last sentence."];
+  const mehr = async () => { await d.eval((t) => speak(t), lang.join(" ")); return lang; };
+  await ansage("English Club: Ein längerer Text wird Satz für Satz ganz vorgelesen", mehr, mehr);
+});
+await schritt("English Club: Karteikarten", async () => {
+  await d.eval(() => { stopAudio(); if (dlg.open) closeSheet(); home(0); }); await warte(300);
+  await d.tap('main [onclick="setup(0)"]'); await warte(500);
+  const karte = () => d.eval(() => { const w = round.a[round.i]; return { sagt: hoerText(w), en: w[0], de: w[1], i: round.i, text: document.querySelector(".card").innerText }; });
+  // Automatisches Vorlesen: Das Wort muss kommen, ohne dass jemand den Lautsprecher antippt
+  let k; const ab = await stand();
+  await ansage("English Club: Das Wort auf der Karte wird von allein vorgelesen", async () => { await tippe("^Los geht"); k = await karte(); return [k.sagt]; }, async () => { await d.eval(() => { stopAudio(); }); await warte(300); await d.eval(() => ask()); return [k.sagt]; });
+  check(k.text.includes(k.en) && !k.text.includes(k.de), "English Club: Die Karte zeigt Englisch, die Lösung noch nicht", k.en);
+  const zuFrueh = await d.eval((ab) => window.__gesagt.slice(ab).map((z) => z.t), ab); check(zuFrueh.length > 0 && zuFrueh.every((t) => t === k.sagt || t === "Good day"), "English Club: Vor dem Umdrehen kommt nur das englische Wort", zuFrueh.join(", "));
+  await d.tap(".card"); await warte(600); const h = await karte(); check(h.i === k.i && h.text.includes(k.de), "English Club: Ein Tipp auf die Karte zeigt die Lösung", `${k.en} = ${k.de}`);
+  await tippe("Gewusst"); const n = await karte(); check(n.i === k.i + 1 && n.en !== k.en, "English Club: „Gewusst“ führt zur nächsten Karte", n.en);
+  const f = await clubFehler(); check(!f, "English Club: Keine Skriptfehler bei Ton, Stimme und Karten", f);
+});
+await schritt("English Club: Antwort eintippen", async () => {
+  const w = await d.eval(() => { stopAudio(); configure(0, 1, 1); test = 1; start("", 0, all(0).filter((w) => /^[a-z]{4,}$/.test(w[0])).slice(0, 3)); const w = round.a[0]; return { en: w[0], de: w[1], phase: card(w).level }; }); await warte(500);
+  await d.type("#entry", w.en); await warte(300); check((await d.eval(() => $("#entry").value)) === w.en, "English Club: Tastatureingabe kommt unverändert an", `„${w.en}“`);
+  await d.tap("form .primary"); await warte(600);
+  const r = await d.eval(() => ({ text: $("#feedback").innerText, phase: card(round.a[0]).level })); check(/Richtig!/.test(r.text) && r.phase === w.phase + 1, "English Club: Richtige Antwort wird gezählt", `„${w.de}“ → „${w.en}“, Phase ${w.phase} → ${r.phase}`);
+  await tippe("^Weiter"); await d.type("#entry", "zzz"); await warte(200); await d.tap("form .primary"); await warte(500); check(/Noch einmal üben/.test(await d.eval(() => $("#feedback").innerText)), "English Club: Falsche Antwort wird als falsch erkannt");
+  await d.reload(); await clubBereit(); await clubHorchen(); check((await d.eval((en) => { const w = all(0).find((x) => x[0] === en); return card(w).level; }, w.en)) === r.phase, "English Club: Lernstand bleibt nach dem Neuladen erhalten");
+});
+await schritt("English Club: Ansichten und Übungen", async () => {
+  const r = await d.eval(async () => {
+    const out = { ansichten: 0, uebungen: 0, funde: [] }, ruhe = () => new Promise((r) => setTimeout(r, 25)); ansage.auto = false; if (dlg.open) closeSheet();
+    const sieh = async (n) => { await ruhe(); const s = document.scrollingElement, t = dlg.open ? dlg : main; if (s.scrollWidth > document.documentElement.clientWidth + 2) out.funde.push(`${n}: ${s.scrollWidth - document.documentElement.clientWidth} Pixel zu breit`); if (dlg.open && dlg.scrollWidth > dlg.clientWidth + 2) out.funde.push(`${n}: Fenster zu breit`); if (t.innerText.trim().length < 20) out.funde.push(`${n}: leer`); if (/undefined|\bNaN\b|Invalid Date|\[object/.test(t.innerText)) out.funde.push(`${n}: ${t.innerText.match(/.{0,30}(undefined|NaN|Invalid Date|\[object).{0,30}/)[0]}`); };
+    const S = { Vokabeln: () => home(0), Grammatik: () => home(1), "Eigene Listen": () => home(2), Buchauswahl: buch, Menü: werkzeuge, "Stimme und Ton": tonSeite, Tagesplan: plan, Praxis: praxis, Paket: () => pack(-2), Lautstudio: studio, Hörtest: () => { lautStart(); lautAntwort(0); }, Lernstand: () => lernstand(0), Profil: profile, Tiere: tiere, Kurs: kurs, Bestenliste: () => rank(0), Podium: () => rank(1), Kategorien: () => rank(2), Duelle: () => rank(3), Pokale: pokale, Album: album, Regal: () => sammeln(29), Schulhof: yard, Lernweg: pathway, Wörterbuch: searchPage, "Alle Themen": alleThemen, Regel: () => rule(0), Kapitel: () => setup(0), Wörterliste: () => { setup(0); wortListe(); }, Kleiderschrank: () => closet(), Boutique: () => boutique(0), Mode: () => boutique(1), Schatztruhen: () => truhen(), Modenschau: () => modenschau() };
+    for (const [n, fn] of Object.entries(S)) { if (dlg.open) closeSheet(); try { fn(); await sieh(n); } catch (e) { out.funde.push(`${n}: ${e.message}`); } out.ansichten++; } if (dlg.open) closeSheet();
+    const lv = level(); for (let i = 0; i < 6; i++) { setLevel(i); home(0); await sieh("Stufe " + levels[i]); out.ansichten++; } setLevel(lv);
+    // Jede Übungsart einmal, je mit einer richtigen und einer falschen Antwort
+    for (const [n, m, r2, k, t] of [...PACK.map((x) => [x[0], x[2], x[3], x[4], x[5] % 2]), ["Speed", 2, 0, 0, 0], ["Lautschrift", 3, 0, 0, 0], ["Lückensatz", 6, 0, 0, 0], ["Lückensatz schreiben", 6, 0, 0, 1]]) {
+      try {
+        configure(2, m, r2); kind = k; test = t; start("", 4); await sieh(n); const vor = round.correct;
+        if (m === 4) { const l = document.querySelectorAll("main button").length; if (l < 8) out.funde.push(`${n}: zu wenige Paare`); }
+        else if (m === 2) tempoWertung(true);
+        else if (m === 0) { ask(true); await sieh(n + " Rückseite"); answer(true); answer(false); }
+        else for (const gut of [true, false]) {
+          if ($("#entry")) { $("#entry").value = gut ? round.answer : "zzz"; typed(); } else { const b = [...document.querySelectorAll(".options button")], i = round.opts.findIndex((v) => (v === round.answer) === gut); b[i].click(); }
+          await sieh(n + " Antwort"); if (!(gut ? /Richtig!/ : /Noch einmal üben/).test($("#feedback").innerText)) out.funde.push(`${n}: ${gut ? "richtige" : "falsche"} Antwort falsch gewertet`); if (gut && round.correct !== vor + 1) out.funde.push(`${n}: nicht gezählt`); next(); await ruhe();
+        }
+      } catch (e) { out.funde.push(`${n}: ${e.message}`); } out.uebungen++;
+    }
+    clearInterval(timer); home(0); ansage.auto = true; return out;
+  });
+  const f = await clubFehler(); check(!r.funde.length && !f, "English Club: Alle Ansichten und Übungen funktionieren und passen in die Breite", [...r.funde, f].filter(Boolean).join(" · ").slice(0, 700) || `${r.ansichten} Ansichten, ${r.uebungen} Übungsarten`);
+});
+await bild(" English Club");
+// Eigene Liste aus einem Link: im VokabelTrainer bestätigen, danach steht sie in beiden Apps. Die Liste ist erfunden.
+await schritt("Eigene Liste aus einem Link", async () => {
+  const text = "\ufeffListe\tEinheit\tKapitel\tEnglisch\tDeutsch\r\n" + [["lamp", "die Lampe"], ["spoon", "der Löffel"], ["bridge", "die Brücke"], ["to climb", "klettern"], ["quiet", "still; ruhig; leise"], ["umbrella", "der Regenschirm"]].map((x) => ["Testbuch 1", "Unit 1", "Station 1", ...x].join("\t")).join("\r\n");
+  await wechsel(URL_APP + "#liste=" + zlib.deflateRawSync(Buffer.from(text), { level: 9 }).toString("base64url")); let da = false;
+  for (let i = 0; i < 60 && !da; i++) { da = await d.eval(() => !!document.querySelector("#li-ja button")).catch(() => false); if (!da) await warte(500); }
+  check(da, "Link mit einer Liste fragt zuerst nach", da ? "" : await d.eval(() => (document.getElementById("li-msg") || {}).textContent || "keine Rückfrage")); if (!da) return;
+  await horchen(); check(await d.eval(() => !location.hash), "Die Liste steht danach nicht mehr in der Adresse");
+  await d.eval(() => [...document.querySelectorAll("#li-ja button")].find((b) => /^Laden/i.test(b.innerText.trim())).setAttribute("data-laden", "1")); await d.tap("[data-laden]"); await warte(800);
+  const f = await fehler(); check(!f && await d.eval(() => /Testbuch 1/.test(localStorage.getItem("englishclub_listen_v1") || "")), "Ein Tipp auf „Laden“ speichert die Liste", f);
+  await wechsel(URL_CLUB); await clubBereit(); await clubHorchen(); const c = await d.eval(() => { if (dlg.open) closeSheet(); home(2); return document.querySelector("main").innerText; });
+  check(/Testbuch 1/.test(c) && /6 Karten/.test(c), "English Club: Die Liste aus dem VokabelTrainer ist da", c.replace(/\s+/g, " ").slice(0, 160));
+  const u = await d.eval(() => { setup(baum[0].id); start(); const t = document.querySelector("main").innerText, w = round.a[0]; stopAudio(); return { ok: t.includes(w[0]) && round.a.length === 6, w: w[0] }; }); const g = await clubFehler(); check(u.ok && !g, "English Club: Die eigene Liste lässt sich üben", g || u.w);
+});
+// Beide Apps ohne Internet: Der Prüfserver wird wirklich abgeschaltet
+await schritt("Offline", async () => {
+  const sw = await d.eval(async () => {
+    if (!("serviceWorker" in navigator)) return { fehlt: "vom Browser hier nicht angeboten" };
+    const r = await Promise.race([navigator.serviceWorker.ready.then(() => "bereit"), new Promise((r) => setTimeout(() => r(""), 25000))]); if (!r) return { nicht: await navigator.serviceWorker.register("../sw.js").then((x) => `installiert: ${!!x.installing}, wartet: ${!!x.waiting}, aktiv: ${!!x.active}`, (e) => String(e)) };
+    return { da: (await Promise.all(["../index.html", "./index.html"].map((u) => caches.match(new URL(u, location.href).href)))).every(Boolean), aktiv: !!navigator.serviceWorker.controller };
+  });
+  if (sw.fehlt) return note("INFO", "Offline-Dienst", sw.fehlt);
+  check(sw.da, "Offline-Dienst hat beide Apps gespeichert", sw.nicht || ""); if (!sw.da) return;
+  if (ART === "seite") return note("INFO", "Offline-Start", "Hier nicht prüfbar: Die Steuerung braucht den Prüfserver.");
+  await d.eval(() => window.stopAudio && stopAudio()); server.close(); server.closeAllConnections(); await warte(500);
+  await d.goto(URL_CLUB).catch(() => {}); check(await clubBereit(), "English Club startet ohne Internet", await d.eval(() => `Version ${NEU[0][0]} · ${listen.length} eigene Liste`).catch((e) => e.message));
+  await d.goto(URL_APP).catch(() => {}); check(await bereit(), "VokabelTrainer startet ohne Internet");
+});
 await d.ende(); server.close(); server.closeAllConnections();
 
 const fails = results.filter((r) => r.status === "FEHL"), oks = results.filter((r) => r.status === "OK").length;

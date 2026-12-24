@@ -1,6 +1,6 @@
 name: Echte Browser
 
-# Prüft die App in echten, fertig installierten Browsern auf echten Betriebssystemen:
+# Prüft beide Apps (VokabelTrainer und English Club) in echten, fertig installierten Browsern auf echten Betriebssystemen:
 # Safari auf dem Mac, Safari auf dem iPhone (Simulator von Apple), Edge auf Windows, Chrome auf Android (Emulator von Google).
 # Die „Prüfung“ (pruefung.yml) nutzt dagegen Test-Nachbauten der Browser-Technik; beides zusammen deckt mehr ab.
 # Fehler der App → Meldung „Echte Browser: Fehler gefunden“ unter „Issues“ (Kennzeichnung „pruefung“).
@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - index.html
+      - gelb/index.html
       - sw.js
       - tests/echt.mjs
       - .github/workflows/echte_browser.yml

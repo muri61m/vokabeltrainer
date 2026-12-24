@@ -34,7 +34,7 @@ try {
   }
   d.banken.forEach((b, i) => { if (i !== 6) for (const x of b) { const t = satzMitLoesung(x); texte.push([thema(i), "en", t, ganz(t)]); } });
   for (const a of d.aufgaben) { texte.push([a.quelle, "mix", a.frage, false], [a.quelle, "mix", a.loesung, false]); a.falsch.forEach((f) => texte.push([a.quelle, "mix", f, false])); }
-  for (const t of d.texte) texte.push([t.quelle, t.lang, t.text, t.lang === "en"]);
+  for (const t of d.texte) texte.push([t.quelle, t.lang, t.text, t.lang === "en" && !t.wort]);
   for (const v of d.verben) { texte.push(["Verb „" + v.grund + "“", "de", v.de, false]); for (const f of [v.grund, v.past, v.pp]) texte.push(["Verb „" + v.grund + "“", "en", f.replace(/\//g, " "), false]); }
 
   // Regeln des VokabelTrainers: Rechtschreibung, Grammatik Englisch und Deutsch, Satz und Übersetzung, Satzform
@@ -64,6 +64,7 @@ try {
     for (const [z, x, q, e] of saetze) if (!revT.has(e) && !revT.has(x)) { const u = [], b = []; vtTransCheck(z, x, q, u); vtLexCheck(L, e, x, q, b); for (const [f, l] of [[u, out.uebersetzung], [b, out.bezug]]) f.forEach(([r, s, h]) => l.push([r, s, String(h).split(": ")[0], e + " / " + x])); }
     return out;
   }, { texte, saetze: saetze.map(([e, x, q]) => [ziffern(e, x), x, q, e]), paare, okDe: woerter, okW: ok.woerter.map((x) => x.wort) });
+  const vtNeu = await page.evaluate(() => VT_NEU);
   await page.close();
   const name = { en: "Rechtschreibung Englisch", de: "Rechtschreibung Deutsch", grammatik: "Grammatik Englisch", deutsch: "Grammatik Deutsch", uebersetzung: "Übersetzung", bezug: "Übersetzung gehört zum Satz", form: "Satzform" };
   for (const [k, l] of Object.entries(r)) for (const [regel, quelle, hinweis, text] of l) melde(name[k], regel, quelle, hinweis, text);
@@ -81,7 +82,20 @@ try {
     const im = klein(k.satzEn), st = new Set(im.map(stamm)), fehlt = klein(k.wort.replace(/\([^)]*\)|…/g, " ")).filter((w) => !/^(?:to|a|an|the|be|is|are|am|was|were|do|does|one's|someone|somebody|something|sb|sth|your|my|his|her|their|our|its|oneself|yourself|myself|i|you|we|they|he|she|it)$/.test(w)).filter((w) => !im.includes(w) && !im.includes(w + "es") && !st.has(stamm(w)) && !(unreg.get(w) || []).some((f) => im.includes(f)));
     if (fehlt.length) melde("Kartenwort im Satz", "Wort fehlt", karte(k), fehlt.join(", "), k.satzEn);
   }
-  // 3. Behobene Fehler kommen nicht zurück
+  // 3. Übung „Lückensätze“: Das Kartenwort wird im Satz gefunden, steht kein zweites Mal da und hat vier verschiedene Antworten
+  for (const k of d.karten) {
+    if (!k.satzEn) continue;
+    if (!k.luecke) { melde("Lückensatz", "keine Lücke gefunden", karte(k), "Das Kartenwort muss im Satz stehen, gebeugt oder mit höchstens sechs Wörtern dazwischen", k.satzEn); continue; }
+    if (k.luecke.doppelt) melde("Lückensatz", "Lösung verraten", karte(k), "Das Kartenwort steht ein zweites Mal im Satz", k.satzEn);
+    if (new Set(k.luecke.wahl.map((x) => x.toLowerCase())).size !== 4) melde("Lückensatz", "zu wenig Antworten", karte(k), k.luecke.wahl.join(", "), k.satzEn);
+  }
+  // 4. Neuigkeiten: gleiche Nummer und gleiches Datum wie in VT_NEU (index.html); jede neue Zeile zum English Club steht auch in NEU
+  for (const x of d.neu) if (vtNeu[vtNeu.length - x.nr]?.[0] !== x.datum) melde("Neuigkeiten", "Nummer oder Datum passt nicht zu VT_NEU", "NEU in gelb/index.html", `Version ${x.nr} vom ${x.datum}; VT_NEU hat ${vtNeu.length} Zeilen, dort steht ${vtNeu[vtNeu.length - x.nr]?.[0] || "nichts"}`, x.text);
+  vtNeu.forEach(([datum, text], i) => { const nr = vtNeu.length - i; if (nr >= 27 && /English Club/.test(text) && !d.neu.some((x) => x.nr === nr)) melde("Neuigkeiten", "Zeile fehlt in NEU", "gelb/index.html", `Oben in NEU ergänzen: [${nr},'${datum}','…']`, text); });
+  // 5. Sammelalben: Jedes Wort steht genau so auf einer Karte mit Beispielsatz, jedes Album hat 12 verschiedene Bilder
+  for (const x of d.album) if (!x.da) melde("Sammelalbum", "Wort fehlt als Karte", "albumText in gelb/index.html, Album „" + x.album + "“", `„${x.wort}“ gibt es nicht als Karte mit Beispielsatz. Wurde die Karte umbenannt, hier genauso ändern`);
+  for (const n of new Set(d.album.map((x) => x.album))) { const a = d.album.filter((x) => x.album === n); if (a.length !== 12 || new Set(a.map((x) => x.bild)).size !== 12 || new Set(a.map((x) => x.wort)).size !== 12) melde("Sammelalbum", "nicht 12 verschiedene Karten", "Album „" + n + "“", a.map((x) => x.wort + " " + x.bild).join(", ")); }
+  // 6. Behobene Fehler kommen nicht zurück
   for (const e of ok.nieWieder) {
     if (typeof e.text !== "string" || e.text.trim().length < 8 || !e.anlass) { melde("Nie wieder", "Eintrag ungültig", "tests/club_geprueft.json", JSON.stringify(e)); continue; }
     const t = texte.find((x) => x[2].includes(e.text)); if (t) melde("Nie wieder", "schon behobener Fehler ist wieder da: " + e.anlass, t[0], e.text, t[2]);
