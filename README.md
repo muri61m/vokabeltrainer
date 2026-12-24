@@ -6,7 +6,8 @@ Englisch lernen von A1 bis C2 mit Uni-Start – auf Deutsch erklärt, auch offli
 
 **App öffnen:** https://muri61m.github.io/vokabeltrainer/
 
-- **🎨 Zwei Designs:** Bei jedem Öffnen (Webseite oder App-Symbol) wählst du „English Club“ (gelb, `gelb/index.html`) oder den bisherigen „VokabelTrainer“ (`index.html`). Wechseln: im VokabelTrainer ☰ Menü → „🎨 Design wechseln“, im English Club oben auf der Startseite („🎨 Auswahl“) oder im Profil. Beide haben eigene Inhalte und getrennte Lernstände.
+- **📗 Eigene Listen:** Auch der VokabelTrainer lädt eine Vokabelliste vom Gerät (☰ Menü → „📗 Eigene Listen“ oder in der Themenauswahl). Übung wählen (Paare, Karten, Quiz, Schreiben, Buchstaben, Hören, Satz, Sprechen, Übersetzen, Memory, Sprint, Test, Diktat), dann ein Kapitel, eine Einheit oder die ganze Liste antippen. Die Wörter zählen auch bei „Fällig“, „Schwache Wörter“, Favoriten und im Wörterbuch. In der einfachen Ansicht erscheint ein Knopf, sobald eine Liste geladen ist. Das Dateiformat steht unten beim English Club.
+- **🎨 Zwei Designs:** Bei jedem Öffnen (Webseite oder App-Symbol) wählst du „English Club“ (gelb, `gelb/index.html`) oder den bisherigen „VokabelTrainer“ (`index.html`). Wechseln: im VokabelTrainer ☰ Menü → „🎨 Design wechseln“, im English Club oben auf der Startseite („🎨 Auswahl“) oder im Profil. Beide haben eigene Inhalte und getrennte Lernstände. Nur die „Eigenen Listen“ gelten in beiden Designs: einmal laden, in beiden üben.
 - **🥐 English Club im Einzelnen** (5.104 Karten, 48 Grammatikthemen, unregelmäßige Verben):
   - **Schreiben:** Nach der Antwort stehen deine Eingabe und die Lösung untereinander, richtige Buchstaben grün, falsche und fehlende rot. Kleine Tippfehler zählen mit einem Hinweis als richtig, außer es entsteht ein anderes Wort; „Das wusste ich nicht“ macht daraus einen Fehler. „Weiß ich nicht“ zeigt sofort die Lösung.
   - **Medaillen:** je Kapitel für Test, Schreiben, Zuordnen und Blitz und je Grammatikthema. Gold bei 100 %, Silber ab 90 %, Bronze ab 80 %, immer mit dem ganzen Kapitel in einer Runde; beim Zuordnen und im Blitz zählt auch das Tempo. Eine Medaille geht nicht verloren.
@@ -91,6 +92,7 @@ Die Sprachausgabe wird dabei simuliert: geprüft wird, was die App an das Gerät
 | `tests/gegenprobe.mjs` | misst, wie viele eingebaute Fehler der Selbsttest findet |
 | `tests/lernen.mjs` | 60 Lerntage, Sicherung, Update von alten Versionen, Antworten aller Karten |
 | `tests/ansicht.mjs` | alle Ansichten auf 10 Bildschirmgrößen |
+| `tests/listen.mjs` | „Eigene Listen“ im VokabelTrainer und Abgleich mit dem English Club, mit einer erfundenen Beispielliste |
 | `tests/echt.mjs` | Prüfung in echten Browsern (Safari, Edge, Chrome auf Android) |
 | `tests/bericht.mjs` | zeigt die Ergebnisse der Zusatzprüfungen auf GitHub an |
 | `tests/inhalt.mjs` | listet alle Funde der Inhaltsprüfung vollständig auf (für die Korrektur) |

@@ -101,6 +101,7 @@ jobs:
           - { name: "Auswahl und English Club", datei: auswahl }
           - { name: "English Club (Schreiben, Medaillen, Sammelkarten, Sätze)", datei: club }
           - { name: "English Club Inhalt (Rechtschreibung, Grammatik, Übersetzung)", datei: club_inhalt }
+          - { name: "Eigene Listen (beide Designs)", datei: listen }
     steps:
       - uses: actions/checkout@v5
         with:

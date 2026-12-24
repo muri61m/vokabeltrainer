@@ -56,8 +56,8 @@ const lerntag = (page, seed, quote) => page.evaluate(({ seed, quote }) => {
   // eigene Zählung, unabhängig vom Tagesplan der App
   const alle = new Map(combined().map((p) => [id(p), p])); // gezählt werden wie in der App nur Wörter des gewählten Niveaus
   const faellig = () => Object.keys(srsMap).filter((x) => srsMap[x].nextDue <= Date.now() && alle.has(x) && byLevel([alle.get(x)]).length).length;
-  const start = vtPlanState(), soll = faellig();
-  if (start.due !== soll) bad.push(`fällig laut App ${start.due}, gezählt ${soll}`);
+  const davor = faellig(), start = vtPlanState(), soll = faellig(); // zwischen zwei Zählungen kann ein Wort fällig werden (die Uhr läuft)
+  if (start.due < davor || start.due > soll) bad.push(`fällig laut App ${start.due}, gezählt ${davor === soll ? soll : davor + " bis " + soll}`);
   const spaet = Object.values(srsMap).reduce((a, r) => Math.max(a, (jetzt - r.nextDue) / 86400000), 0);
   let richtig = 0, falsch = 0, runden = 0; const neu = [];
   const antwort = (p, mode, step, stimmt) => {

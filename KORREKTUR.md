@@ -440,6 +440,7 @@ node tests/club_inhalt.mjs            # alle Funde in den Texten des English Clu
 
 **Neuigkeiten-Zeile:** wie sonst in `VT_NEU` in `index.html`: `["JJJJ-MM-TT", "English Club: N Textstellen verbessert (z. B. Beispielsätze)."],`. Gab es im selben Lauf auch Korrekturen im VokabelTrainer, beides in einer Zeile.
 - **Seit Version 27 zusätzlich:** Enthält die neue Zeile „English Club“, dieselbe Nachricht oben in die Liste `NEU` in `gelb/index.html` schreiben: ` [NR,'JJJJ-MM-TT','N Textstellen verbessert, zum Beispiel Beispielsätze.'],`. `NR` ist die Anzahl der Zeilen in `VT_NEU` nach dem Eintrag, das Datum ist dasselbe. Alte Zeilen nicht ändern oder löschen. Betrifft die Zeile nur den VokabelTrainer, bleibt `NEU` unverändert.
+- **Eigene Listen:** Die Leseregeln (`listenAusText`, `varianten`, `platzhalter` und andere) stehen wortgleich in `index.html` und `gelb/index.html`. Wer eine davon ändert, ändert beide; `node tests/listen.mjs` prüft das.
 - `node tests/club_inhalt.mjs` meldet unter „Neuigkeiten“, wenn die Zeile fehlt oder Nummer und Datum nicht passen, und nennt die richtige Nummer.
 
 **Kontrolle 1 (Schritt 3), alle mit Rückgabe 0:**

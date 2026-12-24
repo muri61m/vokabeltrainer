@@ -6415,6 +6415,7 @@ function gfSeite(){
 
 /* --- Version und Neuigkeiten: [Version, Datum, Text], Neues nach oben. Die Nummer ist dieselbe wie im VokabelTrainer (Anzahl der Zeilen in VT_NEU). --- */
 const NEU=[
+ [31,'2026-12-24','„Eigene Listen“ gelten jetzt in beiden Designs: Einmal geladen, übst du sie hier und im VokabelTrainer. Der Lernstand bleibt je Design getrennt.'],
  [30,'2026-12-24','„Eigene Listen“ liest jetzt auch Dateien, in denen die Kapitel als Überschriften in eckigen Klammern stehen, zum Beispiel [Unit 1 - Station 1].'],
  [29,'2026-12-24','Neu: „Speed“ mit Tempo und Uhr, „Blitz“ auch zum Schreiben und Hören, „Testarten“ mit deinen Bestwerten je Kapitel, Karteikarten zum Blättern und Sticker rund um dein Tier. Beim Test wählst du jetzt 5, 10, 15, 20 oder alle Vokabeln.'],
  [28,'2026-12-24','Neu: „Eigene Listen“. Lade Vokabeln aus deinem Schulbuch vom Gerät und übe sie wie jedes andere Kapitel. Die Liste bleibt auf deinem Gerät.'],
@@ -6756,8 +6757,13 @@ function eigenBauen(){
   let id=-eigenId(l.n);alle=einmal(alle);eigen.set(id,{titel:l.n,liste:'Alle Kapitel',nr,w:alle});eigenW.push(...alle);return {id,gr,w:alle}
  })
 }
-try{listen=listenPruefen(JSON.parse(localStorage.getItem(listenKey)||'[]'))}catch{}
-eigenBauen()
+/* liest die Listen aus dem Speicher; der VokabelTrainer nebenan benutzt dieselben */
+function listenHolen(){try{listen=listenPruefen(JSON.parse(localStorage.getItem(listenKey)||'[]'))}catch{}}
+listenHolen();eigenBauen()
+/* Liste im anderen Design oder Fenster geändert: übernehmen, sobald die Startseite zu sehen ist */
+function listenAbgleich(){let alt=JSON.stringify(listen);listenHolen();if(JSON.stringify(listen)==alt)return;eigenBauen();if(!dlg.open)home()}
+addEventListener('storage',e=>{if(e.key==listenKey)listenAbgleich()})
+addEventListener('pageshow',e=>{if(e.persisted)listenAbgleich()})
 
 /* Zwei Karten einer Liste, die dasselbe heißen: „small“ und „little“. Sie stehen nie zusammen zur Auswahl. */
 const eigenGleich=(u,v)=>u.basis==v.basis||[...u.bed].some(x=>v.bed.has(x))
@@ -6775,15 +6781,17 @@ function paarStapel(r){
  r.a=[...r.a.slice(0,r.i),...a,...rest.filter(v=>!a.includes(v))];return a
 }
 const langform=x=>x.replace(/\bcan't\b/gi,'cannot').replace(/n't\b/gi,' not').replace(/\blet's\b/gi,'let us').replace(/\bi'm\b/gi,'I am').replace(/'re\b/gi,' are').replace(/'ll\b/gi,' will').replace(/'ve\b/gi,' have').replace(/\b(it|he|she|that|what|here|there|who|where)'s\b/gi,'$1 is').replace(/\bi'd\b/gi,'I would')
+/* „sb“ und „sth“ dürfen ausgeschrieben werden oder am Ende fehlen, ebenso „jmdn.“ und „etw.“ am Anfang */
+const platzhalter=(x,englisch)=>englisch?!/\b(?:sb|sth)\b/.test(x)?[x]:[x,...['somebody','someone'].map(y=>x.replace(/\bsb\b/g,y).replace(/\bsth\b/g,'something')),x.replace(/ (?:sb|sth)(?:\/(?:sb|sth))?$/,'')]:!/\b(?:jm?d[nms]|etw)\b/.test(x)?[x]:[x,x.replace(/\bjm?dn\b\.?/g,'jemanden').replace(/\bjm?dm\b\.?/g,'jemandem').replace(/\bjm?ds\b\.?/g,'jemandes').replace(/\betw\b\.?/g,'etwas'),x.replace(/^(?:(?:jm?d[nm]|etw)\b\.? )+/,'')]
 /* alle Schreibweisen eines Eintrags: jede Bedeutung einzeln, mit und ohne Klammern, „eigene/-r/-s“, „der Lehrer / die Lehrerin“, ohne Artikel oder „to“ */
 function varianten(s,englisch){
  let aus=new Set([s])
- const gib=x=>{x=x.replace(/…/g,' ').replace(/\s+/g,' ').trim().replace(/-$/,'');if(!x)return;let k=x.replace(englisch?/^to /:/^(?:der|die|das) /,'');for(let y of [x,k]){aus.add(y);if(englisch)aus.add(langform(y))}}
+ const gib=x=>{x=x.replace(/…/g,' ').replace(/\s+/g,' ').trim().replace(/-$/,'');if(!x)return;let k=x.replace(englisch?/^to /:/^(?:der|die|das) /,'');for(let y of [x,k])for(let z of platzhalter(y,englisch)){aus.add(z);if(englisch)aus.add(langform(z))}}
  const schraeg=x=>x.split(' ').reduce((a,t)=>{let T=t.split('/').filter(y=>y),n=T.length>1&&a.length<65?T.map(y=>y[0]=='-'?T[0]+y.slice(1):y):[t];return a.flatMap(b=>n.map(y=>(b+' '+y).trim()))},[''])
  for(let roh of s.replace(/’/g,"'").split(';')){
   aus.add(roh.trim())
   let mehrzahl=/\((?:sg or )?pl/i.test(roh),lang=/\(= ?(.*?)\)/.exec(roh)?.[1],a=roh.replace(/hier: |\(=.*?\)| ?\((?:sg|pl|no pl|pl only|sg or pl|BE|AE|infml|ugs\.|sg\.|pl\.|\+.*?)\)| \+ .*$/gi,'')
-  if(lang)gib(lang);if(mehrzahl&&a.includes(','))gib(a.split(',')[0])
+  if(lang)gib(lang);if((mehrzahl||!englisch&&/^ ?(?:der|die|das) \S+, (?:der|die|das) /.test(a))&&a.includes(','))gib(a.split(',')[0])
   for(let b of [a.replace(/\([^)]*\)/g,''),a.replace(/[()]/g,'')])for(let c of [b,...b.split(/ ?\/ |…\//)])for(let d of [c,...schraeg(c)])gib(d)
  }
  return [...aus]
@@ -6814,7 +6822,7 @@ async function listenLesen(input){
  }catch{sag('Diese Datei lässt sich nicht lesen.')}
 }
 function listenNehmen(neu=neueListen,ersetzen=true){
- let alt=listen;listen=[...alt.map(l=>ersetzen&&neu.find(x=>x.n==l.n)||l),...neu.filter(l=>!alt.some(x=>x.n==l.n))];neueListen=[]
+ listenHolen();let alt=listen;listen=[...alt.map(l=>ersetzen&&neu.find(x=>x.n==l.n)||l),...neu.filter(l=>!alt.some(x=>x.n==l.n))];neueListen=[]
  if(!listenSichern()){listen=alt;modalText('<h2>Speichern nicht möglich</h2><p>Der Speicher dieses Browsers ist voll oder gesperrt. Es wurde nichts geändert.</p>'+btn('Schließen','closeSheet()','wide'));return false}
  eigenBauen();if(ersetzen)neu.length==1?listenSeite(listen.findIndex(l=>l.n==neu[0].n)):listenLaden();return true
 }
@@ -6825,7 +6833,7 @@ function listenSeite(n){
  page('Eigene Listen','home(0)','<h1 class="red">📗 '+l.n+'</h1><small>'+fmt(gelernt)+' / '+kartenWort(b.w.length)+' ab Phase 2</small>'+bar(100*gelernt/b.w.length)+'<br>'+(k?line('🔄','Wiederholen',kartenWort(k)+' heute dran','setup('+b.id+',2)','due'):'')+(fav?line('⭐','Gemerkte Wörter',kartenWort(fav),'setup('+b.id+',3)','chapter'):'')+line('📚','Alle '+kartenWort(b.w.length),'Die ganze Liste oder eine kurze Auswahl','setup('+b.id+')','package')+'<label>Kapitel</label>'+b.gr.map(g=>g.name&&g.kap.length>1?'<details class="topic"'+(b.gr.length==1?' open':'')+'><summary><span><b>'+g.name+'</b><small>'+g.kap.length+' Kapitel · '+kartenWort(g.w.length)+'</small></span><em>'+progress(g.id)+'%</em></summary>'+line('🥮','Alles aus '+g.name,kartenWort(g.w.length)+' · Alle Kapitel zusammen','setup('+g.id+')','package')+g.kap.map(i=>zeile(i)).join('')+'</details>':g.kap.map(i=>zeile(i,eigen.get(i).titel)).join('')).join('')+btn('Diese Liste entfernen','listenWegFrage('+n+')','plain wide still'))
 }
 function listenWegFrage(n){modal('<h2>„'+listen[n].n+'“ entfernen?</h2><p>Die Wörter verschwinden aus diesem Browser. Dein Lernstand dazu bleibt gespeichert: Lädst du die Datei wieder, geht es dort weiter.</p>'+btn('Abbrechen','closeSheet()','wide')+btn('Entfernen','listenWeg('+n+')','primary wide'))}
-function listenWeg(n){listen.splice(n,1);listenSichern();eigenBauen();listenLaden()}
+function listenWeg(n){let name=listen[n].n;listenHolen();listen=listen.filter(l=>l.n!=name);listenSichern();eigenBauen();listenLaden()}
 
 /* Auf der gemeinsamen Webseite liegt diese App im Ordner gelb/ neben dem bisherigen VokabelTrainer */
 const webseite=/^https?:$/.test(location.protocol)&&/\/gelb\/(index\.html)?$/.test(location.pathname)
