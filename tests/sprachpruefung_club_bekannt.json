@@ -1,4 +1,40 @@
 {
  "hinweis": "Geprüfte Fehlalarme für die Beispielsätze des English Club (node tests/sprachpruefung.mjs --club). Abgeschaltete Regeln stehen in tests/sprachpruefung_bekannt.json.",
- "bekannt": []
+ "bekannt": [
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wir wohnen in der Garden Street 41.",
+   "stelle": "Street",
+   "grund": "englischer Straßenname (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "Of course you can come.",
+   "stelle": "course",
+   "grund": "„of course“ am Satzanfang steht in kurzen Sätzen ohne Komma (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "NO_COMMA_BEFORE_SO",
+   "text": "I cooked, so you can do the washing-up.",
+   "stelle": ",",
+   "grund": "„so“ leitet hier eine Folge ein („deshalb“), das Komma ist richtig (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "OPEN_TO_PAGE",
+   "text": "Open your books at page ten.",
+   "stelle": "at",
+   "grund": "britisches Englisch: „open your books at page …“ (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "OPEN_TO_PAGE",
+   "text": "Please open your books at page thirty-three.",
+   "stelle": "at",
+   "grund": "britisches Englisch: „open your books at page …“ (geprüft am 24.12.2026)"
+  }
+ ]
 }

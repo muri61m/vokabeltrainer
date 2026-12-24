@@ -12,7 +12,7 @@ Englisch lernen von A1 bis C2 mit Uni-Start – auf Deutsch erklärt, auch offli
   - **Medaillen:** je Kapitel für Test, Schreiben, Zuordnen und Blitz und je Grammatikthema. Gold bei 100 %, Silber ab 90 %, Bronze ab 80 %, immer mit dem ganzen Kapitel in einer Runde; beim Zuordnen und im Blitz zählt auch das Tempo. Eine Medaille geht nicht verloren.
   - **Croissant-Stunde:** Von 19 bis 20 Uhr (Uhrzeit des Geräts) gibt es doppelte Croissants.
   - **Sammelkarten:** 72 eigene Karten in 6 Serien. Für je 50 Punkte gibt es ein Päckchen mit 3 Karten; drei doppelte lassen sich gegen eine fehlende tauschen. Es gibt nichts zu kaufen.
-  - **Beispielsätze** (Englisch und Deutsch) auf den Lernkarten, nach der Antwort und im Wörterbuch: Stufe A1 und A2 vollständig (1.200 Karten), die weiteren Stufen folgen.
+  - **Beispielsätze** (Englisch und Deutsch) auf den Lernkarten, nach der Antwort und im Wörterbuch: zu allen 5.104 Karten von A1 bis C2. Einzelwörter und feste Wendungen haben einen einzeln geschriebenen Satz; bei den Wortverbindungen ab B1 (Verb oder Adjektiv mit Nomen) sind die Sätze aus eigenen Satzmustern gebildet. LanguageTool prüft sie auf GitHub bei jeder Änderung und zweimal täglich.
   - **„⚑ Melden“** wie im VokabelTrainer: Die Meldung bleibt auf dem Gerät, bis du sie selbst auf GitHub absendest (Titel „Meldung (English Club): …“). Die automatische Korrektur bearbeitet bisher nur den VokabelTrainer.
 - **Als App installieren:** Android (Chrome) → Menü ⋮ → „App installieren“ · iPhone/iPad (Safari) → Teilen → „Zum Home-Bildschirm“ · PC (Chrome/Edge) → Installieren-Symbol in der Adressleiste.
 - **Lernstand:** bleibt nur im Browser deines Geräts. Sicherung: ▶ Lernpfad → Profil → „Datei exportieren“; auf einem anderen Gerät dort „Sicherung laden“.
