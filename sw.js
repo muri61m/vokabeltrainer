@@ -1,8 +1,8 @@
 /* VokabelTrainer – Service Worker: App offline verfügbar, Updates im Hintergrund */
-const CACHE = "vt-online-v9";
+const CACHE = "vt-online-v10";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png",
   /* Auswahl beim Öffnen und zweite App (English Club) im Ordner gelb/ */
-  "./auswahl/gelb.webp", "./auswahl/dunkel.webp",
+  "./auswahl/hud.webp", "./auswahl/gelb.webp", "./auswahl/dunkel.webp",
   "./gelb/index.html"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE)
