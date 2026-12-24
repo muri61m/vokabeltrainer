@@ -98,6 +98,13 @@
    "text": "Vergangenheitsformen · Planänderung mit but · Alternative mit instead",
    "stelle": "instead",
    "grund": "englisches Wort in der Checkliste einer Schreibaufgabe (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "„Eigene Listen“ gelten jetzt in beiden Designs: Einmal geladen, übst du sie hier und im VokabelTrainer. Der Lernstand bleibt je Design getrennt.",
+   "stelle": "VokabelTrainer",
+   "grund": "Name der App, so geschrieben (geprüft am 24.12.2026)"
   }
  ]
 }
