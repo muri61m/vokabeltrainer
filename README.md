@@ -67,7 +67,7 @@ Bei jeder Änderung, zweimal täglich (früh und nachmittags; GitHub startet gep
 
 **Darstellung:** Jede Ansicht auf 10 Bildschirmgrößen (kleines Handy bis großer Monitor, quer, hell und dunkel, große und sehr große Schrift): Nichts ragt heraus, nichts ist verdeckt oder abgeschnitten, alles ist lesbar und antippbar.
 
-**Echte Browser** (Actions → **Echte Browser**): Nach jeder Änderung an der App und einmal täglich prüft GitHub zusätzlich in Safari auf dem Mac, Safari im iPhone-Simulator, Edge auf Windows und Chrome auf einem Android-Gerät (Emulator). Fehler der App erscheinen unter **Issues** als „Echte Browser: Fehler gefunden“. Startet nur der Prüfrechner nicht, wird der Lauf rot, aber es gibt keine Meldung. War nur kein Mac frei, holt die Aufgabe **Mac nachholen** diesen Teil bis zu dreimal selbst nach.
+**Echte Browser** (Actions → **Echte Browser**): Nach jeder Änderung an der App und einmal täglich prüft GitHub zusätzlich in Safari auf dem Mac, Safari im iPhone-Simulator, Edge auf Windows und Chrome auf einem Android-Gerät (Emulator). Geprüft werden beide Apps, der VokabelTrainer und der English Club: antippen, eintippen, alle Ansichten und Übungen, eine eigene Liste aus einem Link und der Start ohne Internet. Auf Mac, Windows und Android muss der English Club wirklich zu Ende sprechen, und die Töne werden gemessen. Kann das Prüfgerät selbst nicht sprechen, steht das als Hinweis da und nicht als bestanden. Im iPhone-Simulator gibt es keinen echten Fingertipp, dort bleibt das Vorlesen ungeprüft. Fehler der Apps erscheinen unter **Issues** als „Echte Browser: Fehler gefunden“. Startet nur der Prüfrechner nicht, wird der Lauf rot, aber es gibt keine Meldung. War nur kein Mac frei, holt die Aufgabe **Mac nachholen** diesen Teil bis zu dreimal selbst nach.
 
 **Zweite Grammatikprüfung (LanguageTool):** Nach jeder Inhaltsänderung und zweimal täglich prüft GitHub alle englischen und deutschen Lerntexte zusätzlich mit dem freien Prüfprogramm LanguageTool (feste Version, von Maven Central). Es läuft nur auf dem GitHub-Prüfrechner, kein Text verlässt ihn, und in der App ändert sich dadurch nichts. Neue Hinweise erscheinen unter **Issues** als „Sprachprüfung (LanguageTool): N neue Hinweise“ (Kennzeichnung `pruefung`). Von Hand geprüfte Fehlalarme stehen mit Grund in `tests/sprachpruefung_bekannt.json`.
 
@@ -107,7 +107,7 @@ Die Sprachausgabe wird dabei simuliert: geprüft wird, was die App an das Gerät
 | `tests/club.mjs` | Übungen, Medaillen, Sammelkarten, eigene Listen und Sicherung im English Club |
 | `tests/club_aufbau.mjs` | Aufbau des English Club: Reiter, Paket, Lautpaare, Töne und Vorlesen, Lernstand, Duelle, Gastrunde, Urkunden, Boutique, Schatztruhen, Alben, Modenschau, fünf Breiten |
 | `tests/listen.mjs` | „Eigene Listen“ im VokabelTrainer und Abgleich mit dem English Club, mit einer erfundenen Beispielliste |
-| `tests/echt.mjs` | Prüfung in echten Browsern (Safari, Edge, Chrome auf Android) |
+| `tests/echt.mjs` | Prüfung beider Apps in echten Browsern (Safari, Edge, Chrome auf Android) |
 | `tests/bericht.mjs` | zeigt die Ergebnisse der Zusatzprüfungen auf GitHub an |
 | `tests/inhalt.mjs` | listet alle Funde der Inhaltsprüfung vollständig auf (für die Korrektur) |
 | `tests/sprachpruefung.mjs` | zweite Grammatikprüfung mit LanguageTool (läuft nur auf GitHub) |

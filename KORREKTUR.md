@@ -22,7 +22,7 @@ Es gibt vier Arten von Meldungen unter „Issues“:
 
 | Kennzeichnung | Wer legt sie an | Inhalt |
 |---|---|---|
-| `pruefung` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „Automatische Prüfung …“: Funde der Prüfung in sechs Browsern samt Selbsttest. Titel „Sprachprüfung (LanguageTool) …“: Hinweise der zweiten, unabhängigen Grammatikprüfung. Titel „Echte Browser …“: Fehler in Safari, Edge oder Chrome auf echten Betriebssystemen |
+| `pruefung` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „Automatische Prüfung …“: Funde der Prüfung in sechs Browsern samt Selbsttest. Titel „Sprachprüfung (LanguageTool) …“: Hinweise der zweiten, unabhängigen Grammatikprüfung. Titel „Echte Browser …“: Fehler in Safari, Edge oder Chrome auf echten Betriebssystemen, in beiden Apps. Zeilen mit „English Club:“ betreffen `gelb/index.html` |
 | `meldung` | Murat über „⚑ Melden“ in der App (`muri61m`) | eine Stelle, die ihm beim Lernen falsch vorkam. „Meldung (English Club): …“ = aus dem English Club |
 | `english-club` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „English Club, Sprachprüfung …“: Hinweise von LanguageTool zu den Texten des English Club |
 | `lektorat` | diese Korrektur selbst in Schritt L (läuft unter `muri61m`) | Funde des Lektorats, die noch offen sind |
