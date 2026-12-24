@@ -410,7 +410,7 @@ Eine eigene App im selben Projekt: 5.104 Karten mit je einem Beispielsatz, 48 Gr
 ```bash
 node tests/club_inhalt.mjs            # alle Funde in den Texten des English Club (Rückgabe 1 = Funde)
 ```
-- Die Prüfung nutzt dieselben Sprachregeln wie der Selbsttest, dazu eigene Listen: „Pronomen“ (ein Name mit „they“, zwei Namen mit „he/she“), „Kartenwort im Satz“ und „Nie wieder“.
+- Die Prüfung nutzt dieselben Sprachregeln wie der Selbsttest, dazu eigene Listen: „Pronomen“ (ein Name mit „they“, zwei Namen mit „he/she“), „Kartenwort im Satz“, „Lückensatz“, „Neuigkeiten“ und „Nie wieder“.
 - Hinweise von LanguageTool stehen in der Meldung mit der Kennzeichnung `english-club`. Sind mehr als 150 Hinweise neu, nur melden: Dann hat sich vermutlich eine Regel geändert.
 - „Meldung (English Club): …“ (Kennzeichnung `meldung`): „Karte“ ist hier Englisch und Deutsch, „Beispiel“ der Satz, „Aufgabe“ die Frage. Der English Club pausiert gemeldete Karten nicht: **kein Eintrag in `VT_GEPRUEFT`**.
 
@@ -426,7 +426,7 @@ node tests/club_inhalt.mjs            # alle Funde in den Texten des English Clu
 | Lesetexte, Situationen, Einstufung, Verben | `stories`, `situations`, `placement`, `irregular` |
 
 - **Das englische Wort einer Karte nie ändern:** Daran hängen Lernfortschritt und Beispielsatz, eine Umbenennungsliste gibt es hier nicht. Ist es falsch, nur melden. Die deutsche Seite darf geändert werden.
-- Das Kartenwort muss im Satz bleiben (auch gebeugt).
+- Das Kartenwort muss im Satz bleiben (auch gebeugt), und zwar genau einmal: Die Übung „Lückensätze“ sucht es dort und macht daraus die Lücke. Bei mehreren Wörtern dürfen höchstens sechs andere dazwischenstehen. Die Liste „Lückensatz“ meldet Sätze, in denen das nicht klappt.
 - **Grammatikaufgaben:** Ein Bauplan erzeugt oft über 500 Aufgaben. Nur ein Wort oder Satzstück im Bauplan oder in einer Liste ändern, dann alle Aufgaben des Themas mit `node tests/club_inhalt.mjs` prüfen und mindestens 20 entstandene Sätze selbst lesen (verschiedene Namen, eine und zwei Personen). Das zählt als eine Korrektur. Bräuchte es eine Änderung an der Programmlogik, nur melden.
 - Ist eine falsche Antwort im selben Satz ebenfalls richtig, zuerst die Angabe in Klammern hinter der Aufgabe ergänzen, zum Beispiel „(watch, Gegenwart)“.
 
@@ -438,6 +438,8 @@ node tests/club_inhalt.mjs            # alle Funde in den Texten des English Clu
 **Nie wieder:** Den alten, falschen Text in `tests/club_geprueft.json` unter `nieWieder` eintragen: `{"text": "falscher Ausschnitt", "anlass": "TT.MM.JJJJ, Meldung #NR"}`. Es gelten dieselben Regeln wie bei `VT_NIE_WIEDER` (mindestens 8 Zeichen, nichts löschen). Hier auch bei der deutschen Seite einer Karte.
 
 **Neuigkeiten-Zeile:** wie sonst in `VT_NEU` in `index.html`: `["JJJJ-MM-TT", "English Club: N Textstellen verbessert (z. B. Beispielsätze)."],`. Gab es im selben Lauf auch Korrekturen im VokabelTrainer, beides in einer Zeile.
+- **Seit Version 27 zusätzlich:** Enthält die neue Zeile „English Club“, dieselbe Nachricht oben in die Liste `NEU` in `gelb/index.html` schreiben: ` [NR,'JJJJ-MM-TT','N Textstellen verbessert, zum Beispiel Beispielsätze.'],`. `NR` ist die Anzahl der Zeilen in `VT_NEU` nach dem Eintrag, das Datum ist dasselbe. Alte Zeilen nicht ändern oder löschen. Betrifft die Zeile nur den VokabelTrainer, bleibt `NEU` unverändert.
+- `node tests/club_inhalt.mjs` meldet unter „Neuigkeiten“, wenn die Zeile fehlt oder Nummer und Datum nicht passen, und nennt die richtige Nummer.
 
 **Kontrolle 1 (Schritt 3), alle mit Rückgabe 0:**
 ```bash
@@ -461,7 +463,7 @@ node tools/lektorat.mjs --club     # 120 Karten mit Beispielsatz, 80 Aufgaben un
 - Maßstab, Meldung (`lektorat`) und Ablauf wie in L2 bis L4. Funde beider Apps kommen in dieselbe Meldung, die des English Club mit „English Club“ davor.
 - Aufgaben: Steht das Thema fest (zum Beispiel „Simple present“), muss trotzdem jede falsche Antwort in genau diesem Satz falsch sein.
 
-**Technische Fehler im English Club:** Schritt T gilt auch hier, mit `gelb/index.html` statt `index.html` und mit `tests/club.mjs` und `tests/auswahl.mjs` in Kontrolle 1. Den Lernstand (Profile, `p.cards`, `p.gstat`, Speicherschlüssel) nie ändern.
+**Technische Fehler im English Club:** Schritt T gilt auch hier, mit `gelb/index.html` statt `index.html` und mit `tests/club.mjs` und `tests/auswahl.mjs` in Kontrolle 1. Den Lernstand (Profile, `p.cards`, `p.gstat`, `p.gf`, Speicherschlüssel) nie ändern. Die gemerkten Grammatikfehler (`p.gf`) hängen am Wortlaut der Aufgabe: Wird eine Aufgabe umformuliert, steht nur ein dazu gemerkter Fehler nicht mehr in der Liste. Das ist in Ordnung.
 
 ## Bericht
 

@@ -28,6 +28,7 @@ Beauftragt von Murat am 22.12.2026. Jede Etappe wird einzeln gebaut, doppelt gep
 | 11 | Verstehen-Training (beauftragt am 23.12.2026): dieselbe Frage in acht statt zwei Formulierungen je Thema, Tempo steigt mit dem Können, Nachfragen als richtige Antwort, schwere Sätze, die danach einfacher gesagt werden | 96 Hörsätze, 10 schwere; ein Knopf im Schnellkurs, keiner auf der Startseite | fertig |
 | 12 | English Club ausbauen (beauftragt am 24.12.2026): Buchstabenvergleich beim Schreiben, Medaillen, Croissant-Stunde, „⚑ Melden“, Sammelkarten, ein Beispielsatz je Karte. Nur eigene Texte und Bilder | `tests/club.mjs` grün, Sätze zu allen 5.104 Karten (A1 bis C2), LanguageTool ohne neue Hinweise | fertig (24.12.2026) |
 | 13 | English Club mitprüfen (beauftragt am 24.12.2026): Die automatische Korrektur und das Lektorat zweimal täglich gelten auch für den English Club | `tests/club_inhalt.mjs` ohne Funde, LanguageTool ohne neue Hinweise, KORREKTUR.md mit Abschnitt „English Club“ | fertig (24.12.2026) |
+| 14 | English Club: Lückensätze, Grammatikfehler wiederholen, Version und Neuigkeiten (beauftragt am 24.12.2026: „Alle drei einbauen“). Design und Lernstand bleiben | `tests/club.mjs`, `tests/club_inhalt.mjs` und `tests/auswahl.mjs` grün: alle 5.104 Sätze mit Lücke und vier Antworten, alte Lernstände unverändert, Meldung bei neuer Version | fertig (24.12.2026) |
 
 ### Quellen zu Etappe 8
 

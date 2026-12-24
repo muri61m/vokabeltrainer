@@ -1,7 +1,8 @@
 // Sammelt alle Lerntexte des English Club (gelb/index.html) an einer Stelle, für die Inhaltsprüfung (tests/club_inhalt.mjs),
 // die Sprachprüfung mit LanguageTool (tests/sprachpruefung.mjs --club) und das Stichproben-Lektorat (tools/lektorat.mjs --club).
 // Liest nur. Ergebnis:
-//   karten    [{wort, de, laut, stufe, kapitel, satzEn, satzDe}]
+//   karten    [{wort, de, laut, stufe, kapitel, satzEn, satzDe, luecke}]   luecke: {text, form, wahl, doppelt} der Übung „Lückensätze“ oder null
+//   neu       [{nr, datum, text}]  Neuigkeiten des English Club, neueste zuerst
 //   themen    [{nr, stufe, titel, untertitel, regel}]
 //   banken    [[{frage, loesung, hinweis, falsch}]]  alle Grammatikaufgaben, je Thema eine Liste
 //   aufgaben  [{quelle, frage, loesung, falsch, de}]  Lesefragen, Situationen, Einstufung, Fragen der Kapitel
@@ -19,7 +20,10 @@ export async function clubTexte(browser, datei = CLUB_DATEI) {
   await page.waitForSelector(".course", { timeout: 30000 });
   const d = await page.evaluate(() => {
     const T = (x) => String(x ?? "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/\s+/g, " ").trim();
-    const karten = words.map((w) => { const s = satz(w) || []; return { wort: T(w[0]), de: T(w[1]), laut: T(w[2]), stufe: levels[levOf[w[3]]], kapitel: T(units[w[3]][0]), satzEn: T(s[0]), satzDe: T(s[1]) }; });
+    // Lücke im Beispielsatz: Satz mit Lücke, gesuchte Form, vier Antworten, steht das Wort noch ein zweites Mal im Satz?
+    const luecken = (w) => { const l = luecke(w); if (!l) return null; const s = satz(w)[0]; let rest = "", z = 0; for (const [a, b] of l.st) { rest += s.slice(z, a) + " ___ "; z = b; } rest += s.slice(z); const im = new Set([...rest.matchAll(wortTeile)].map((m) => kleinWort(m[0]))), teile = kartenTeile(w).filter((t) => t.length > 3 && !begleiter.has(t));
+      return { text: T(rest), form: l.form, wahl: lueckenWahl(w), doppelt: teile.length > 0 && teile.every((t) => [...gebeugt(t)].some((x) => im.has(x))) }; };
+    const karten = words.map((w) => { const s = satz(w) || []; return { wort: T(w[0]), de: T(w[1]), laut: T(w[2]), stufe: levels[levOf[w[3]]], kapitel: T(units[w[3]][0]), satzEn: T(s[0]), satzDe: T(s[1]), luecke: luecken(w) }; });
     const themen = lessons.map((l, i) => ({ nr: i + 1, stufe: levels[gl[i]], titel: T(l[0]), untertitel: T(l[1]), regel: T(l[2]) }));
     const banken = banks.map((b) => b.map(([q, a, h, o]) => ({ frage: T(q), loesung: T(a), hinweis: T(h), falsch: o.map(T).filter((x) => x !== T(a)) })));
     const aufgaben = [], texte = [];
@@ -34,7 +38,9 @@ export async function clubTexte(browser, datei = CLUB_DATEI) {
     const hinweise = new Map(); // gleiche Hinweise nur einmal
     banken.forEach((b, i) => b.forEach((x) => { if (x.hinweis && !hinweise.has(x.hinweis)) hinweise.set(x.hinweis, { quelle: "Grammatik " + (i + 1) + " „" + themen[i].titel + "“, Hinweis", lang: "mix", text: x.hinweis }); }));
     texte.push(...hinweise.values());
-    return { karten, themen, banken, aufgaben, texte, verben: irregular.map((v) => ({ grund: v[0], past: v[1], pp: v[2], de: v[3] })) };
+    const neu = NEU.map(([nr, datum, text]) => ({ nr, datum, text: T(text) }));
+    neu.forEach((x) => texte.push({ quelle: "Neuigkeiten, Version " + x.nr, lang: "de", text: x.text }));
+    return { karten, themen, banken, aufgaben, texte, neu, verben: irregular.map((v) => ({ grund: v[0], past: v[1], pp: v[2], de: v[3] })) };
   });
   await page.close();
   if (fehler.length) throw new Error("Skriptfehler im English Club: " + fehler[0]);
