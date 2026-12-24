@@ -5333,7 +5333,10 @@ function save(){try{localStorage.setItem(key,JSON.stringify(db));saved=true}catc
 function user(i){db.id=i;p=db.users[i]??={points:0,cards:{},best:{},streak:0,stars:0};today();save()}
 function today(){if(p.date!==day()||!p.log){p.date=day();p.log={cards:0,writing:0,bonus:0,blitz:0};p.daily=0}p.medals??={};p.weekly??={};p.records??={};p.hat??='';p.gstat??={};p.lv??=0;p.results??={};p.criteria??={};p.drafts??={};p.abz??={};p.sammel??={};p.tueten??=0;p.gf??={}}
 user(db.id)
-const card=w=>p.cards[w[0]]??={level:1},btn=(s,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+s+'</button>',bar=n=>'<div class="bar"><i style="width:'+n+'%"></i></div>',tile=(icon,title,sub,fn,color)=>btn('<span class="icon" style="--t:'+ (color||'#fff1c8')+'">'+icon+'</span><span><b>'+title+'</b><small>'+sub+'</small></span>',fn,'tile'),head=(s,fn='home()')=>'<div class="row">'+btn('←',fn,'mini')+'<h2 style="margin:8px 0">'+s+'</h2></div>',colors=['#ffedbc','#ffe0df','#e3efcc','#dfe9ff','#ebdfff','#ffe6cc','#d5f2ee','#f7deeb']
+/* Karten aus eigenen Listen: eigen = Kapitel (Nummer ab 100000, Pakete negativ), kk = Schlüssel im Lernstand */
+const eigen=new Map,kk=w=>w.key||w[0],laut=w=>w[2]?'/'+w[2]+'/':'',heim=()=>eigen.has(unit)?'listenSeite('+eigen.get(unit).nr+')':'home()'
+let eigenW=[]
+const card=w=>p.cards[kk(w)]??={level:1},btn=(s,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+s+'</button>',bar=n=>'<div class="bar"><i style="width:'+n+'%"></i></div>',tile=(icon,title,sub,fn,color)=>btn('<span class="icon" style="--t:'+ (color||'#fff1c8')+'">'+icon+'</span><span><b>'+title+'</b><small>'+sub+'</small></span>',fn,'tile'),head=(s,fn='home()')=>'<div class="row">'+btn('←',fn,'mini')+'<h2 style="margin:8px 0">'+s+'</h2></div>',colors=['#ffedbc','#ffe0df','#e3efcc','#dfe9ff','#ebdfff','#ffe6cc','#d5f2ee','#f7deeb']
 let speechSerial=0
 function stopAudio(){speechSerial++;window.speechSynthesis?.cancel()}
 function speak(t,rate=.83){
@@ -5345,7 +5348,8 @@ function speak(t,rate=.83){
  function sayNext(){if(sid!==speechSerial||!parts.length)return;let u=new SpeechSynthesisUtterance(parts.shift());u.lang='en-GB';u.rate=rate;u.onend=sayNext;u.onerror=e=>{if(sid===speechSerial&&msg&&!['canceled','interrupted'].includes(e.error))msg.textContent='Ton nicht verfügbar. Bitte prüfe die englische Stimme im Browser.'};speechSynthesis.speak(u)}
  sayNext()
 }
-function hear(){speak(round.a[round.i][0])}
+const hoerText=w=>w.key?w[0].replace(/\(.*?\)/g,' ').replace(/…/g,', ').replace(/\//g,' or '):w[0]
+function hear(){speak(hoerText(round.a[round.i]))}
 function norm(s){return s.trim().replace(/[-‐‑]/g,' ').replace(/’/g,"'").toLowerCase().replace(/[.?!,]/g,'').replace(/\s+/g,' ')}
 function mic(cb){let R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){$('#msg').textContent='Spracherkennung fehlt. Nutze das Textfeld oder die Karten.';return}let k=token;rec?.abort();rec=new R;rec.lang='en-GB';rec.onresult=e=>{if(k==token){$('#msg').textContent='';cb(e.results[0][0].transcript)}};rec.onerror=e=>{if(k==token)$('#msg').textContent='Mikrofon nicht verfügbar oder nichts erkannt. Versuche es erneut oder tippe.'};$('#msg').textContent='Ich höre zu …';rec.start()}
 const rules=`A or an?|Unbestimmter Artikel|Vor einem Konsonantenlaut steht a, vor einem Vokallaut an. Sprich das nächste Wort laut. Der erste Laut entscheidet, auch wenn der erste Buchstabe anders aussieht.|a,an
@@ -5408,16 +5412,16 @@ let lessons=[],g,gi,gs,glist
 for(let line of rules){if(line.includes('|'))lessons.push([...line.split('|'),[]]);else lessons.at(-1)[4].push(line.split('~'))}
 
 let tab=0,kind=0,test=0,size=0,goBack='home()',title=''
-const dlg=$('dialog'),num=i=>Math.floor(i/2)+1,code=i=>num(i)+(i%2?'B':'A'),nameOf=i=>i==levelId?lvl()+' · Alle Kapitel':i>=34?levels[levOf[i]]+' · '+units[i][0]:i==-1?'Alle Kapitel':i<-1?'Unit '+(-i-1)+' · Gesamtpaket':'Unit '+num(i)+' · Part '+(i%2?'B':'A'),all=i=>i==levelId?scope():i==-1?words:i>=0?byUnit[i]:byUnit[(-i-2)*2].concat(byUnit[(-i-2)*2+1]),due=w=>p.cards[w[0]]?.due<=day(),progress=i=>Math.round(100*all(i).filter(learnt).length/all(i).length),week=()=>Math.floor((day()+3)/7),dailyUnit=()=>current()[day()%current().length]
+const dlg=$('dialog'),num=i=>Math.floor(i/2)+1,code=i=>eigen.has(i)?'📗':num(i)+(i%2?'B':'A'),nameOf=i=>eigen.has(i)?eigen.get(i).titel:i==levelId?lvl()+' · Alle Kapitel':i>=34?levels[levOf[i]]+' · '+units[i][0]:i==-1?'Alle Kapitel':i<-1?'Unit '+(-i-1)+' · Gesamtpaket':'Unit '+num(i)+' · Part '+(i%2?'B':'A'),all=i=>eigen.has(i)?eigen.get(i).w:i==levelId?scope():i==-1?words:i>=0?byUnit[i]:byUnit[(-i-2)*2].concat(byUnit[(-i-2)*2+1]),due=w=>p.cards[kk(w)]?.due<=day(),progress=i=>Math.round(100*all(i).filter(learnt).length/all(i).length),week=()=>Math.floor((day()+3)/7),dailyUnit=()=>current()[day()%current().length]
 const line=(ic,t,sub,fn,cl='',add='')=>btn('<span class="'+(cl.includes('chapter')?'code':'icon')+'">'+ic+'</span><span><b>'+t+'</b><small>'+sub+'</small></span>'+add,fn,'tile '+cl)
 function closeSheet(){if(dlg.open)dlg.close()}
 function modal(s){dlg.innerHTML=s;dlg.showModal();dlg.scrollTop=0}
-function renderPage(html,sectionNo=section,scroll=true){stelle=null;clearInterval(timer);token++;rec?.abort();rec=null;stopAudio();closeSheet();today();section=sectionNo;$('#top').innerHTML=btn('‹',goBack,'plain back')+(!title&&webseite?btn('🎨 Auswahl','location.href=\'../\'','zurAuswahl'):'<span>'+title+'</span>')+'<div class="row">'+btn('<span aria-label="Lernstand sichern" title="Lernstand sichern">↻</span>','syncNow()','plain')+(title=='Profil'?'':btn(animals[db.id]+(p.hat?'<sup style="position:absolute;top:-15px;font-size:17px">'+p.hat+'</sup>':''),'profile()','portrait'))+'</div>';main.innerHTML=html+'<div role="status" id="msg"></div>'+(title&&!['Profil','Aussehen','Schulhof','Bestenliste','Gemeldete Fehler','Grammatikfehler','Neuigkeiten'].includes(title)?btn('⚑ Fehler melden','melden()','plain melden'):'')+'<details class="ueber"><summary>Über diese App · Version '+NEU[0][0]+'</summary>'+btn('🆕 Neuigkeiten · '+neuStand(),'neuSeite()','wide')+'English Club · Englisch von A1 bis C2. 5.104 Karten mit Wörtern, Wendungen und Kombinationen. Die Stufen sind eine didaktische Orientierung am Gemeinsamen Europäischen Referenzrahmen. Die Tests ergeben kein Sprachzertifikat. Eigene Übungen mit britischer Aussprache. Lernstände bleiben im aktuellen Browser und Tierprofil. Für die Spracherkennung kann dein Browser Audio online verarbeiten.</details>';if(scroll)window.scrollTo(0,0)}
+function renderPage(html,sectionNo=section,scroll=true){stelle=null;clearInterval(timer);token++;rec?.abort();rec=null;stopAudio();closeSheet();today();section=sectionNo;$('#top').innerHTML=btn('‹',goBack,'plain back')+(!title&&webseite?btn('🎨 Auswahl','location.href=\'../\'','zurAuswahl'):'<span>'+title+'</span>')+'<div class="row">'+btn('<span aria-label="Lernstand sichern" title="Lernstand sichern">↻</span>','syncNow()','plain')+(title=='Profil'?'':btn(animals[db.id]+(p.hat?'<sup style="position:absolute;top:-15px;font-size:17px">'+p.hat+'</sup>':''),'profile()','portrait'))+'</div>';main.innerHTML=html+'<div role="status" id="msg"></div>'+(title&&!['Profil','Aussehen','Schulhof','Bestenliste','Gemeldete Fehler','Grammatikfehler','Neuigkeiten','Eigene Listen'].includes(title)?btn('⚑ Fehler melden','melden()','plain melden'):'')+'<details class="ueber"><summary>Über diese App · Version '+NEU[0][0]+'</summary>'+btn('🆕 Neuigkeiten · '+neuStand(),'neuSeite()','wide')+'English Club · Englisch von A1 bis C2. 5.104 Karten mit Wörtern, Wendungen und Kombinationen. Die Stufen sind eine didaktische Orientierung am Gemeinsamen Europäischen Referenzrahmen. Die Tests ergeben kein Sprachzertifikat. Eigene Übungen mit britischer Aussprache. Lernstände bleiben im aktuellen Browser und Tierprofil. Für die Spracherkennung kann dein Browser Audio online verarbeiten.</details>';if(scroll)window.scrollTo(0,0)}
 function page(t,back,html,scroll=true){title=t;goBack=back;renderPage(html,0,scroll)}
 function syncNow(){
- save();modal('<h2>'+(saved?'Lernstand gespeichert':'Lokales Speichern blockiert')+'</h2><p>'+animals[db.id]+' · '+lvl()+' · '+p.points+' 🥐</p><p>Die Sicherung enthält deinen Lernstand und deine eigenen Texte aus diesem Tierprofil. Bewahre sie privat auf.</p>'+btn('Sicherung herunterladen','exportState()','wide primary')+'<label for="recovery">Sicherung vom Gerät öffnen</label><input id="recovery" type="file" accept=".json,application/json" onchange="restoreFrom(this)"><p id="restoreMsg" role="status"></p>'+btn('Schließen','closeSheet()','wide'))}
+ save();modal('<h2>'+(saved?'Lernstand gespeichert':'Lokales Speichern blockiert')+'</h2><p>'+animals[db.id]+' · '+lvl()+' · '+p.points+' 🥐</p><p>Die Sicherung enthält deinen Lernstand und deine eigenen Texte aus diesem Tierprofil'+(listen.length?', dazu deine eigenen Listen':'')+'. Bewahre sie privat auf.</p>'+btn('Sicherung herunterladen','exportState()','wide primary')+'<label for="recovery">Sicherung vom Gerät öffnen</label><input id="recovery" type="file" accept=".json,application/json" onchange="restoreFrom(this)"><p id="restoreMsg" role="status"></p>'+btn('Schließen','closeSheet()','wide'))}
 function exportState(){
- let blob=new Blob([JSON.stringify({format:'EnglishClub-1',user:p})],{type:'application/json'}),a=document.createElement('a')
+ let blob=new Blob([JSON.stringify({format:'EnglishClub-1',user:p,...(listen.length?{listen}:{})})],{type:'application/json'}),a=document.createElement('a')
  a.href=URL.createObjectURL(blob);a.download='English-Club-Profil-'+(db.id+1)+'-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 function cleanProfile(data){
@@ -5428,13 +5432,14 @@ function cleanProfile(data){
  out.lv=num(src.lv,5);out.intro=2;out.daily=Math.min(out.daily,100)
  out.hat=['🎀','🧢','🎩','👑','🎓'].includes(src.hat)?src.hat:''
  for(let w of words){let c=src.cards[w[0]];if(!c)continue;let d={level:num(c.level,6)||1,fav:c.fav===true};if(num(c.due))d.due=c.due;out.cards[w[0]]=d}
+ for(let [k,c] of Object.entries(src.cards))if(/^§[^<>]{1,420}$/.test(k)&&c&&typeof c=='object'){let d={level:num(c.level,6)||1,fav:c.fav===true};if(num(c.due))d.due=c.due;out.cards[k]=d}
  for(let k of ['best','weekly','records','gstat','criteria','results','log']){
  out[k]={}
  for(let [n,v] of Object.entries(src[k]||{}))if(/^(?:[0-9]{1,6}|speed[0-9]{1,6}|(?:r|h|self|test|mix|context)[0-9]{1,4}|cards|writing|bonus|blitz|challenge|quiz|record|jackpot|stunde)$/.test(n))out[k][n]=typeof v=='boolean'?v:num(v)
  }
  for(let k of ['cards','writing','bonus','blitz'])out.log[k]=num(out.log[k])
  out.abz={};out.sammel={}
- for(let [n,v] of Object.entries(src.abz||{}))if(/^[tszbg][0-9]{1,3}$/.test(n)&&num(v,3))out.abz[n]=v
+ for(let [n,v] of Object.entries(src.abz||{}))if(/^[tszbg][0-9]{1,6}$/.test(n)&&num(v,3))out.abz[n]=v
  for(let [n,v] of Object.entries(src.sammel||{}))if(/^[a-f](?:[1-9]|1[0-2])$/.test(n)&&num(v,9999))out.sammel[n]=v
  out.gf={};for(let [k,v] of Object.entries(src.gf||{}))if(/^\d{1,2}:[0-9a-z]{1,7}$/.test(k)&&+k.split(':')[0]<lessons.length&&Array.isArray(v)&&Number.isInteger(v[0])&&v[0]>=0&&v[0]<4)out.gf[k]=[v[0],num(v[1],99999)]
  if(Array.isArray(src.results?.place)&&src.results.place.length==6)out.results.place=src.results.place.map(x=>num(x,4))
@@ -5442,17 +5447,17 @@ function cleanProfile(data){
  for(let [id,str] of Object.entries(src.medals||{}))if(/^\d+-\d+$/.test(id)&&typeof str=='string'&&!/[<>&]/.test(str))out.medals[id]=str.slice(0,200)
  return out
 }
-let transferProfile
+let transferProfile,transferListen=[]
 async function restoreFrom(input){
  let file=input.files[0];if(!file)return
- try{if(file.size>3000000)throw Error();let data=cleanProfile(JSON.parse(await file.text()));if(!dlg.open||input!==$('#recovery'))return;transferProfile=data
- dlg.innerHTML='<h2>Sicherung einlesen?</h2><p>'+levels[data.lv]+' · '+data.points+' 🥐 · '+Object.keys(data.drafts).length+' Entwürfe</p><p>Der Lernstand im aktuellen Profil '+animals[db.id]+' wird ersetzt. Alle anderen Tierprofile bleiben erhalten.</p>'+btn('Abbrechen','closeSheet()','wide')+btn('Profil ersetzen','restoreConfirm()','primary wide')}
+ try{if(file.size>1.2e7)throw Error();let roh=JSON.parse(await file.text()),data=cleanProfile(roh);if(!dlg.open||input!==$('#recovery'))return;transferProfile=data;transferListen=listenPruefen(roh.listen).filter(l=>!listen.some(x=>x.n==l.n))
+ dlg.innerHTML='<h2>Sicherung einlesen?</h2><p>'+levels[data.lv]+' · '+data.points+' 🥐 · '+Object.keys(data.drafts).length+' Entwürfe'+(transferListen.length?' · '+transferListen.length+(transferListen.length==1?' eigene Liste':' eigene Listen'):'')+'</p><p>Der Lernstand im aktuellen Profil '+animals[db.id]+' wird ersetzt. Alle anderen Tierprofile bleiben erhalten.</p>'+btn('Abbrechen','closeSheet()','wide')+btn('Profil ersetzen','restoreConfirm()','primary wide')}
  catch{if($('#restoreMsg'))$('#restoreMsg').textContent='Diese Datei ist keine gültige Profilsicherung.'}
 }
 function restoreConfirm(){
  let old=p;db.users[db.id]=p=transferProfile;today();save()
  if(!saved){db.users[db.id]=p=old;dlg.innerHTML='<p>Das Profil konnte nicht gespeichert werden. Dein alter Stand bleibt erhalten.</p>'+btn('Schließen','closeSheet()','wide');return}
- transferProfile=null;tab=0;home()
+ transferProfile=null;tab=0;let ok=!transferListen.length||listenNehmen(transferListen,false);transferListen=[];if(ok)home()
 }
 function flame(){let n=Object.values(db.users).filter(x=>x.date==day()&&x.log?.challenge).length;return btn('<span class="icon">🔥</span><b>'+n+'</b><span><strong>Flammen brennen</strong><small>von '+Object.keys(db.users).length+' Profilen auf diesem Gerät · Keep it up!</small></span>','rank()','flash')}
 const goals=['Dich vorstellen, einfache Fragen stellen und Alltagssituationen meistern.','Kurze Gespräche führen und von deinem Alltag erzählen.','Erlebnisse schildern, Pläne erklären und Gründe nennen.','Standpunkte abwägen und detailliert argumentieren.','Komplexe Texte erschließen und den Ton dem Anlass anpassen.','Quellen zusammenführen, Untertöne erkennen und präzise formulieren.']
@@ -5460,7 +5465,7 @@ const stageNames=['Erste Schritte','Alltag','Selbstständig','Argumentieren','Di
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const lvl=()=>levels[level()],picker=()=>'<div class="picks" role="group" aria-label="Lernstufe">'+levels.map((a,i)=>btn(a,'setLevel('+i+')',i==level()?'on':'')).join('')+'</div>'
 function setLevel(i){p.lv=i;save();home()}
-const gramIndices=l=>gl.flatMap((v,i)=>v==l?[i]:[]),learnt=w=>p.cards[w[0]]?.level>1,fmt=n=>n.toLocaleString('de-DE')
+const gramIndices=l=>gl.flatMap((v,i)=>v==l?[i]:[]),learnt=w=>p.cards[kk(w)]?.level>1,fmt=n=>n.toLocaleString('de-DE')
 function goalCard(){
  let a=scope(),b=gramIndices(level()),n=a.filter(learnt).length
  return '<div class="course"><div class="row"><b class="serif">'+lvl()+' · '+stageNames[level()]+'</b>'+btn('Stufencheck ›','checkIntro()','link end')+'</div><small>'+goals[level()]+'</small>'+bar(100*n/a.length)+'<small>'+n+' / '+a.length+' Karten ab Phase 2 · '+b.filter(i=>p.gstat[i]>=80).length+' / '+b.length+' Grammatikthemen ab 80 %</small></div>'
@@ -5471,7 +5476,7 @@ if(t==0)s+=neuHinweis()+'<div id="stunde">'+stundeText()+'</div>'+flame()+line('
 if(!t){
  let a=scope(),b=current(),dueN=a.filter(due).length,favN=a.filter(w=>p.cards[w[0]]?.fav).length
  s+='<label>Smart-Listen · '+lvl()+'</label>'+line('🔄','Alles, was fällig ist',dueN+' Karten sind heute dran','setup(levelId,2)','due')+line('⭐','Gemerkte Wörter',favN+' Favoriten auf dieser Stufe','setup(levelId,3)','chapter')+line('📚',lvl()+' · Alle '+a.length+' Karten','Die ganze Stufe oder eine kurze Auswahl','setup(levelId)','package')+line('🧭','Lernweg & Stufentest','Deine nächsten Schritte · '+lvl(),'pathway()','chapter')
- s+='<label>Kapitel · '+lvl()+'</label>'
+ s+=listenZeilen()+'<label>Kapitel · '+lvl()+'</label>'
  const unitRow=i=>{let [en,de,,type]=units[i],a=all(i),k=a.filter(due).length;return line(code(i),en,(type&&i>=34?type+' · ':'')+de+' · '+a.length+' Karten'+(medZeile(i)?' · '+medZeile(i):'')+(k?'<br><span class="badge">🔄 '+k+' wiederholen</span>':''),'setup('+i+')','chapter','<em>'+progress(i)+'%</em>')}
  if(level()<2)for(let i of b){s+=unitRow(i);if(i%2)s+=line('🥮','The big pack · Unit '+num(i),progress(-num(i)-1)+' % · '+all(-num(i)-1).length+' Karten · Beide Kapitel','setup('+(-num(i)-1)+')','package')}
  else {
@@ -5494,16 +5499,18 @@ function pathway(){
  let a=current(),b=gramIndices(level()),u=a.find(i=>progress(i)<80),g1=b.find(i=>!(p.gstat[i]>=80)),v=scope().filter(due).length,idx=stories.findIndex((a,i)=>Math.floor(i/3)==level()&&!(p.results['r'+i]>=3)),l=level()
  page('Mein Lernweg','home()','<h1 class="red">'+lvl()+' · '+stageNames[l]+'</h1><p>'+goals[l]+'</p>'+(v?line('🔄','Wiederholen',v+' fällig','setup(levelId,2)','due'):'')+(gfDran().length?gfZeile():'')+line('1','Wortschatz',u==null?'Alle Kapitel ab 80 % · wiederholen':units[u][0],'setup('+(u??levelId)+')','chapter')+line('2','Grammatik',g1==null?'Alle Themen ab 80 % · gemischt üben':lessons[g1][0],g1==null?'beginCheck(2)':'rule('+g1+')','chapter')+line('3','Lesen und Hören',idx<0?'Texte erneut bearbeiten':stories[idx].title,'workshop('+(idx<0?l*3:idx)+',0)','chapter')+line('4','Schreiben und Sprechen','Eigene Antworten mit Beispielen vergleichen','home(2)','chapter')+line('🎯','Stufentest · '+lvl(),'Bestwert '+(p.results['test'+l]??'–')+' % · 20 Fragen','beginCheck(1)','package')+(l<5?btn('Weiter zu '+levels[l+1],'setLevel('+(l+1)+')','wide primary'):'')+btn('Alle Stufen ansehen','checkIntro()','wide'))
 }
+let treffer=[]
 let findLevel=-1
 function searchPage(){findLevel=-1;page('Wörterbuch','home()','<input id="query" type="search" placeholder="Englisch oder Deutsch …" aria-label="Suchbegriff" oninput="lookup()" autocomplete="off"><div class="wrap searchOptions">'+['Alle',...levels].map((x,i)=>btn(x,'pickSearch('+(i-1)+')',!i?'on':'')).join('')+'</div><div id="hits"></div>');lookup();$('#query').focus()}
 function pickSearch(i){findLevel=i;document.querySelectorAll('.searchOptions button').forEach((el,j)=>el.className=j==i+1?'on':'');lookup()}
 function lookup(offset=0){
- let q=norm($('#query').value||''),list=(findLevel<0?words:levelWords[findLevel]).filter(w=>norm(w[0]).includes(q)||norm(w[1]).includes(q))
+ let q=norm($('#query').value||''),list=(findLevel<0?words.concat(eigenW):levelWords[findLevel]).filter(w=>norm(w[0]).includes(q)||norm(w[1]).includes(q))
  if(q){let rank=w=>[w[0],w[1]].map(norm).reduce((a,s)=>Math.min(a,s==q?0:s.startsWith(q)?1:2),2);list.sort((a,b)=>rank(a)-rank(b))}
- $('#hits').innerHTML='<p>'+list.length+' Treffer'+(list.length?' · '+(offset+1)+'–'+Math.min(offset+20,list.length):'')+'</p>'+list.slice(offset,offset+20).map(w=>{let i=words.indexOf(w);return '<div class="row found"><button class="plain" aria-label="Vorlesen" onclick="speak(words['+i+'][0])">🔊</button>'+btn('<b>'+w[0]+'</b><small>'+w[1]+' · '+levels[levOf[w[3]]]+'<br>/'+w[2]+'/'+(satz(w)?'<br><i lang="en">'+satz(w)[0]+'</i>':'')+'</small>','openUnit('+w[3]+')','link')+btn(p.cards[w[0]]?.fav?'★':'☆','bookmark('+i+',this)','star end')+'</div>'}).join('')+'<div class="two">'+(offset?btn('‹ Zurück','lookup('+(offset-20)+');window.scrollTo(0,0)'):'')+(offset+20<list.length?btn('Weitere ›','lookup('+(offset+20)+');window.scrollTo(0,0)','on'):'')+'</div>'
+ treffer=list
+ $('#hits').innerHTML='<p>'+list.length+' Treffer'+(list.length?' · '+(offset+1)+'–'+Math.min(offset+20,list.length):'')+'</p>'+list.slice(offset,offset+20).map((w,j)=>{let i=offset+j,e=eigen.get(w[3]);return '<div class="row found"><button class="plain" aria-label="Vorlesen" onclick="speak(hoerText(treffer['+i+']))">🔊</button>'+btn('<b>'+w[0]+'</b><small>'+w[1]+' · '+(e?'📗 '+e.liste+' · '+e.titel:levels[levOf[w[3]]])+'<br>'+laut(w)+(satz(w)?'<br><i lang="en">'+satz(w)[0]+'</i>':'')+'</small>','openUnit('+w[3]+')','link')+btn(p.cards[kk(w)]?.fav?'★':'☆','bookmark('+i+',this)','star end')+'</div>'}).join('')+'<div class="two">'+(offset?btn('‹ Zurück','lookup('+(offset-20)+');window.scrollTo(0,0)'):'')+(offset+20<list.length?btn('Weitere ›','lookup('+(offset+20)+');window.scrollTo(0,0)','on'):'')+'</div>'
 }
-function openUnit(i){p.lv=levOf[i];save();tab=0;setup(i)}
-function bookmark(i,b){let c=card(words[i]);c.fav=!c.fav;b.textContent=c.fav?'★':'☆';save()}
+function openUnit(i){if(!eigen.has(i)){p.lv=levOf[i];save()}tab=0;setup(i)}
+function bookmark(i,b){let c=card(treffer[i]);c.fav=!c.fav;b.textContent=c.fav?'★':'☆';save()}
 
 const sourceTexts=`After school|Nachricht|Mia, I’m in the library. My blue bag is under your chair. Can you bring it to me? My bus leaves at four. It’s three now. Thanks! Ben
 Where is Ben?|In the library|On the bus|At home|Ben schreibt „I’m in the library“.
@@ -5948,18 +5955,19 @@ function profile(){if(friend==db.id)friend=-1;page('Profil','home()','<div class
 function switchTo(i){user(i);tab=0;profile()}
 function closet(){page('Aussehen','profile()','<div class="center"><div class="portrait big">'+animals[db.id]+'</div><h2>'+p.hat+' Ankleidezimmer</h2><p>'+p.points+' 🥐 · Zubehör schaltest du mit deinem Gesamtstand frei.</p><div class="two">'+['Ohne','🎀','🧢','🎩','👑','🎓'].map((x,i)=>i*20<=p.points?btn(x,'wear('+i+')',p.hat==(i?x:'')?'on':''): '<button disabled>🔒 '+x+' · '+i*20+' 🥐</button>').join('')+'</div></div>')}
 function wear(i){p.hat=['','🎀','🧢','🎩','👑','🎓'][i];save();closet()}
-function album(){page('Mein Album','profile()','<h2>🏆 Trophäenzimmer</h2><p>'+p.stars+' bestandene Tests · '+words.filter(w=>p.cards[w[0]]?.level==6).length+' Karten in Phase 6</p>'+medSpiegel()+'<label>Wochenurkunden</label>'+(Object.entries(p.medals).reverse().map(([k,v])=>'<div class="notice">🏅 '+v+'</div>').join('')||'Bestehe einen vollständigen Kapiteltest mit mindestens 80 %.')+'<label>Bestwerte</label>'+current().map(i=>line(code(i),units[i][0],(p.records[i]??'–')+' %'+(medZeile(i)?' · '+medZeile(i):''),'setup('+i+')','chapter')).join(''))}
+function album(){page('Mein Album','profile()','<h2>🏆 Trophäenzimmer</h2><p>'+p.stars+' bestandene Tests · '+words.concat(eigenW).filter(w=>p.cards[kk(w)]?.level==6).length+' Karten in Phase 6</p>'+medSpiegel()+'<label>Wochenurkunden</label>'+(Object.entries(p.medals).reverse().map(([k,v])=>'<div class="notice">🏅 '+v+'</div>').join('')||'Bestehe einen vollständigen Kapiteltest mit mindestens 80 %.')+'<label>Bestwerte</label>'+current().map(i=>line(code(i),units[i][0],(p.records[i]??'–')+' %'+(medZeile(i)?' · '+medZeile(i):''),'setup('+i+')','chapter')).join(''))}
 function yard(){let open=p.until>Date.now();page('Schulhof','profile()','<div class="flash gold">🥐 <b>'+p.points+'</b> 🏅 '+Object.keys(p.medals).length+' Urkunden</div><div class="panel center"><h1>🎟️</h1><h2>Dein Ticket für die Pause</h2>'+(open?'<p>Noch '+Math.ceil((p.until-Date.now())/60000)+' Minuten gültig.</p>'+btn('🧳 Kofferpacken','game()','wide primary')+btn('⚡ Blitzrunde','quick(5)','wide'):'<p>10 Vokabeln ankreuzen und 5 auf Englisch schreiben. Fehler kommen wieder, bis du sie richtig hast.</p><p>Die fünf Schreibwörter kennst du aus dem ersten Teil. Schreibe jedes zweimal hintereinander richtig. Dein Ticket gilt 30 Minuten.</p>'+btn('🎟️ Los geht’s!','ticket()','primary wide'))+'</div>')}
 function choose(arr,num,fn){return '<div class="wrap">'+arr.map((t,i)=>btn(t,fn+'('+i+')',num==i?'on':'')).join('')+'</div>'}
 
-const pool=()=>all(unit).filter(w=>(mode!=6||luecke(w))&&(!filter||filter==1&&(p.cards[w[0]]?.level??1)==1||filter==2&&due(w)||filter==3&&p.cards[w[0]]?.fav)), modes=['◫ Karteikarten','◎ Test','⏱ Speed','♧ Lautschrift','⤨ Zuordnen','ϟ Blitz','␣ Lückensatz']
+const pool=()=>all(unit).filter(w=>(mode!=6||luecke(w))&&(w[2]||mode!=3&&!(mode==1&&kind==1))&&(!filter||filter==1&&(p.cards[kk(w)]?.level??1)==1||filter==2&&due(w)||filter==3&&p.cards[kk(w)]?.fav)), modes=['◫ Karteikarten','◎ Test','⏱ Speed','♧ Lautschrift','⤨ Zuordnen','ϟ Blitz','␣ Lückensatz']
 function setup(i,f=0){unit=i;filter=f;dir=order=mode=test=kind=size=0;settings(true)}
-function settings(scroll=false){let a=pool(),total=all(unit).length,s='<div class="row"><div class="code">'+(unit>=0?code(unit):'📚')+'</div><div class="serif" style="font-size:21px">'+nameOf(unit)+'<small>'+(units[unit]?.[0]||'Englisch')+' · '+total+' Karten</small></div></div><label>Modus</label>'+choose(modes,mode,'sm')
+function settings(scroll=false){let a=pool(),total=all(unit).length,s='<div class="row"><div class="code">'+(unit>=0?code(unit):'📚')+'</div><div class="serif" style="font-size:21px;min-width:0;overflow-wrap:anywhere">'+nameOf(unit)+'<small>'+(eigen.get(unit)?.liste||units[unit]?.[0]||'Englisch')+' · '+total+' Karten</small></div></div><label>Modus</label>'+choose(modes,mode,'sm')
 if(mode==1)s+='<label>Abgefragt wird</label>'+choose(['文 Bedeutung','♧ Lautschrift','🔊 Hören'],kind,'sk')+'<label>Testart</label>'+choose(['✓ Ankreuzen','✎ Schreiben','⤨ Gemischt'],test,'st')
 if(mode==6)s+='<p>Setze das fehlende Wort in den Beispielsatz ein. Die Übersetzung hilft dir.</p><label>Antwortart</label>'+choose(['✓ Ankreuzen','✎ Schreiben','⤨ Gemischt'],test,'st')
+if(eigen.has(unit)&&(mode==3||mode==6||mode==1&&kind==1))s+='<p>'+(mode==6?'Beispielsätze':'Lautschrift')+' gibt es hier nur für Wörter, die auch in den Kapiteln des English Club stehen.</p>'
 if(mode!=3&&mode!=6&&!(mode==1&&kind))s+='<label>Abfragerichtung</label>'+btn('<span>Englisch</span><span class="code" style="background:#ffc600;border-radius:50%">'+(dir?'←':'→')+'</span><span>Deutsch</span>','dir=1-dir;settings()','row wide serif')
-s+='<label>Reihenfolge</label>'+choose(['☷ Wie im Buch','⤨ Zufällig','↥ Rückwärts'],order,'so')+'<label>Welche Karten</label>'+choose(['◫ Alle','◎ Noch nicht gewusst','🔄 Wiederholen','⭐ Gemerkt'],filter,'sf')+'<p><b>'+a.length+'</b> von '+total+' Karten</p>'+(unit>=0?'<p>🥐 <b>50</b> einmal in der Woche: Test über alle <b>'+total+' Vokabeln</b> des Kapitels, 80 % richtig.</p>'+medFeld(unit):'')+'<div class="wrap steps">'+[1,2,3,4,5,6].map(n=>'<span class="badge" style="background:'+['','#fcdcdc','#fbe4cb','#f9edb7','#e7efc9','#c9eee1','#d2e7fb'][n]+'">'+n+' · '+a.filter(w=>(p.cards[w[0]]?.level??1)==n).length+'</span>').join('')+'</div>'+btn('↶ Alle Wörter zurück in Phase 1','resetAsk()','wide')+'<label>Umfang</label>'+choose(['Alle','10','20','Endlos'],size,'sz')+(a.length?btn('Los geht’s　›','start()','primary wide'):btn('Alle Karten anzeigen','sf(0)','wide'))+btn('🎙️ Sprechen · Deutsch → Englisch','oral()','wide')
-page(nameOf(unit),'home()',s,scroll)}
+s+='<label>Reihenfolge</label>'+choose(['☷ Wie im Buch','⤨ Zufällig','↥ Rückwärts'],order,'so')+'<label>Welche Karten</label>'+choose(['◫ Alle','◎ Noch nicht gewusst','🔄 Wiederholen','⭐ Gemerkt'],filter,'sf')+'<p><b>'+a.length+'</b> von '+total+' Karten</p>'+(unit>=0?'<p>🥐 <b>50</b> einmal in der Woche: Test über alle <b>'+total+' Vokabeln</b> des Kapitels, 80 % richtig.</p>'+medFeld(unit):'')+'<div class="wrap steps">'+[1,2,3,4,5,6].map(n=>'<span class="badge" style="background:'+['','#fcdcdc','#fbe4cb','#f9edb7','#e7efc9','#c9eee1','#d2e7fb'][n]+'">'+n+' · '+a.filter(w=>(p.cards[kk(w)]?.level??1)==n).length+'</span>').join('')+'</div>'+btn('↶ Alle Wörter zurück in Phase 1','resetAsk()','wide')+'<label>Umfang</label>'+choose(['Alle','10','20','Endlos'],size,'sz')+(a.length?btn('Los geht’s　›','start()','primary wide'):filter?btn('Alle Karten anzeigen','sf(0)','wide'):'')+btn('🎙️ Sprechen · Deutsch → Englisch','oral()','wide')
+page(nameOf(unit),heim(),s,scroll)}
 function sm(i){mode=i;settings()}function sk(i){kind=i;settings()}function st(i){test=i;settings()}function so(i){order=i;settings()}function sf(i){filter=i;settings()}function sz(i){size=i;settings()}
 function resetAsk(){modal('<h2>Alle Karten aus „'+nameOf(unit)+'“ zurücksetzen?</h2>Die Wiederholungsphasen gehen verloren. Gemerkte Wörter bleiben erhalten.'+btn('Abbrechen','closeSheet()','wide')+btn('Zurücksetzen','resetPhase()','primary wide'))}
 function resetPhase(){all(unit).forEach(w=>{card(w).level=1;delete card(w).due});save();settings()}
@@ -5975,16 +5983,16 @@ round={a,i:0,correct:0,wrong:[],tag,bonus:0,stamp:Date.now(),twice:false,flip:fa
 function fav(b){let c=card(round.a[round.i]);c.fav=!c.fav;b.textContent=c.fav?'★':'☆';save()}
 function ask(flip=false){let r=round,w=r.a[r.i];if(!w&&size===3&&(!r.tag||r.tag=='oral')){let more=pool();if(more.length){r.a=mix(more);r.i=r.correct=0;r.wrong=[];r.flip=false;w=r.a[0]}}if(!w)return finish();if(mode==4)return pairs();r.done=r.weiss=false;r.eingabe=r.nah='';r.flip=r.flip||flip;let k=mode==3?1:mode==1?kind:0,luk=mode==6,writing=r.tag=='ticket'?r.i>=10:(mode==1||luk)&&(test==1||test==2&&r.i%2);r.writing=writing
 let d=luk?1:k?0:dir,ans=k==1||k==2&&writing?0:1-d;r.answer=luk?luecke(w).form:w[ans];let q=k==2?'🎧':k==1?'/'+w[2]+'/':w[d]
-let opts=mix([w,...mix(all(w[3]).filter(v=>v!=w&&v[2]!=w[2]&&v[ans]!=w[ans])).slice(0,3)]);r.opts=luk?writing?[]:mix(lueckenWahl(w)):opts.map(v=>v[ans]);let s='<div class="row"><div style="flex:1">'+bar((r.i+1)/r.a.length*100)+'</div><small>'+(r.i+1)+' / '+(size===3?'∞':r.a.length)+'</small><span id="time"></span>'+btn(card(w).fav?'★':'☆','fav(this)','star')+'<button class="star flagge" aria-label="Fehler melden" title="Fehler melden" onclick="melden()">⚑</button></div>'
-if(!mode)s+='<div class="cardrow">'+btn('‹','ask('+!flip+')','plain')+btn('<small>'+((flip?1-d:d)?'Deutsch':'Englisch')+'</small><div class="word">'+w[flip?1-d:d]+'</div>'+((flip?1-d:d)==0?'/'+w[2]+'/':'')+(satz(w)?'<div class="seite">'+satz(w)[flip?1-d:d]+'</div>':''),'ask('+!flip+')','card')+btn('›','ask('+!flip+')','plain')+'</div><div class="two">'+btn('⊗<br>Noch nicht<h2>'+r.wrong.length+'</h2>','answer(false)')+btn('✓<br>Gewusst<h2>'+r.correct+'</h2>','answer(true)','on')+'</div><div class="center">'+btn('🔊 Anhören','hear()','plain')+(satz(w)?btn('🔊 Satz','satzHoeren()','plain'):'')+'<small>Antippen zum Umdrehen und für die Tagesaufgabe bewerten.</small></div>'
-else{s+=luk?'<div class="panel"><div class="cap" style="margin:0">Lückensatz</div><p class="lueckensatz" lang="en">'+lueckenSatz(w,writing)+'</p><p>'+esc(satz(w)[1])+'</p><small>Gesucht: <b>'+w[1]+'</b></small></div>':'<div class="panel"><div class="cap" style="margin:0">'+(k==1?'Lautschrift':k==2?'Hören':d?'Deutsch':'Englisch')+'</div><div class="center"><div class="word">'+q+'</div>'+(!d&&k!=1?(k?'':'/'+w[2]+'/ ')+btn('🔊 Anhören','hear()','mini'):'')+'</div></div>';if(writing)s+=(r.tag=='ticket'?'<p>'+(r.twice?'Noch einmal richtig schreiben.':'Schreibe das Wort zweimal richtig.')+'</p>':'')+'<form onsubmit="typed();return false"><input id="entry" autocomplete="off" spellcheck="false" placeholder="'+(ans?'Deutsch':'Englisch')+' eingeben">'+(r.tag=='oral'?'<small>Die Spracheingabe kann Audio an den Browserdienst senden.</small><button type="button" class="wide" onclick="mic(dictate)">🎙️ Sprechen</button>':'')+'<button class="primary wide">Prüfen</button></form>'+WEISS;else s+='<div class="options">'+r.opts.map((v,i)=>btn('<span class="number">'+(i+1)+'</span>'+(luk&&luecke(w).vorn?upper(v):v),'answer('+ (v==r.answer)+',this)')).join('')+'</div>'+(mode==1||mode==3||luk?WEISS:'')}
+let opts=w.key?eigenWahl(w,ans):mix([w,...mix(all(w[3]).filter(v=>v!=w&&v[2]!=w[2]&&v[ans]!=w[ans])).slice(0,3)]);r.opts=luk?writing?[]:mix(lueckenWahl(w)):opts.map(v=>v[ans]);let s='<div class="row"><div style="flex:1">'+bar((r.i+1)/r.a.length*100)+'</div><small>'+(r.i+1)+' / '+(size===3?'∞':r.a.length)+'</small><span id="time"></span>'+btn(card(w).fav?'★':'☆','fav(this)','star')+'<button class="star flagge" aria-label="Fehler melden" title="Fehler melden" onclick="melden()">⚑</button></div>'
+if(!mode)s+='<div class="cardrow">'+btn('‹','ask('+!flip+')','plain')+btn('<small>'+((flip?1-d:d)?'Deutsch':'Englisch')+'</small><div class="word">'+w[flip?1-d:d]+'</div>'+((flip?1-d:d)==0?laut(w):'')+(satz(w)?'<div class="seite">'+satz(w)[flip?1-d:d]+'</div>':''),'ask('+!flip+')','card')+btn('›','ask('+!flip+')','plain')+'</div><div class="two">'+btn('⊗<br>Noch nicht<h2>'+r.wrong.length+'</h2>','answer(false)')+btn('✓<br>Gewusst<h2>'+r.correct+'</h2>','answer(true)','on')+'</div><div class="center">'+btn('🔊 Anhören','hear()','plain')+(satz(w)?btn('🔊 Satz','satzHoeren()','plain'):'')+'<small>Antippen zum Umdrehen und für die Tagesaufgabe bewerten.</small></div>'
+else{s+=luk?'<div class="panel"><div class="cap" style="margin:0">Lückensatz</div><p class="lueckensatz" lang="en">'+lueckenSatz(w,writing)+'</p><p>'+esc(satz(w)[1])+'</p><small>Gesucht: <b>'+w[1]+'</b></small></div>':'<div class="panel"><div class="cap" style="margin:0">'+(k==1?'Lautschrift':k==2?'Hören':d?'Deutsch':'Englisch')+'</div><div class="center"><div class="word">'+q+'</div>'+(!d&&k!=1?(k?'':laut(w)+' ')+btn('🔊 Anhören','hear()','mini'):'')+'</div></div>';if(writing)s+=(r.tag=='ticket'?'<p>'+(r.twice?'Noch einmal richtig schreiben.':'Schreibe das Wort zweimal richtig.')+'</p>':'')+'<form onsubmit="typed();return false"><input id="entry" autocomplete="off" spellcheck="false" placeholder="'+(ans?'Deutsch':'Englisch')+' eingeben">'+(r.tag=='oral'?'<small>Die Spracheingabe kann Audio an den Browserdienst senden.</small><button type="button" class="wide" onclick="mic(dictate)">🎙️ Sprechen</button>':'')+'<button class="primary wide">Prüfen</button></form>'+WEISS;else s+='<div class="options">'+r.opts.map((v,i)=>btn('<span class="number">'+(i+1)+'</span>'+(luk&&luecke(w).vorn?upper(v):v),'answer('+ (v==r.answer)+',this)')).join('')+'</div>'+(mode==1||mode==3||luk?WEISS:'')}
 page(nameOf(unit),backFn,s+'<section id="feedback" aria-live="polite"></section>');stelle={w,wo:modes[mode]};r.t0=Date.now();if(k==2)hear();if(writing)$('#entry').focus();if(mode==2||mode==5){let t=(mode==2?10:4)+(w[0].length>19?4:0);$('#time').textContent=t+' s';timer=setInterval(()=>{if(dlg.open)return;$('#time').textContent=--t+' s';if(!t)answer(false)},1000)}}
 function dictate(s){$('#entry').value=s}
 const WEISS='<button type="button" id="weiss" class="plain wide still" onclick="passen()">Weiß ich nicht</button>'
 function score(w,ok){today();let c=card(w);c.level=ok?Math.min(6,c.level+1):1;c.due=day()+[0,0,1,3,7,14,30][c.level];if(ok)round.correct++;else round.wrong.push(w);if(!mode&&round.flip&&p.log.cards<20&&++p.log.cards%10==0)round.bonus+=reward(10);save()}
-function answer(ok,b){let r=round;if(r.done)return;r.done=true;clearInterval(timer);r.zeit=(r.zeit||0)+Date.now()-r.t0;if(rec){token++;rec.abort();rec=null}let w=r.a[r.i];r.hold=r.tag=='ticket'&&(!ok||r.i>=10&&!r.twice);r.twice=r.hold&&ok;if(!r.hold)score(w,ok);else if(!ok){card(w).level=1;card(w).due=day();save()}if(!mode)return next();document.querySelectorAll('.options button').forEach((el,i)=>{el.disabled=true;if(r.opts[i]==r.answer)el.className='good';else if(el==b)el.className='bad'});$('#weiss')?.remove();$('form .primary')?.remove();if($('#entry')){$('#entry').disabled=true;$('#entry').className=r.eingabe?ok?'good':'bad':''}$('#feedback').innerHTML='<div class="notice"><b>'+(r.nah?'✓ Fast richtig, nur ein Tippfehler':ok?'✓ Richtig!':r.weiss?'Kein Problem. So heißt es:':'Noch einmal üben')+'</b>'+(r.nah||!ok&&r.eingabe?vergleich(r.eingabe,r.nah||naechste(r.eingabe,erlaubt(r.answer,w))):'')+'<p>'+w[0]+' /'+w[2]+'/ · '+w[1]+'</p>'+satzFeld(w)+btn('🔊','hear()')+'</div>'+(r.nah?btn('Das wusste ich nicht · als falsch zählen','alsFalsch()','plain wide still'):'')+btn(r.hold?'Noch einmal':'Weiter →','next()','wide primary');$('#feedback .primary').focus()}
+function answer(ok,b){let r=round;if(r.done)return;r.done=true;clearInterval(timer);r.zeit=(r.zeit||0)+Date.now()-r.t0;if(rec){token++;rec.abort();rec=null}let w=r.a[r.i];r.hold=r.tag=='ticket'&&(!ok||r.i>=10&&!r.twice);r.twice=r.hold&&ok;if(!r.hold)score(w,ok);else if(!ok){card(w).level=1;card(w).due=day();save()}if(!mode)return next();document.querySelectorAll('.options button').forEach((el,i)=>{el.disabled=true;if(r.opts[i]==r.answer)el.className='good';else if(el==b)el.className='bad'});$('#weiss')?.remove();$('form .primary')?.remove();if($('#entry')){$('#entry').disabled=true;$('#entry').className=r.eingabe?ok?'good':'bad':''}$('#feedback').innerHTML='<div class="notice"><b>'+(r.nah?'✓ Fast richtig, nur ein Tippfehler':ok?'✓ Richtig!':r.weiss?'Kein Problem. So heißt es:':'Noch einmal üben')+'</b>'+(r.nah||!ok&&r.eingabe?vergleich(r.eingabe,r.nah||naechste(r.eingabe,erlaubt(r.answer,w))):'')+'<p>'+w[0]+' '+laut(w)+' · '+w[1]+'</p>'+satzFeld(w)+btn('🔊','hear()')+'</div>'+(r.nah?btn('Das wusste ich nicht · als falsch zählen','alsFalsch()','plain wide still'):'')+btn(r.hold?'Noch einmal':'Weiter →','next()','wide primary');$('#feedback .primary').focus()}
 function next(){if(!round.hold)round.i++;round.flip=false;ask()}
-function pairs(){let r=round;r.t0=Date.now();r.batch=r.a.slice(r.i,r.i+5);r.hit=[];r.miss=new Set;r.left=null;let col=d=>'<div>'+mix(r.batch).map(w=>btn(w[d],'pick('+r.batch.indexOf(w)+','+d+',this)','wide')).join('')+'</div>';title='Zuordnen';goBack=backFn;renderPage('<div class="exercise">'+head('Zuordnen',backFn)+'<p>Finde die Paare · '+r.i+' / '+r.a.length+'</p><div class="two">'+col(dir)+col(1-dir)+'</div><div id="feedback"></div></div>');stelle={text:r.batch.map(w=>w[0]+' – '+w[1]).join('; ')}}
+function pairs(){let r=round;r.t0=Date.now();r.batch=paarStapel(r);r.hit=[];r.miss=new Set;r.left=null;let col=d=>'<div>'+mix(r.batch).map(w=>btn(w[d],'pick('+r.batch.indexOf(w)+','+d+',this)','wide')).join('')+'</div>';title='Zuordnen';goBack=backFn;renderPage('<div class="exercise">'+head('Zuordnen',backFn)+'<p>Finde die Paare · '+r.i+' / '+r.a.length+'</p><div class="two">'+col(dir)+col(1-dir)+'</div><div id="feedback"></div></div>');stelle={text:r.batch.map(w=>w[0]+' – '+w[1]).join('; ')}}
 function pick(i,d,b){let r=round,l=r.left;if(!l||l.d==d){if(l)l.b.classList.remove('on');r.left={i,d,b};b.classList.add('on');return}l.b.classList.remove('on');r.left=null;if(l.i!=i){r.miss.add(i);r.miss.add(l.i);$('#feedback').textContent='Versuch es noch einmal.';return}for(let e of [b,l.b]){e.disabled=true;e.classList.add('good')}score(r.batch[i],!r.miss.has(i));r.hit.push(i);$('#feedback').textContent='✓ Richtig!';if(r.hit.length==r.batch.length){r.zeit=(r.zeit||0)+Date.now()-r.t0;r.i+=r.hit.length;ask()}}
 
 function finish(){today();let r=round,l=p.log,n=Math.round(100*r.correct/r.a.length),full=r.a.length==all(unit).length&&unit>=0&&mode==1,passed=r.correct>=r.a.length*.8,add=(v,x)=>r.bonus+=reward(v,x),note='',ganz=r.a.length==all(unit).length&&unit>=0,neueMed=[],medal=(k,m,name)=>{let [text,plus]=vergeben(k,unit,m,name);if(text){neueMed.push(text);r.bonus+=plus}},s=(r.zeit||0)/1000/r.a.length
@@ -5996,7 +6004,7 @@ if(ganz){let m=stufe(r.correct==r.a.length?100:Math.min(n,99));if(mode==1){medal
 if(full){let old=p.records[unit];if(old!=null&&n>old&&!l.record){add(10);l.record=true}p.records[unit]=Math.max(old||0,n);if(passed){if(!test&&kind!=1&&!l.quiz){l.quiz=true;add(15)}if(p.weekly[unit]!=week()){p.weekly[unit]=week();add(50,true);p.medals[week()+'-'+unit]=nameOf(unit)+' · '+n+' % · '+new Date().toLocaleDateString('de-DE')}}}
 if(mode==5){l.blitz++;add(5);let ms=Date.now()-r.stamp,idx='speed'+r.a.length;if(n==100&&(!p.best[idx]||ms<p.best[idx])){if(p.best[idx])add(5);p.best[idx]=ms;note='Bestzeit · '+(ms/1000).toFixed(1)+' s'}}
 if(mode==6&&passed&&r.a.length>=10){add(5);note='Lückensätze geschafft'}
-if(mode&&passed)p.stars++;save();page('Ergebnis',backFn,'<div class="panel center"><h1>'+(n>=(r.tag=='daily'?75:80)?'Well done!':'Runde beendet')+'</h1><div class="word">'+n+' %</div>'+r.correct+' von '+r.a.length+' richtig<p>'+note+'　+'+r.bonus+' 🥐'+(r.bonus&&stunde()?' · doppelt in der Croissant-Stunde':'')+'</p>'+neueMed.map(x=>'<div class="notice"><b class="serif">'+x+'</b></div>').join('')+(mode==4||mode==5?'<small>Im Schnitt '+s.toFixed(1).replace('.',',')+' Sekunden je '+(mode==4?'Paar':'Frage')+'</small>':'')+(unit>=0&&[1,4,5].includes(mode)&&!ganz&&!r.tag.match(/retry|daily/)?'<small>Medaillen gibt es, wenn du alle '+all(unit).length+' Karten des Kapitels in einer Runde übst.</small>':'')+(r.tag=='daily'?'Ziel: 15 von 20 · '+(n>=75?'🔥 Geschafft!':'Versuch es noch einmal.'):'')+(r.wrong.length?btn('Fehler wiederholen · '+r.wrong.length,'start(\'retry\',999,round.wrong)','wide'):'')+btn(size==3?'Endlos weiter →':'Neue Runde',r.tag=='dictation'?'dictation()':r.tag=='luecken'?'lueckenRunde()':r.tag=='daily'?'daily()':r.tag=='jackpot'?'jackpot()':r.tag=='oral'?'oral()':r.tag=='quick'?'start(\'quick\',round.a.length)':'start()','wide primary')+(tuetenOffen()?btn('🎁 Sammelkarten · '+tuetenWort(tuetenOffen()),'sammeln()','wide'):'')+btn('Zur Übersicht','home()','wide')+'</div>'+r.wrong.map(w=>'<p>'+w[0]+' · '+w[1]+'</p>').join(''))}
+if(mode&&passed)p.stars++;save();page('Ergebnis',backFn,'<div class="panel center"><h1>'+(n>=(r.tag=='daily'?75:80)?'Well done!':'Runde beendet')+'</h1><div class="word">'+n+' %</div>'+r.correct+' von '+r.a.length+' richtig<p>'+note+'　+'+r.bonus+' 🥐'+(r.bonus&&stunde()?' · doppelt in der Croissant-Stunde':'')+'</p>'+neueMed.map(x=>'<div class="notice"><b class="serif">'+x+'</b></div>').join('')+(mode==4||mode==5?'<small>Im Schnitt '+s.toFixed(1).replace('.',',')+' Sekunden je '+(mode==4?'Paar':'Frage')+'</small>':'')+(unit>=0&&[1,4,5].includes(mode)&&!ganz&&!r.tag.match(/retry|daily/)?'<small>Medaillen gibt es, wenn du alle '+all(unit).length+' Karten des Kapitels in einer Runde übst.</small>':'')+(r.tag=='daily'?'Ziel: 15 von 20 · '+(n>=75?'🔥 Geschafft!':'Versuch es noch einmal.'):'')+(r.wrong.length?btn('Fehler wiederholen · '+r.wrong.length,'start(\'retry\',999,round.wrong)','wide'):'')+btn(size==3?'Endlos weiter →':'Neue Runde',r.tag=='dictation'?'dictation()':r.tag=='luecken'?'lueckenRunde()':r.tag=='daily'?'daily()':r.tag=='jackpot'?'jackpot()':r.tag=='oral'?'oral()':r.tag=='quick'?'start(\'quick\',round.a.length)':'start()','wide primary')+(tuetenOffen()?btn('🎁 Sammelkarten · '+tuetenWort(tuetenOffen()),'sammeln()','wide'):'')+btn('Zur Übersicht',heim(),'wide')+'</div>'+r.wrong.map(w=>'<p>'+w[0]+' · '+w[1]+'</p>').join(''))}
 
 lessons.push(['Some or any?','Mengenangaben','In bejahenden Aussagen steht meist some. In Verneinungen und neutralen Fragen steht meist any. Bei Angeboten und Bitten ist some üblich.','some,any',[['There is _ milk left.','some','Es ist noch Milch da.'],['We haven’t got _ bread.','any','Wir haben kein Brot.'],['Would you like _ tea?','some','Möchtest du Tee?']]],['Comparatives','Steigerung','Kurze Adjektive bekommen meistens -er. Endet das Wort auf e, kommt nur r dazu. Bei big wird das g verdoppelt, bei happy wird y zu i. Bei längeren Adjektiven steht oft more davor.','',[['This dog is _ than that one.','bigger','Dieser Hund ist größer als jener.'],['The film is _ than the book.','more exciting','Der Film ist spannender als das Buch.'],['I am _ than before.','happier','Ich bin glücklicher als vorher.']]])
 lessons.push(
@@ -6179,7 +6187,7 @@ let appWoerter=null
 const teile=s=>norm(s).split(/[^a-zäöüßé'’]+/).filter(Boolean)
 const falten=s=>norm(s).replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss')
 /* alle Schreibweisen, die als richtig gelten */
-function erlaubt(a,w){return [...new Set([a.split(' (')[0],a,...a.split(' oder '),...(a.startsWith('the ')&&w[3]==33?[a.slice(4)]:[]),...(a=='yoghurt'?['yogurt']:[])])]}
+function erlaubt(a,w){if(mode==6&&w.ref)w=w.ref;if(w.key)return eigenErlaubt(a,w);return [...new Set([a.split(' (')[0],a,...a.split(' oder '),...(a.startsWith('the ')&&w[3]==33?[a.slice(4)]:[]),...(a=='yoghurt'?['yogurt']:[])])]}
 /* kleinste Zahl von Änderungen von s nach t (auch vertauschte Nachbarn) und der Weg dorthin */
 function schritte(s,t){
  let n=s.length,m=t.length,d=Array.from({length:n+1},(_,i)=>Array.from({length:m+1},(_,j)=>i?j?0:i:j)),dreh=(i,j)=>i>1&&j>1&&s[i-1]==t[j-2]&&s[i-2]==t[j-1]&&s[i-1]!=t[j-1]
@@ -6201,7 +6209,7 @@ function tippfehler(v,a,deutsch){
  let anders=y.flatMap((t,i)=>t==x[i]?[]:[[x[i],t]]);if(anders.length!=1)return false
  let [s,t]=anders[0]
  if(t.length<5||s.length<4||/\d/.test(s)||s.slice(0,-1)==t.slice(0,-1)||s.slice(0,-1)==t||s==t.slice(0,-1)||schritte(s,t).n!=1)return false
- appWoerter??=new Set(words.flatMap(w=>[...teile(w[0]),...teile(w[1])]))
+ appWoerter??=new Set(words.concat(eigenW).flatMap(w=>[...teile(w[0]),...teile(w[1])]))
  if(keinTipp.has(s)||appWoerter.has(s))return false
  let [k,g]=s.length<t.length?[s,t]:[t,s],doppelt=g.length==k.length+1&&[...g].some((c,i)=>i&&g[i-1]==c&&g.slice(0,i)+g.slice(i+1)==k),vertauscht=s.length==t.length&&[...s].sort().join('')==[...t].sort().join('')
  return doppelt||vertauscht||t.length>=(deutsch?9:7)
@@ -6228,7 +6236,7 @@ function alsFalsch(){let r=round;if(!r.nah)return;r.nah='';r.correct--;score(r.a
 
 /* --- Beispielsätze: je Zeile „Karte|englischer Satz|deutscher Satz“ im Block #saetze --- */
 let satzListe=null
-function satz(w){if(!satzListe){satzListe=new Map;for(let z of ($('#saetze')?.textContent||'').split('\n')){let [k,en,de]=z.split('|');if(de)satzListe.set(k.trim(),[en,de])}}return satzListe.get(w[0])}
+function satz(w){if(w.key)return w.ref&&satz(w.ref);if(!satzListe){satzListe=new Map;for(let z of ($('#saetze')?.textContent||'').split('\n')){let [k,en,de]=z.split('|');if(de)satzListe.set(k.trim(),[en,de])}}return satzListe.get(w[0])}
 function satzFeld(w){let s=satz(w);return s?'<div class="satz"><p lang="en">'+(mode==6&&luecke(w)?satzMarkiert(w):s[0])+'</p><small>'+s[1]+'</small>'+btn('🔊 Satz anhören','satzHoeren()','link')+'</div>':''}
 function satzHoeren(){let s=satz(round.a[round.i]);if(s)speak(s[0])}
 
@@ -6263,6 +6271,7 @@ function lueckenStellen(w,s){
 }
 /* Lücke einer Karte: Stellen, gesuchte Form, Endung, Wortart (Zahl, Nomen in Ein- oder Mehrzahl, Verb, anderes), Satzanfang */
 function luecke(w){
+ if(w.key)return w.ref?luecke(w.ref):null
  if(lueckenListe.has(w))return lueckenListe.get(w)
  let s=satz(w)?.[0],st=s?lueckenStellen(w,s):null,l=null
  if(st){
@@ -6319,6 +6328,7 @@ function verwandt(w,v){
 }
 /* drei falsche Wörter: gleiche Stufe, Wortart und Form, bei Wortverbindungen aus demselben Kapitel, sonst aus anderen */
 function lueckenWahl(w){
+ w=w.ref||w
  let l=luecke(w),kombi=units[w[3]][3]=='Wortverbindungen',erst=norm(ohneArtikel(w[0])).split(' ')[0],aus=[],drin=new Set([norm(l.form)])
  let nimm=(liste,test)=>{for(let v of mix(liste)){if(aus.length>2)return;let m=v!=w&&luecke(v);if(!m||drin.has(norm(m.form))||!test(v,m)||verwandt(w,v)||aus.some(u=>verwandt(u,v)))continue;drin.add(norm(m.form));aus.push(v)}}
  let stufe=levelWords[levOf[w[3]]],form=m=>m.endung==l.endung&&m.woerter==l.woerter,vorne=v=>norm(ohneArtikel(v[0])).split(' ')[0]==erst
@@ -6337,7 +6347,7 @@ function lueckenSatz(w,schreiben){
 }
 function satzMarkiert(w){let s=satz(w)[0],out='',z=0;for(let [a,b] of luecke(w).st){out+=esc(s.slice(z,a))+'<mark>'+esc(s.slice(a,b))+'</mark>';z=b}return out+esc(s.slice(z))}
 /* richtiges Wort, aber in einer anderen Form („begin“ statt „begins“) */
-function andereForm(v,w){let V=norm(v).split(' '),T=kartenTeile(w);return V.length==T.length&&T.every((t,i)=>istArtikel(t)?begleiter.has(V[i]):gebeugt(t).has(V[i]))}
+function andereForm(v,w){w=w.ref||w;let V=norm(v).split(' '),T=kartenTeile(w);return V.length==T.length&&T.every((t,i)=>istArtikel(t)?begleiter.has(V[i]):gebeugt(t).has(V[i]))}
 /* 10 Sätze der Stufe: zuerst, was fällig ist, dann bekannte und zuletzt neue Wörter */
 function lueckenRunde(){let a=mix(scope().filter(luecke)),rang=w=>due(w)?0:learnt(w)?1:2;configure(levelId,6);test=2;start('luecken',10,a.sort((x,y)=>rang(x)-rang(y)).slice(0,10))}
 
@@ -6362,6 +6372,7 @@ function gfSeite(){
 
 /* --- Version und Neuigkeiten: [Version, Datum, Text], Neues nach oben. Die Nummer ist dieselbe wie im VokabelTrainer (Anzahl der Zeilen in VT_NEU). --- */
 const NEU=[
+ [28,'2026-12-24','Neu: „Eigene Listen“. Lade Vokabeln aus deinem Schulbuch vom Gerät und übe sie wie jedes andere Kapitel. Die Liste bleibt auf deinem Gerät.'],
  [27,'2026-12-24','Neu: „Lückensätze“ mit allen Beispielsätzen, „Grammatikfehler“ zum Wiederholen und diese Seite mit Version und Neuigkeiten.'],
  [26,'2026-12-24','Zu jeder der 5.104 Karten gibt es einen Beispielsatz. Neu sind auch Medaillen, die Croissant-Stunde, Sammelkarten und „⚑ Fehler melden“. Die Texte werden zweimal täglich automatisch geprüft.'],
  [24,'2026-12-23','Das gelbe Design heißt jetzt „English Club“: 5.104 Karten von A1 bis C2, 48 Grammatikthemen, Lese- und Schreibaufgaben und das Kofferspiel.']
@@ -6383,7 +6394,7 @@ function medFeld(i){return '<label>Medaillen</label><div class="medaillen">'+ART
 function medWahl(j){mode=[1,1,4,5][j];kind=size=filter=0;test=dir=+(j==1);settings(true)}
 /* vergibt eine Medaille und schreibt die Croissants gut; gibt den Text für die Ergebnisseite zurück */
 function vergeben(k,i,m,name){let alt=medaille(k,i);if(m<=alt)return ['',0];p.abz[k+i]=m;return [MED[m]+' '+MEDN[m]+'medaille · '+name,reward(MEDC[m]-MEDC[alt],true)]}
-function medZahl(l){let z=[0,0,0,0],alle=l<0?unitKeys:levelUnits[l];for(let i of alle)for(let [k] of ART)z[medaille(k,i)]++;for(let i=0;i<lessons.length;i++)if(l<0||gl[i]==l)z[medaille('g',i)]++;return z}
+function medZahl(l){let z=[0,0,0,0],alle=l<0?[...unitKeys,...[...eigen.keys()].filter(i=>i>0)]:levelUnits[l];for(let i of alle)for(let [k] of ART)z[medaille(k,i)]++;for(let i=0;i<lessons.length;i++)if(l<0||gl[i]==l)z[medaille('g',i)]++;return z}
 function medSpiegel(){let [z,l]=[medZahl(-1),medZahl(level())];return '<label>Medaillen</label><div class="three spiegel">'+[3,2,1].map(m=>'<div class="panel">'+MED[m]+'<b>'+z[m]+'</b><small>davon '+l[m]+' auf '+lvl()+'</small></div>').join('')+'</div>'+medRegeln()}
 
 /* --- Croissant-Stunde: von 19 bis 20 Uhr zählen alle Croissants doppelt --- */
@@ -6398,7 +6409,7 @@ function meldungen(){try{let a=JSON.parse(localStorage.getItem(meldeKey)||'[]');
 function meldungenSichern(a){try{localStorage.setItem(meldeKey,JSON.stringify(a));return true}catch{return false}}
 function melden(){
  let s=stelle||{},w=s.w,e=$('#entry')?.value||''
- meldung={wo:(title||'English Club')+(s.wo?' · '+s.wo:'')+' · '+lvl(),karte:w?w[0]+' – '+w[1]:'',laut:w?w[2]:'',satz:w&&satz(w)?satz(w).join(' – '):'',text:w?'':(s.text||[...main.children].filter(x=>!x.matches('details,#msg,.melden')).map(x=>x.innerText).join(' ')).replace(/\s+/g,' ').trim().slice(0,300),eingabe:e.slice(0,120)}
+ meldung={wo:(title||'English Club')+(s.wo?' · '+s.wo:'')+' · '+(w?.key?'Eigene Liste „'+listen[w.nr].n+'“':lvl()),karte:w?w[0]+' – '+w[1]:'',laut:w?w[2]:'',satz:w&&satz(w)?satz(w).join(' – '):'',text:w?'':(s.text||[...main.children].filter(x=>!x.matches('details,#msg,.melden')).map(x=>x.innerText).join(' ')).replace(/\s+/g,' ').trim().slice(0,300),eingabe:e.slice(0,120)}
  meldeStart=Date.now()
  modal('<h2>⚑ Fehler melden</h2><div class="box"><b>'+esc(meldung.karte||meldung.text)+'</b><small>'+esc(meldung.wo)+(meldung.satz?'<br>'+esc(meldung.satz):'')+'</small></div><b>Was stimmt nicht?</b>'+ARTEN.map((t,i)=>'<label class="criteria"><input type="checkbox" name="art" value="'+i+'"><span>'+t+'</span></label>').join('')+'<label for="mNotiz">Notiz (freiwillig)</label><textarea id="mNotiz" rows="3" maxlength="500"></textarea>'+(MELDE_URL?btn('🌐 Speichern und auf GitHub melden','meldeFertig(true)','wide primary'):'')+btn('Auf diesem Gerät speichern','meldeFertig(false)','wide')+btn('Abbrechen','closeSheet()','wide')+'<small>'+(MELDE_URL?'Auf GitHub öffnet sich eine fertige Meldung. Sie ist öffentlich und wird erst verschickt, wenn du sie dort mit deinem GitHub-Konto absendest.':'Die Meldung bleibt auf diesem Gerät. Du findest sie im Profil unter „Gemeldete Fehler“.')+'</small><p id="mMsg" role="status"></p>')
 }
@@ -6528,6 +6539,133 @@ function tuete(){
  page('Neue Karten','sammeln()','<h1 class="red">🎁 Deine Karten</h1><p>'+(erste?erste+(erste==1?' neue Karte':' neue Karten')+' für dein Album':'Diesmal nur Doppelte. Drei davon kannst du tauschen.')+'</p><div class="sammel">'+neu.map(([s,i,e])=>'<div class="center">'+sKarte(s,i,'neu wide')+'<small>'+(e?'✨ Neu':'Doppelt')+'</small></div>').join('')+'</div><p>Tippe auf eine Karte, um sie zu lesen und anzuhören.</p>'+(n?btn('🎁 Nächste Tüte · '+n,'tuete()','wide primary'):'')+btn('Zum Album','sammeln()','wide'+(n?'':' primary')))
 }
 dlg.addEventListener('close',()=>{if(meldeStart&&round)round.t0+=Date.now()-meldeStart;meldeStart=0})
+
+/* --- Eigene Listen: Vokabeln aus einer Datei vom Gerät. Sie stehen nur in diesem Browser und in der Sicherung, nie auf der Webseite. --- */
+/* gespeichert als [{n:Name, k:[[Einheit, Kapitel, [[Englisch, Deutsch], …]], …]}, …] */
+const listenKey='englishclub_listen_v1',LISTEN_MAX=20000,ALLE_W='Alle Wörter'
+let listen=[],baum=[],neueListen=[]
+const listenText=(s,und='und')=>String(s??'').normalize('NFC').replace(/ ?& ?/g,' '+und+' ').replace(/\.\.\./g,'…').replace(/[<>"`\\\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,200)
+/* prüft Listen aus Datei, Speicher oder Sicherung; was nicht passt, fällt weg */
+function listenPruefen(x){
+ let zahl=0,aus=[]
+ for(let l of Array.isArray(x)?x.slice(0,50):[]){
+  let n=listenText(l?.n).slice(0,60),k=[];if(!n||!Array.isArray(l.k)||aus.some(a=>a.n==n))continue
+  for(let teil of l.k){if(!Array.isArray(teil)||!Array.isArray(teil[2]))continue
+   let da=new Set,w=[];for(let z of teil[2]){let en=listenText(z?.[0],'and'),de=listenText(z?.[1]).replace(/[; ]+$/,'');if(!en||!de||da.has(en+'|'+de)||zahl>=LISTEN_MAX)continue;da.add(en+'|'+de);w.push([en,de]);zahl++}
+   if(w.length)k.push([listenText(teil[0]).slice(0,60),listenText(teil[1]).slice(0,80)||ALLE_W,w])}
+  if(k.length)aus.push({n,k})
+ }
+ return aus
+}
+/* Datei: eine Zeile je Wort, Spalten mit Tabulator getrennt. Die letzten zwei sind Englisch und Deutsch, davor dürfen Liste, Einheit und Kapitel stehen. */
+function listenAusText(text,name){
+ let Z=text.replace(/^\ufeff/,'').split(/\r?\n/).map(z=>z.split('\t').map(x=>x.trim())),n=Math.max(...Z.map(z=>z.reduce((m,x,i)=>x?i+1:m,0))),aus=new Map,ohne=0
+ if(n>1)for(let z of Z){
+  if(!z.some(x=>x))continue
+  let en=z[n-2],de=z[n-1];if(!en||!de){ohne++;continue}
+  if(/englis/i.test(en)&&/deutsch|german/i.test(de)&&!aus.size)continue
+  let l=z[n-5]||name,k=[z[n-4]||'',z[n-3]||''],id=k.join('|');aus.has(l)||aus.set(l,new Map);let m=aus.get(l);m.has(id)||m.set(id,[...k,[]]);m.get(id)[2].push([en,de])
+ }
+ return {listen:listenPruefen([...aus].map(([n,m])=>({n,k:[...m.values()]}))),ohne}
+}
+function listenSichern(){try{localStorage.setItem(listenKey,JSON.stringify(listen));return true}catch{return false}}
+const listenZahl=l=>new Set(l.k.flatMap(k=>k[2].map(z=>z.join('|')))).size,kartenWort=n=>fmt(n)+(n==1?' Karte':' Karten')
+/* englisches Wort ohne Zusätze, „to“ und Artikel: „half, halves (pl) (of)“ → „half“ */
+const basis=en=>norm((/\((?:sg or )?pl/.test(en)?en.split(',')[0]:en).replace(/\(.*?\)|…/g,' ')).replace(/^(?:to|the|a|an) /,'')
+/* einzelne deutsche Bedeutungen ohne Artikel und Klammern */
+const bedeutungen=de=>new Set(de.replace(/\(.*?\)|…|hier:/g,' ').split(/;|,|\/| oder /).map(x=>norm(x).replace(/^(?:der|die|das|ein|eine|einen|sich) /,'')).filter(x=>x.length>1&&!/^ ?-/.test(x)))
+/* gleiche Schreibung, je nach Bedeutung andere Aussprache */
+const zweiLaute=new Set('close live use lead tear wind read record present object content desert excuse minute contest conflict contract export import increase permit project protest refuse separate subject suspect progress produce perfect graduate estimate alternate moderate bow row wound conduct contrast decrease insult rebel transport house abuse polish august advocate deliberate associate appropriate'.split(' '))
+function eigenId(t){let i=100000+parseInt(gfCode(t),36)%900000;while(eigen.has(i)||eigen.has(-i))i=i<999999?i+1:100000;return i}
+/* macht aus den Listen Karten. Kennt der English Club dasselbe Wort, kommen Lautschrift und (bei gleicher Bedeutung) Beispielsatz dazu. */
+function eigenBauen(){
+ eigen.clear();eigenW=[];baum=[];appWoerter=null;if(!listen.length)return
+ let club=new Map;for(let w of words){let b=basis(w[0]);club.has(b)?club.get(b).push(w):club.set(b,[w])}
+ const einmal=a=>[...new Map(a.map(w=>[w.key,w])).values()]
+ baum=listen.map((l,nr)=>{
+  let gr=[],alle=[]
+  for(let [einheit,kapitel,zeilen] of l.k){
+   let id=eigenId(l.n+'|'+einheit+'|'+kapitel),W=zeilen.map(([en,de])=>{
+    let w=[en,de,'',id],m=club.get(w.basis=basis(en))||[],ton=v=>(/^an? /.test(en)?'ə ':'')+(/^(?:an?|the) /.test(v[0])?v[2].replace(/^(?:ən?|ði|ðə) /,''):v[2]),laute=new Set(m.map(ton));w.key='§'+en+'|'+de;w.nr=nr;w.bed=bedeutungen(de)
+    w.ref=m.find(v=>/^\d/.test(v[1])?!/^eine/.test(de):(!/^\(?(?:der|die|das) /.test(de.replace(')',''))||/^(?:ein|[A-ZÄÖÜ])/.test(v[1]))&&[...bedeutungen(v[1])].some(x=>w.bed.has(x)))
+    w[2]=w.ref?ton(w.ref):laute.size==1&&!zweiLaute.has(w.basis)?ton(m[0]):'';return w})
+   eigen.set(id,{titel:!einheit?kapitel:kapitel==ALLE_W?einheit:einheit+' · '+kapitel,kurz:kapitel,liste:l.n,nr,w:W});alle.push(...W)
+   let g=gr.at(-1);if(g?.name!==einheit)gr.push(g={name:einheit,kap:[],w:[]});g.kap.push(id);g.w.push(...W)
+  }
+  for(let g of gr){g.id=-eigenId(l.n+'|'+g.name);g.w=einmal(g.w);eigen.set(g.id,{titel:g.name||l.n,liste:l.n,nr,w:g.w})}
+  let id=-eigenId(l.n);alle=einmal(alle);eigen.set(id,{titel:l.n,liste:'Alle Kapitel',nr,w:alle});eigenW.push(...alle);return {id,gr,w:alle}
+ })
+}
+try{listen=listenPruefen(JSON.parse(localStorage.getItem(listenKey)||'[]'))}catch{}
+eigenBauen()
+
+/* Zwei Karten einer Liste, die dasselbe heißen: „small“ und „little“. Sie stehen nie zusammen zur Auswahl. */
+const eigenGleich=(u,v)=>u.basis==v.basis||[...u.bed].some(x=>v.bed.has(x))
+const eigenArt=w=>/^to /.test(w[0])?'v':/ .*[.!?]$/.test(w[0])?'s':w[0].includes('…')?'m':/^(?:der|die|das)\b/.test(w[1])?'n':'x'
+/* vier Antworten: zuerst gleiche Wortart aus dem Kapitel, dann aus der Liste */
+function eigenWahl(w,ans){
+ let a=[...mix(all(w[3])),...mix(baum[w.nr].w)].filter(v=>v.key!=w.key&&!(w[2]&&v[2]==w[2])&&!eigenGleich(w,v)),aus=[]
+ for(let v of [...a.filter(v=>eigenArt(v)==eigenArt(w)),...a]){if(aus.length>2)break;if(!aus.some(x=>eigenGleich(x,v)||x[ans]==v[ans]))aus.push(v)}
+ return mix([w,...aus])
+}
+/* Zuordnen: keine zwei Karten mit derselben Bedeutung im selben Bild */
+function paarStapel(r){
+ let rest=r.a.slice(r.i);if(!rest[0]?.key)return rest.slice(0,5)
+ let a=[];for(let v of rest)if(a.length<5&&!a.some(u=>eigenGleich(u,v)))a.push(v)
+ r.a=[...r.a.slice(0,r.i),...a,...rest.filter(v=>!a.includes(v))];return a
+}
+const langform=x=>x.replace(/\bcan't\b/gi,'cannot').replace(/n't\b/gi,' not').replace(/\blet's\b/gi,'let us').replace(/\bi'm\b/gi,'I am').replace(/'re\b/gi,' are').replace(/'ll\b/gi,' will').replace(/'ve\b/gi,' have').replace(/\b(it|he|she|that|what|here|there|who|where)'s\b/gi,'$1 is').replace(/\bi'd\b/gi,'I would')
+/* alle Schreibweisen eines Eintrags: jede Bedeutung einzeln, mit und ohne Klammern, „eigene/-r/-s“, „der Lehrer / die Lehrerin“, ohne Artikel oder „to“ */
+function varianten(s,englisch){
+ let aus=new Set([s])
+ const gib=x=>{x=x.replace(/…/g,' ').replace(/\s+/g,' ').trim().replace(/-$/,'');if(!x)return;let k=x.replace(englisch?/^to /:/^(?:der|die|das) /,'');for(let y of [x,k]){aus.add(y);if(englisch)aus.add(langform(y))}}
+ const schraeg=x=>x.split(' ').reduce((a,t)=>{let T=t.split('/').filter(y=>y),n=T.length>1&&a.length<65?T.map(y=>y[0]=='-'?T[0]+y.slice(1):y):[t];return a.flatMap(b=>n.map(y=>(b+' '+y).trim()))},[''])
+ for(let roh of s.replace(/’/g,"'").split(';')){
+  aus.add(roh.trim())
+  let mehrzahl=/\((?:sg or )?pl/i.test(roh),lang=/\(= ?(.*?)\)/.exec(roh)?.[1],a=roh.replace(/hier: |\(=.*?\)| ?\((?:sg|pl|no pl|pl only|sg or pl|BE|AE|infml|ugs\.|sg\.|pl\.|\+.*?)\)| \+ .*$/gi,'')
+  if(lang)gib(lang);if(mehrzahl&&a.includes(','))gib(a.split(',')[0])
+  for(let b of [a.replace(/\([^)]*\)/g,''),a.replace(/[()]/g,'')])for(let c of [b,...b.split(/ ?\/ |…\//)])for(let d of [c,...schraeg(c)])gib(d)
+ }
+ return [...aus]
+}
+/* richtig ist auch ein anderes Wort derselben Liste, das genauso zur Frage passt */
+function eigenErlaubt(a,w){
+ let d=+(a!=w[0]),auch=eigenW.filter(v=>v!=w&&v.nr==w.nr&&(d?v.basis==w.basis:w.bed.size&&[...w.bed].every(x=>v.bed.has(x))))
+ return [...new Set([w,...auch].flatMap(v=>varianten(v[d],!d)))]
+}
+
+function listenZeile(n){let b=baum[n],k=b.w.filter(due).length;return line('📗',listen[n].n,kartenWort(b.w.length)+' · '+Math.round(100*b.w.filter(learnt).length/b.w.length)+' % ab Phase 2'+(k?'<br><span class="badge">🔄 '+k+' wiederholen</span>':''),'listenSeite('+n+')','chapter')}
+function listenZeilen(){return '<label>Eigene Listen</label>'+listen.map((l,n)=>listenZeile(n)).join('')+line('📥',listen.length?'Weitere Liste laden':'Vokabelliste laden',listen.length?'Bleibt auf deinem Gerät':'Zum Beispiel aus deinem Schulbuch · bleibt auf deinem Gerät','listenLaden()','chapter')}
+function listenLaden(){
+ page('Eigene Listen','home(0)','<h1 class="red">📥 Eigene Listen</h1><p>Lade eine Vokabelliste von deinem Gerät und übe sie wie jedes andere Kapitel. Die Liste bleibt in diesem Browser und in deiner Sicherung. Sie wird nicht ins Internet geschickt.</p><label for="listenDatei">Vokabelliste öffnen</label><input id="listenDatei" type="file" accept=".txt,.tsv,.csv,text/plain,text/tab-separated-values" onchange="listenLesen(this)"><p id="listenMsg" role="status"></p>'+(listen.length?'<label>Auf diesem Gerät</label>'+listen.map((l,n)=>listenZeile(n)).join(''):'')+'<details class="regeln notice"><summary>So sieht eine eigene Datei aus</summary><p>Schreib die Wörter in eine Tabelle: links Englisch, rechts Deutsch, je Zeile ein Wort. Speichere sie als Textdatei mit Tabulatoren (in Excel: „Text (Tabstopp-getrennt)“).</p><p>Mehrere Bedeutungen trennst du mit einem Semikolon: <b>still; ruhig; leise</b></p><p>Vor den beiden Spalten dürfen noch Liste, Einheit und Kapitel stehen.</p></details>')
+}
+async function listenLesen(input){
+ let f=input.files[0];if(!f)return
+ const sag=t=>{let m=$('#listenMsg');if(m)m.textContent=t}
+ try{
+  if(f.size>5e6)return sag('Diese Datei ist zu groß.')
+  let b=new Uint8Array(await f.arrayBuffer()),t;if(input!==$('#listenDatei'))return
+  if(b[0]==255&&b[1]==254)t=new TextDecoder('utf-16le').decode(b);else try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('windows-1252').decode(b)}
+  let r=listenAusText(t,listenText(f.name.replace(/\.[^.]*$/,'').replace(/_/g,' '))||'Meine Liste'),n=r.listen.reduce((s,l)=>s+listenZahl(l),0)
+  if(n<4)return sag(t.includes('\t')?'In dieser Datei stehen zu wenige Wörter. Es müssen mindestens 4 sein.':'In dieser Datei fehlen die Tabulatoren zwischen Englisch und Deutsch.')
+  neueListen=r.listen;let alt=neueListen.filter(l=>listen.some(x=>x.n==l.n)).length
+  modal('<h2>'+(neueListen.length==1?'Diese Liste laden?':neueListen.length+' Listen laden?')+'</h2>'+neueListen.map(l=>'<div class="box"><b>📗 '+l.n+'</b><small>'+l.k.length+(l.k.length==1?' Kapitel · ':' Kapitel · ')+kartenWort(listenZahl(l))+'</small></div>').join('')+(alt?'<p>Eine Liste mit demselben Namen wird ersetzt. Dein Lernstand bleibt.</p>':'')+(r.ohne?'<p>Ohne Übersetzung und deshalb ausgelassen: '+r.ohne+(r.ohne==1?' Zeile':' Zeilen')+'</p>':'')+btn('Laden','listenNehmen()','wide primary')+btn('Abbrechen','closeSheet()','wide'))
+  input.value=''
+ }catch{sag('Diese Datei lässt sich nicht lesen.')}
+}
+function listenNehmen(neu=neueListen,ersetzen=true){
+ let alt=listen;listen=[...alt.map(l=>ersetzen&&neu.find(x=>x.n==l.n)||l),...neu.filter(l=>!alt.some(x=>x.n==l.n))];neueListen=[]
+ if(!listenSichern()){listen=alt;modalText('<h2>Speichern nicht möglich</h2><p>Der Speicher dieses Browsers ist voll oder gesperrt. Es wurde nichts geändert.</p>'+btn('Schließen','closeSheet()','wide'));return false}
+ eigenBauen();if(ersetzen)neu.length==1?listenSeite(listen.findIndex(l=>l.n==neu[0].n)):listenLaden();return true
+}
+function listenSeite(n){
+ let l=listen[n],b=baum[n];if(!b)return listenLaden()
+ let k=b.w.filter(due).length,fav=b.w.filter(w=>p.cards[kk(w)]?.fav).length,gelernt=b.w.filter(learnt).length
+ const zeile=(i,name)=>{let e=eigen.get(i),k=e.w.filter(due).length;return line('📗',name||e.kurz,kartenWort(e.w.length)+(medZeile(i)?' · '+medZeile(i):'')+(k?'<br><span class="badge">🔄 '+k+' wiederholen</span>':''),'setup('+i+')','chapter','<em>'+progress(i)+'%</em>')}
+ page('Eigene Listen','home(0)','<h1 class="red">📗 '+l.n+'</h1><small>'+fmt(gelernt)+' / '+kartenWort(b.w.length)+' ab Phase 2</small>'+bar(100*gelernt/b.w.length)+'<br>'+(k?line('🔄','Wiederholen',kartenWort(k)+' heute dran','setup('+b.id+',2)','due'):'')+(fav?line('⭐','Gemerkte Wörter',kartenWort(fav),'setup('+b.id+',3)','chapter'):'')+line('📚','Alle '+kartenWort(b.w.length),'Die ganze Liste oder eine kurze Auswahl','setup('+b.id+')','package')+'<label>Kapitel</label>'+b.gr.map(g=>g.name&&g.kap.length>1?'<details class="topic"'+(b.gr.length==1?' open':'')+'><summary><span><b>'+g.name+'</b><small>'+g.kap.length+' Kapitel · '+kartenWort(g.w.length)+'</small></span><em>'+progress(g.id)+'%</em></summary>'+line('🥮','Alles aus '+g.name,kartenWort(g.w.length)+' · Alle Kapitel zusammen','setup('+g.id+')','package')+g.kap.map(i=>zeile(i)).join('')+'</details>':g.kap.map(i=>zeile(i,eigen.get(i).titel)).join('')).join('')+btn('Diese Liste entfernen','listenWegFrage('+n+')','plain wide still'))
+}
+function listenWegFrage(n){modal('<h2>„'+listen[n].n+'“ entfernen?</h2><p>Die Wörter verschwinden aus diesem Browser. Dein Lernstand dazu bleibt gespeichert: Lädst du die Datei wieder, geht es dort weiter.</p>'+btn('Abbrechen','closeSheet()','wide')+btn('Entfernen','listenWeg('+n+')','primary wide'))}
+function listenWeg(n){listen.splice(n,1);listenSichern();eigenBauen();listenLaden()}
 
 /* Auf der gemeinsamen Webseite liegt diese App im Ordner gelb/ neben dem bisherigen VokabelTrainer */
 const webseite=/^https?:$/.test(location.protocol)&&/\/gelb\/(index\.html)?$/.test(location.pathname)

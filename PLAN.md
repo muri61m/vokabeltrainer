@@ -29,6 +29,7 @@ Beauftragt von Murat am 22.12.2026. Jede Etappe wird einzeln gebaut, doppelt gep
 | 12 | English Club ausbauen (beauftragt am 24.12.2026): Buchstabenvergleich beim Schreiben, Medaillen, Croissant-Stunde, „⚑ Melden“, Sammelkarten, ein Beispielsatz je Karte. Nur eigene Texte und Bilder | `tests/club.mjs` grün, Sätze zu allen 5.104 Karten (A1 bis C2), LanguageTool ohne neue Hinweise | fertig (24.12.2026) |
 | 13 | English Club mitprüfen (beauftragt am 24.12.2026): Die automatische Korrektur und das Lektorat zweimal täglich gelten auch für den English Club | `tests/club_inhalt.mjs` ohne Funde, LanguageTool ohne neue Hinweise, KORREKTUR.md mit Abschnitt „English Club“ | fertig (24.12.2026) |
 | 14 | English Club: Lückensätze, Grammatikfehler wiederholen, Version und Neuigkeiten (beauftragt am 24.12.2026: „Alle drei einbauen“). Design und Lernstand bleiben | `tests/club.mjs`, `tests/club_inhalt.mjs` und `tests/auswahl.mjs` grün: alle 5.104 Sätze mit Lücke und vier Antworten, alte Lernstände unverändert, Meldung bei neuer Version | fertig (24.12.2026) |
+| 15 | English Club: „Eigene Listen“ (beauftragt am 24.12.2026: Vokabellisten aus dem Schulbuch einbauen). Die Listen selbst bleiben auf dem Gerät und kommen nicht in dieses öffentliche Projekt | `tests/club.mjs` grün: Laden, alle Übungen, Antworten, Sicherung, Neuladen, lange Namen; Kapitel und Lernstand des English Club unverändert | fertig (24.12.2026) |
 
 ### Quellen zu Etappe 8
 

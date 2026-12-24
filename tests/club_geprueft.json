@@ -23,7 +23,10 @@
   {"wort": "Intergenerational", "grund": "wie „intergenerational“, am Satzanfang groß (geprüft am 24.12.2026)"},
   {"wort": "Luca", "grund": "Vorname in den Grammatikaufgaben (geprüft am 24.12.2026)"},
   {"wort": "Amir", "grund": "Vorname in den Grammatikaufgaben (geprüft am 24.12.2026)"},
-  {"wort": "forbad", "grund": "seltene Nebenform von „forbade“ in der Verbtabelle (geprüft am 24.12.2026)"}
+  {"wort": "forbad", "grund": "seltene Nebenform von „forbade“ in der Verbtabelle (geprüft am 24.12.2026)"},
+  {"wort": "Listen", "grund": "Plural von „Liste“, in den Neuigkeiten (geprüft am 24.12.2026)"},
+  {"wort": "Vokabeln", "grund": "in den Neuigkeiten (geprüft am 24.12.2026)"},
+  {"wort": "übe", "grund": "Aufforderung von „üben“, in den Neuigkeiten (geprüft am 24.12.2026)"}
  ],
  "texte": [
   {"regel": "Grammatik Deutsch", "text": "Um ein Uhr essen wir zu Mittag.", "grund": "„um ein Uhr“ ist die richtige Form der Uhrzeit (geprüft am 24.12.2026)"},

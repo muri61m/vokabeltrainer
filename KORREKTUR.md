@@ -413,6 +413,7 @@ node tests/club_inhalt.mjs            # alle Funde in den Texten des English Clu
 - Die Prüfung nutzt dieselben Sprachregeln wie der Selbsttest, dazu eigene Listen: „Pronomen“ (ein Name mit „they“, zwei Namen mit „he/she“), „Kartenwort im Satz“, „Lückensatz“, „Neuigkeiten“ und „Nie wieder“.
 - Hinweise von LanguageTool stehen in der Meldung mit der Kennzeichnung `english-club`. Sind mehr als 150 Hinweise neu, nur melden: Dann hat sich vermutlich eine Regel geändert.
 - „Meldung (English Club): …“ (Kennzeichnung `meldung`): „Karte“ ist hier Englisch und Deutsch, „Beispiel“ der Satz, „Aufgabe“ die Frage. Der English Club pausiert gemeldete Karten nicht: **kein Eintrag in `VT_GEPRUEFT`**.
+- Steht in der Meldung **„Eigene Liste „…““**, stammt die Karte aus einer Datei auf Murats Gerät. Ihr Text steht nicht in diesem Projekt und lässt sich hier nicht ändern. Nichts aus der Liste ins Projekt übernehmen (Urheberrecht der Verlage), auch nicht in Tests oder Commit-Texte. In der Meldung antworten, was in der Datei falsch ist, und sie schließen. Nur wenn die App eine richtige Antwort ablehnt oder zwei richtige zur Auswahl stellt, ist es ein technischer Fehler (Schritt T; Funktionen `varianten`, `eigenErlaubt`, `eigenWahl`, `paarStapel`).
 
 **Nur diese Texte in `gelb/index.html` ändern (Schritt 2):**
 
