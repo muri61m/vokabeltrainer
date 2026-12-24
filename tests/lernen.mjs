@@ -24,7 +24,7 @@ const server = http.createServer((req, res) => {
   if (p === "/" || p === "/index.html") { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }); res.end(seite); } else { res.writeHead(404); res.end(); }
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const URL_APP = `http://127.0.0.1:${server.address().port}/index.html`;
+const URL_APP = `http://127.0.0.1:${server.address().port}/index.html?direkt`;
 const browser = await chromium.launch();
 const ergebnisse = [], zeilen = [];
 const check = (ok, name, info = "") => { ergebnisse.push(ok); zeilen.push(`${ok ? "OK   " : "FEHL "} ${name}${info ? " – " + info : ""}`); console.log(zeilen.at(-1)); return ok; };
@@ -37,6 +37,7 @@ function mock() {
 const TZ = "Europe/Berlin";
 async function geraet(state) {
   const ctx = await browser.newContext({ viewport: { width: 400, height: 800 }, timezoneId: TZ, serviceWorkers: "block", acceptDownloads: true, ...(state ? { storageState: state } : {}) });
+  await ctx.addInitScript(() => { window.__vtAnsicht = "alle"; }); // volle Ansicht; „Heute“ hat eigene Prüfpunkte
   await ctx.addInitScript(mock);
   const page = await ctx.newPage(), fehler = [];
   page.on("pageerror", (e) => fehler.push(e.message));

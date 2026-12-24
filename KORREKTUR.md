@@ -1,18 +1,18 @@
-# Automatische Korrektur von Inhaltsfehlern
+# Automatische Korrektur
 
 Diese Datei ist die feste Arbeitsanweisung für die automatische Korrektur, eine geplante Claude-Aufgabe von Murat Demircan.
-Sie läuft zweimal am Tag (früh und abends), jeweils nach der geplanten GitHub-Prüfung. Sie korrigiert Fehler im **Lerninhalt** und veröffentlicht direkt, aber nur nach **doppelter Kontrolle**.
+Sie läuft zweimal am Tag (früh und abends), jeweils nach der geplanten GitHub-Prüfung. Sie korrigiert Fehler im **Lerninhalt** und, in engen Grenzen, technische Fehler (**Schritt T**, seit 22.12.2026) und veröffentlicht direkt, aber nur nach **doppelter Kontrolle**.
 Danach greifen zwei Sicherheitsnetze:
-- Wird die Prüfung auf GitHub rot, nimmt die Korrektur ihre Änderung sofort selbst zurück.
+- Wird die Prüfung auf GitHub rot, nimmt die Korrektur ihre Änderung sofort selbst zurück und sieht auf GitHub nach, ob die Rücknahme wirklich angekommen ist (Schritt 6d).
 - Ist sie grün, prüft die Korrektur zusätzlich die Live-Seite.
 
 Murat hat diesen Ablauf am 21.12.2026 so beauftragt („direkt veröffentlichen, aber doppelt kontrolliert“).
 
-Zusätzlich liest jeder Lauf ein Stück des Lerninhalts gegen (**Schritt L, Stichproben-Lektorat**). Die Regeln der Prüfung finden Rechtschreibung und typische Grammatikmuster, aber keine falsch gewählten Wörter und keine schiefe Bedeutung. Dafür liest jeder Lauf 150 Satzpaare und 150 Wortpaare, reihum, bis alles einmal dran war. Beauftragt von Murat am 21.12.2026; zwei Läufe am Tag seit 22.12.2026.
+Zusätzlich liest jeder Lauf ein Stück des Lerninhalts gegen (**Schritt L, Stichproben-Lektorat**). Die Regeln der Prüfung finden Rechtschreibung und typische Grammatikmuster, aber keine falsch gewählten Wörter und keine schiefe Bedeutung. Dafür liest jeder Lauf 150 Satzpaare, 150 Wortpaare, 150 Übungsaufgaben mit Lösung und einen Block Erklärungen, reihum, bis alles einmal dran war. Beauftragt von Murat am 21.12.2026; zwei Läufe am Tag, Übungsaufgaben und Erklärungen seit 22.12.2026.
 
 **Nie wieder:** Jede Korrektur trägt den alten, falschen Text in die Liste `VT_NIE_WIEDER` in `index.html` ein (Schritt 2). Der Selbsttest meldet rot, sobald einer dieser Texte wieder auftaucht, zum Beispiel durch eine ältere Kopie der Datei.
 
-**Reihenfolge jedes Laufs:** zuerst offene Meldungen (Schritte 0–6), danach immer Schritt L.
+**Reihenfolge jedes Laufs:** zuerst Inhaltsfehler aus offenen Meldungen (Schritte 0–6), dann höchstens eine technische Korrektur (Schritt T), danach immer Schritt L.
 
 ## Woher die Arbeit kommt
 
@@ -35,18 +35,17 @@ Es gibt drei Arten von Meldungen unter „Issues“:
 
 ## Grenzen (immer)
 
-- **Nur Lerninhalt in `index.html` ändern.** Dazu gehören Beispielsätze und ihre Übersetzungen, Wortpaare, Lektions- und Übungstexte, die Listen „VON HAND GEPRÜFT“ und „NIE WIEDER“ (siehe Schritt 2) und eine neue Zeile in der Liste `VT_NEU` (Neuigkeiten, siehe Schritt 2).
+- **Nur Lerninhalt in `index.html` ändern.** Dazu gehören Beispielsätze und ihre Übersetzungen, Wortpaare, Lektions- und Übungstexte, Lösungen und falsche Antworten der Übungen, Erklärungen, die Listen „VON HAND GEPRÜFT“ und „NIE WIEDER“ (siehe Schritt 2), eine neue Zeile in der Liste `VT_NEU` (Neuigkeiten, siehe Schritt 2) und neue Zeilen in der Liste `VT_GEPRUEFT` (Ergebnisse zu App-Meldungen, siehe Schritt 2).
 - **Einzige Ausnahme außerhalb von `index.html`:** neue Einträge unter `bekannt` in `tests/sprachpruefung_bekannt.json` (geprüfte Fehlalarme der Sprachprüfung, siehe Schritt 2). Sonst nichts in dieser Datei ändern, vor allem keine Regeln oder Kategorien abschalten.
 - **Nie ändern:**
-  - Programmlogik und Prüfregeln
+  - Programmlogik (einzige Ausnahme: eine technische Korrektur nach Schritt T) und Prüfregeln
   - `tests/` (außer der genannten Ausnahme), `tools/`, `.github/`, `sw.js`, `manifest.webmanifest`, `README.md` und diese Datei
 - **Höchstens 20 Korrekturen je Lauf**, über alle Meldungen und das Lektorat zusammen.
   - Gezählt werden die Textstellen, die geändert werden müssten.
   - Viele Funde, die auf dieselbe Stelle zurückgehen (zum Beispiel ein Campus-Baustein in Hunderten Campus-Texten), zählen als eine Korrektur.
   - Wären es mehr als 20 Stellen, nichts ändern. Das deutet auf ein Grundproblem hin, etwa eine kaputte Regel. In der Meldung um eine Prüfung durch einen Menschen bitten.
-- **Technische Fehler nicht korrigieren.** Gemeint sind Fehler, die nicht den Lerninhalt betreffen: Bedienung, Ton, Browser, Zeitüberschreitung. Stattdessen:
-  - Sieht es nach einem einmaligen Aussetzer aus, die fehlgeschlagenen Jobs einmal neu starten: `POST /repos/muri61m/vokabeltrainer/actions/runs/{id}/rerun-failed-jobs`.
-  - Sonst in der Meldung beschreiben, was kaputt ist.
+- **Technische Fehler** (Bedienung, Darstellung, Skriptfehler, Ablauf der Übungen; nicht Bewertung, Abstände oder Stufen) nur nach **Schritt T** korrigieren, von Murat am 22.12.2026 beauftragt. Passt eine Bedingung aus Schritt T nicht, nichts ändern und in der Meldung beschreiben, was kaputt ist.
+  - Vorher ausschließen, dass es ein einmaliger Aussetzer ist (Zeitüberschreitung, Netz, Prüfgerät ohne Stimme): die fehlgeschlagenen Jobs einmal neu starten: `POST /repos/muri61m/vokabeltrainer/actions/runs/{id}/rerun-failed-jobs`. Ist der neue Lauf grün, nichts ändern.
 - **Sprache des Inhalts:**
   - Englisch in britischer Schreibweise.
   - Deutsch nach neuer Rechtschreibung.
@@ -80,7 +79,7 @@ gh api "repos/muri61m/vokabeltrainer/issues?labels=lektorat&state=open" --jq '.[
     fi
   done
   ```
-- **Echte Browser einmal am Tag:** Ist der letzte Lauf von „Echte Browser“ älter als 20 Stunden, auch ihn starten. Auf sein Ergebnis nicht warten (Macs sind bei GitHub oft knapp); eine Meldung daraus bearbeitet der nächste Lauf.
+- **Echte Browser einmal am Tag:** Ist der letzte Lauf von „Echte Browser“ älter als 20 Stunden, auch ihn starten. Auf sein Ergebnis nicht warten (Macs sind bei GitHub oft knapp; fehlt nur der Mac, holt der Lauf „Mac nachholen“ ihn selbst nach); eine Meldung daraus bearbeitet der nächste Lauf.
   ```bash
   letzte=$(gh api "repos/muri61m/vokabeltrainer/actions/workflows/echte_browser.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0].created_at // "1970-01-01T00:00:00Z"')
   if [ $(( $(date +%s) - $(date -d "$letzte" +%s) )) -gt 72000 ]; then
@@ -91,7 +90,8 @@ gh api "repos/muri61m/vokabeltrainer/issues?labels=lektorat&state=open" --jq '.[
   ```bash
   gh api "repos/muri61m/vokabeltrainer/actions/runs?branch=main&per_page=8" --jq '.workflow_runs[] | select(.name=="Prüfung" or (.name|startswith("Sprachprüfung"))) | {id, name, event, status, conclusion, created_at}'
   ```
-- Keine offene Meldung mit der Kennzeichnung `pruefung`, `meldung` oder `lektorat` (von den richtigen Absendern): Schritte 1–6 entfallen, weiter mit **Schritt L**.
+- Keine offene Meldung mit der Kennzeichnung `pruefung`, `meldung` oder `lektorat` (von den richtigen Absendern): Schritte 1–6 und T entfallen, weiter mit **Schritt L**.
+- **Offene Rücknahme zuerst:** Beginnt der letzte Kommentar einer offenen Meldung mit „Rücknahme NICHT angekommen“ (nur von `muri61m`), diese Rücknahme vor allem anderen nach 6d nachholen. Vorher prüfen, dass die genannte Commit-Nummer eine eigene Korrektur ist (Titel beginnt mit „Automatische Korrektur“ oder „Technische Korrektur“).
 - Offene `lektorat`-Meldung: Darin stehen Funde aus einem früheren Lektorat, die noch nicht geändert wurden (mehr als 20 an einem Tag). Sie wie eine `meldung` bearbeiten, die Begründungen stehen schon darin; jede Stelle trotzdem neu prüfen.
 - Meldung und Kommentare lesen:
   ```bash
@@ -107,18 +107,18 @@ node tests/inhalt.mjs            # Liste aller Funde (Rückgabe 1 = Funde)
 node tests/inhalt.mjs --json     # dieselben Daten als JSON
 ```
 
-- Für `pruefung` mit Titel „Automatische Prüfung …“: Ist die Liste leer, die Meldung aber offen, war der Fehler technisch (siehe Grenzen).
-  - Abschnitt „Gegenprobe“ (der Selbsttest findet eingebaute Fehler schlechter als verlangt) und „Darstellung“ (etwas ragt heraus oder ist schlecht lesbar): immer technisch.
+- Für `pruefung` mit Titel „Automatische Prüfung …“: Ist die Liste leer, die Meldung aber offen, war der Fehler technisch (Schritt T).
+  - Abschnitt „Gegenprobe“ (der Selbsttest findet eingebaute Fehler schlechter als verlangt) und „Darstellung“ (etwas ragt heraus oder ist schlecht lesbar): immer technisch (Schritt T; „Gegenprobe“ nur melden, dort geht es um Prüfregeln).
   - Abschnitt „Lernverlauf“: technisch, außer es nennt einzelne Karten, die ihre richtige Antwort ablehnen; dann wie einen Fund an dieser Karte prüfen.
-- Für `pruefung` mit Titel „Echte Browser …“: technisch (siehe Grenzen), außer eine rote Selbsttest-Zeile nennt einen Text; dann steht er auch in `tests/inhalt.mjs`.
+- Für `pruefung` mit Titel „Echte Browser …“: technisch (Schritt T), außer eine rote Selbsttest-Zeile nennt einen Text; dann steht er auch in `tests/inhalt.mjs`.
 - Liste „Übersetzung gehört zum Satz“: Die Regel vergleicht die Wörter beider Sprachen. Eine freie, aber richtige Übersetzung ist ein Fehlalarm: nicht ändern, in der Meldung nennen (die Ausnahmeliste `VT_LEX.OK` gehört zu den Prüfregeln). Liste „Satzform“: doppelte Wörter, Großschreibung am Satzanfang, Satzzeichen, Leerzeichen.
 - Für `pruefung` mit Titel „Sprachprüfung (LanguageTool) …“: Die Hinweise stehen in der Meldung selbst (Sprache, Regel, Text, Stelle, Hinweis, Vorschlag, Quelle), `tests/inhalt.mjs` kennt sie nicht. LanguageTool läuft nur auf GitHub, nicht hier.
   - Jeden Hinweis wie einen Fund behandeln (Schritt 2). LanguageTool ist eine zweite Meinung und irrt oft, besonders bei Eigennamen, Lückensätzen und Wortpaaren ohne Satz.
-  - Steht „lief nicht“ im Titel: technisch (siehe Grenzen).
+  - Steht „lief nicht“ im Titel: Die Prüfung selbst lief nicht. Nur melden.
   - Mehr Hinweise als in der Meldung stehen (sie nennt die Gesamtzahl): nur die genannten bearbeiten; die übrigen meldet der nächste Lauf.
 - Für `meldung`: Die Meldung nennt Übung, Karte (Deutsch – Englisch), Beispielsatz, das Problem und oft eine Notiz. Die Stelle in `index.html` suchen (zum Beispiel nach dem englischen Wort oder Satz).
   - „Meine Antwort war richtig, wurde aber als falsch gewertet“: Nur wenn die Antwort wirklich dieselbe Bedeutung hat, als weitere Übersetzung in den Daten ergänzen (Lerninhalt). Braucht es dafür eine Änderung der Bewertungslogik: nicht ändern, in der Meldung erklären.
-  - „Aussprache / Ton“: technisch, nicht korrigieren (siehe Grenzen).
+  - „Aussprache / Ton“: technisch (Schritt T); liegt es an der Stimme des Geräts, nur melden.
 
 ### 2. Korrigieren – zuerst begründen
 
@@ -138,6 +138,7 @@ Lässt sich kein konkreter Grund nennen, ist es **kein** echter Fehler: Fehlalar
 **Wo der Text steht (Quelle im Fund):**
 - „Lesebibliothek Campus-Text N“: Diese Texte setzt die App aus Bausteinen zusammen (Zeilen in `roles`, `issues`, `needs` und `frames`, je „Englisch|Deutsch“). Den ganzen Text gibt es in `index.html` nicht. Den fehlerhaften Baustein einmal korrigieren. Bei `frames` alle fünf `needs` gedanklich einsetzen und jeden entstehenden Satz prüfen.
 - „Grammatik-Lektion …“: Der Text steht als HTML in einer Zeichenkette. Nur den Wortlaut ändern, Auszeichnungen und Zeichen wie `’` oder `„“` stehen lassen.
+- „Schalter-Schnellkurs …“: Die Texte stehen in `VT_SCH_RETTUNG`, `VT_SCH_FAELLE`, `VT_SCH_KLEIN`, `VT_SCH_GRAM` (Grammatik: Regel, Beispiele, Aufgaben) und `VT_SCH_GESPRAECHE`. Antworten in den Gesprächen kommen meist wörtlich aus `officeGroups`; einen solchen Satz überall gleich ändern (auch in `VT_SCH_FAELLE`). Die Sätze kurz und auf A1-Niveau halten; die Schlüsselwörter in `wort` müssen genau so in `hoert` vorkommen. Bei einer Änderung auch `laut` (ungefähre Aussprache) anpassen.
 - „Gesprächssimulator …“ und „E-Mail-Baustein …“: Die Texte stehen in den Listen `SCEN` und `MAILS`.
 
 **Fehlalarm:**
@@ -167,7 +168,18 @@ Lässt sich kein konkreter Grund nennen, ist es **kein** echter Fehler: Fehlalar
 - Bei Wortpaaren nicht nötig: Dort sorgt die Umbenennungsliste `renamed` dafür, dass das alte Paar nicht wieder aktiv wird (siehe unten).
 - Nie einen Eintrag löschen. Der Selbsttest („Behobene Fehler kommen nicht zurück“) wird rot, wenn ein Ausschnitt wieder vorkommt.
 
-**App-Meldung ohne echten Fehler** (der Text ist richtig): nichts ändern. In Schritt 6 erklären, warum der Text stimmt.
+**App-Meldung ohne echten Fehler** (der Text ist richtig): den Text nicht ändern. In Schritt 6 erklären, warum er stimmt.
+
+**Ergebnis eintragen (bei jeder erledigten `meldung` mit einer Karte, auch ohne echten Fehler):** Die App pausiert eine gemeldete Karte auf dem Gerät, bis das Ergebnis in `index.html` steht (sonst 14 Tage). Oben in die Liste `const VT_GEPRUEFT = [` eine Zeile einfügen:
+```js
+["deutsch::englisch", "JJJJ-MM-TTThh:mmZ", "korrigiert"],
+```
+- Karten-ID: die Zeile „Karte“ der Meldung (Deutsch – Englisch), beide Seiten klein geschrieben, mit `::` dazwischen. Wurde das Wortpaar geändert, die **alte** ID nehmen; sie muss dann in `renamed` stehen.
+- Zeit: jetzt in Weltzeit (`date -u +%Y-%m-%dT%H:%MZ`). Sie muss nach dem Absenden der Meldung liegen.
+- Nur für Karten, die in `index.html` stehen oder in `renamed`. Eigene Vokabeln (nicht in der App) und Meldungen ohne Karte bekommen keinen Eintrag, sonst wird der Selbsttest rot.
+- Ergebnis: `"korrigiert"` oder `"stimmt"` (kein Fehler). Nie einen Eintrag löschen.
+- Auch ein reines „stimmt“ wird veröffentlicht: Kontrolle 1 und 2 und Schritte 5–6 wie sonst, ohne Neuigkeiten-Zeile. Commit: `Meldung #NR geprüft: Text stimmt`.
+- Bleibt die Meldung wegen einer Rückfrage offen, noch nichts eintragen.
 
 Für jeden Fund festhalten: Quelle, alter Text, neuer Text bzw. Eintrag, **Begründung**.
 
@@ -203,6 +215,7 @@ git diff --stat                            # nur index.html (und ggf. tests/spra
   - Steht das Zielwort der Karte noch im Satz?
   - Ist ein Fehlalarm-Eintrag wirklich ein Fehlalarm?
   - Bei App-Meldungen: Ist die Meldung berechtigt?
+  - Bei Übungsaufgaben: Ist die neue Lösung richtig und die einzige richtige unter den Antworten? Sind alle Antworten verschieden?
   - Beim Lektorat: Ist es wirklich ein Fehler oder nur eine andere mögliche Formulierung? Bei Wortpaaren: Bleibt der Lernfortschritt erhalten (`renamed`)?
   - Wurde nichts anderes verändert?
 - Nur wenn **alle** Änderungen OK sind, geht es weiter.
@@ -226,11 +239,11 @@ gh api "repos/muri61m/vokabeltrainer/actions/runs?head_sha=SHA" --jq '.workflow_
 ```
 
 - **Rot:**
-  - Die eigene Änderung sofort zurücknehmen: `git revert --no-edit SHA && git push origin main`.
+  - Die eigene Änderung sofort zurücknehmen und die Rücknahme nachprüfen, beides nach **6d**.
   - In der Meldung beschreiben, was passiert ist. Die Meldung bleibt offen.
 - **Keine Antwort nach 40 Minuten:** In der Meldung vermerken, dass das Ergebnis offen ist. Nicht zurücknehmen.
 - **Grün:** weiter mit b).
-- **Sprachprüfung:** Nach einer Änderung an `index.html` läuft auf GitHub auch „Sprachprüfung (LanguageTool)“. Ebenfalls abwarten (höchstens 40 Minuten). Meldet sie einen neuen Hinweis in einem Text, den diese Korrektur gerade geändert hat, gilt das wie Rot: zurücknehmen. Hinweise zu anderen, älteren Texten sind kein Grund zum Zurücknehmen; sie bearbeitet der nächste Lauf.
+- **Sprachprüfung:** Nach einer Änderung an `index.html` läuft auf GitHub auch „Sprachprüfung (LanguageTool)“. Ebenfalls abwarten (höchstens 40 Minuten). Meldet sie einen neuen Hinweis in einem Text, den diese Korrektur gerade geändert hat, gilt das wie Rot: zurücknehmen (6d). Hinweise zu anderen, älteren Texten sind kein Grund zum Zurücknehmen; sie bearbeitet der nächste Lauf.
 
 **b) Live-Seite abgleichen.** GitHub Pages braucht nach dem Push einige Minuten. Bis zu 15 Minuten lang jede Minute vergleichen, ob die Live-Seite genau den neuen Stand hat:
 
@@ -267,18 +280,78 @@ gh api -X POST repos/muri61m/vokabeltrainer/issues/NR/comments -F body=@kommenta
 - `meldung`, bei der unklar ist, was gemeint ist: im Kommentar konkret nachfragen und offen lassen.
 - `lektorat`: nach dem Kommentar mit `state_reason=completed` schließen. Sind noch Stellen übrig (mehr als 20), die übrigen im Kommentar nennen und offen lassen.
 
+**d) Rücknahme nachprüfen (bei jeder Rücknahme, auch in Schritt T).** Eine Rücknahme zählt erst, wenn sie auf GitHub steht. Beim echten Test am 22.12.2026 schlug der erste Rücknahme-Befehl fehl, erst der zweite kam an. Von Murat am 24.12.2026 beauftragt.
+
+1. Zurücknehmen (`FALSCH` = Commit-Nummer der eigenen, fehlerhaften Änderung):
+   ```bash
+   FALSCH=$(git rev-parse SHA)
+   git revert --no-edit "$FALSCH" && git push origin main
+   ```
+2. Nachsehen, auch wenn der Befehl keinen Fehler gemeldet hat:
+   ```bash
+   # Fragt GitHub selbst, nicht die eigene Kopie. Zeigt die Commit-Nummer der Rücknahme; leer = nicht angekommen
+   gh api "repos/muri61m/vokabeltrainer/commits?sha=main&per_page=50" --jq ".[] | select(.commit.message | contains(\"This reverts commit $FALSCH\")) | .sha[0:7]"
+   # Vergleicht die betroffenen Dateien auf GitHub mit dem Stand vor der Änderung. Leer = genau der alte Stand
+   git fetch -q origin main && git diff "$FALSCH^" origin/main -- $(git diff --name-only "$FALSCH^" "$FALSCH")
+   ```
+   - **Angekommen:** Die erste Abfrage zeigt eine Nummer, und der Vergleich ist leer. Zeigt der Vergleich nur neuere Änderungen von jemand anderem, gilt das auch als angekommen. Steht die eigene fehlerhafte Änderung noch darin, ist sie nicht angekommen.
+   - **Nicht angekommen:** Die Fehlermeldung lesen und passend dazu handeln, dann wieder nachsehen. Höchstens drei Versuche, dazwischen je eine Minute warten.
+     - Die Rücknahme gibt es hier schon, nur das Hochladen schlug fehl: `git pull --rebase origin main && git push origin main`
+     - Die Rücknahme selbst stößt auf einen Konflikt: `git revert --abort`, nichts von Hand zusammenfügen, weiter mit Punkt 4.
+     - Sonst Punkt 1 wiederholen.
+3. **Angekommen:** Für die Rücknahme „Prüfung“ abwarten (wie 6a) und die Live-Seite abgleichen (wie 6b). Wird die Prüfung auch danach rot oder zeigt der Live-Test FEHL, nichts weiter zurücknehmen, sondern in der Meldung beschreiben. In die Meldung gehören: Commit-Nummer der Rücknahme, „auf GitHub bestätigt“, Ergebnis von Prüfung und Live-Seite.
+4. **Auch nach drei Versuchen nicht angekommen:** In diesem Lauf nichts mehr veröffentlichen. Die Meldung offen lassen oder wieder öffnen und den Kommentar mit „Rücknahme NICHT angekommen“ beginnen, dazu die Commit-Nummer der fehlerhaften Änderung und die Fehlermeldung. Der Bericht an Murat beginnt mit demselben Satz. Der nächste Lauf holt die Rücknahme als Erstes nach (Schritt 0).
+
+### T. Technische Korrektur (höchstens eine je Lauf)
+
+Für Fehler, die nicht im Lerntext stecken. Reihenfolge im Lauf: zuerst Inhaltsfehler (Schritte 1–6), dann T, dann L.
+
+**T1. Nur wenn alles zutrifft:**
+- Die Meldung stammt von `github-actions[bot]` (`pruefung`) oder von `muri61m` (`meldung`).
+- Der Fehler lässt sich hier **nachstellen**: Eine vorhandene Prüfung in `tests/` oder eine eigene kleine Probe außerhalb des Projekts schlägt vor der Änderung fehl. Ohne Nachstellen keine Änderung.
+- Die Ursache ist verstanden und lässt sich in einem Satz mit Zeile und Ablauf erklären.
+- Die Korrektur ändert nur `index.html`, höchstens 30 Zeilen und 3.000 Zeichen, und so wenig wie möglich. Der Datenblock `vt-data` bleibt unberührt.
+- Zu **diesem Fehler** gab es noch keine zurückgenommene technische Korrektur, auch nicht unter einer anderen Meldungsnummer (`git log --grep="Technische Korrektur"` und geschlossene Meldungen ansehen). Sonst nur melden.
+- In diesem Lauf wurde nichts zurückgenommen, und das Ergebnis einer Textkorrektur steht nicht mehr aus.
+- Gab es im vorigen Lauf eine technische Korrektur: zuerst „Echte Browser“ zu diesem Commit ansehen. Zeigt er einen neuen Fehler durch die Änderung, sie zurücknehmen (6d); dann keine weitere.
+
+**T2. Nie:**
+- Prüfungen, Prüfregeln, Mindestwerte oder `.github/` ändern, abschalten oder umgehen, damit etwas grün wird. Ist die Prüfung selbst falsch: nur melden.
+- Prüfregeln in `index.html` ändern: `runDiagnostics`, `VT_NIE_WIEDER`, „VON HAND GEPRÜFT“, `VT_LEX`, die Regeln der Sprachprüfung.
+- Bewertung von Antworten, Wiederholungsabstände und Stufen ändern (`answerCheck`, `vtCredit`, `VT_BASE_H`, `VT_SCH_ABSTAND`).
+- Lernstand ändern: Aufbau, Speicherschlüssel, `renamed`, Sicherung, Wiederherstellung, Löschen von Daten.
+- Neue Internet-Dienste, neue Funktionen, Umbauten oder Aussehen nach Geschmack.
+- Fehler unterdrücken (leeres `catch`), statt die Ursache zu beheben.
+
+**T3. Ablauf:**
+1. Begründung schreiben: Ursache, Zeile, Ablauf, Änderung, mögliche Nebenwirkungen.
+2. Ändern. Die Probe aus T1 muss jetzt grün sein. War es eine `meldung` mit Karte, gehört der Eintrag in `VT_GEPRUEFT` (Schritt 2) in dieselbe Änderung, ebenso die Neuigkeiten-Zeile in `VT_NEU` in einfacher Sprache. Bei einer Rücknahme verschwinden beide mit.
+3. Kontrolle 1, hier vollständig. Alle Prüfungen müssen mit Rückgabe 0 enden. Fällt eine nur unter Last durch, sie einzeln wiederholen:
+   ```bash
+   l() { n=$1; shift; node "$@" > /tmp/t_$n.txt 2>&1; echo "$n: Rückgabe $?"; }
+   l inhalt tests/inhalt.mjs & l pc tests/pruefung.mjs chromium pc & l samsung tests/pruefung.mjs chromium samsung & l ansicht tests/ansicht.mjs & l lernen tests/lernen.mjs & wait
+   l gegenprobe tests/gegenprobe.mjs & l robust tests/robust.mjs chromium & wait
+   ```
+4. Kontrolle 2: Der Zweitprüfer bekommt Meldung, Begründung und Diff und prüft: Ist die Ursache wirklich behoben? Geht Lernfortschritt verloren? Entsteht ein neuer Fehler? Wurde eine Grenze aus T2 verletzt? Bei NICHT OK höchstens einmal nachbessern, sonst verwerfen und melden.
+5. Eigener Commit, getrennt von Textkorrekturen: `Technische Korrektur: … (Meldung #NR)`.
+6. Schritt 6 wie sonst, mit einer Abweichung von 6b: Zeigt der Live-Test FEHL, ihn einmal wiederholen; bleibt es dabei, die Änderung zurücknehmen. Wird „Prüfung“ rot, sofort zurücknehmen. Beides nach 6d, also mit Nachprüfen. Nach einem Zurücknehmen die Meldung offen lassen (wurde sie inzwischen automatisch geschlossen, wieder öffnen), den Grund hineinschreiben und **keinen weiteren Versuch** machen, auch nicht in späteren Läufen.
+7. Im Bericht an Murat steht jede technische Korrektur einzeln: was war kaputt, was wurde geändert.
+
 ### L. Stichproben-Lektorat (jeder Lauf)
 
 **L1. Block des Tages holen:**
 
 ```bash
-node tools/lektorat.mjs            # Block dieses Laufs: 150 Satzpaare (Englisch + Deutsch) und 150 Wortpaare, mit Quelle
+node tools/lektorat.mjs            # Block dieses Laufs: 150 Satzpaare, 150 Wortpaare, 150 Übungsaufgaben und Erklärungen (rund 8.000 Zeichen), mit Quelle
 ```
 
-- Welcher Block dran ist, folgt aus Datum und Tageszeit (Berlin): vor 12 Uhr „morgens“, ab 12 Uhr „abends“, je Lauf ein Block. Nach 19 Tagen beginnt es von vorn. Mit `--lauf morgens` oder `--lauf abends` lässt sich ein Lauf gezielt wiederholen.
+- Welcher Block dran ist, folgt aus Datum und Tageszeit (Berlin): vor 12 Uhr „morgens“, ab 12 Uhr „abends“, je Lauf ein Block. Satz- und Wortpaare sind nach 19 Tagen einmal durch, Übungsaufgaben und Erklärungen nach gut 8 Tagen. Mit `--lauf morgens` oder `--lauf abends` lässt sich ein Lauf gezielt wiederholen.
 - Das Werkzeug liest nur. Die erste Zeile („Lektorat TT.MM.JJJJ · … Block x von y …“) gehört in den Bericht.
 
-**L2. Jedes Paar lesen und beurteilen.** Gesucht sind Fehler, die die Prüfregeln nicht finden:
+- Die Ausgabe ist lang (rund 70.000 Zeichen). In eine Datei schreiben und in Teilen vollständig lesen, nichts überspringen.
+- Grammatikaufgaben: Viele sind nach demselben Muster gebaut. „1 von N nach diesem Muster“ heißt: Eine Aufgabe steht für N ähnliche; im nächsten Durchgang kommt eine andere dran.
+
+**L2. Jedes Paar, jede Aufgabe und jede Erklärung lesen und beurteilen.** Gesucht sind Fehler, die die Prüfregeln nicht finden:
 
 - Übersetzung mit anderem Sinn, ein Teil fehlt oder ist dazuerfunden
 - falsch gewähltes Wort oder falsche Verbindung, zum Beispiel „make a photo“ statt „take a photo“ oder „eine Entscheidung machen“ statt „treffen“
@@ -286,11 +359,21 @@ node tools/lektorat.mjs            # Block dieses Laufs: 150 Satzpaare (Englisch
 - amerikanische Schreibweise außerhalb der AE-Rubriken (Englisch ist britisch)
 - Wortpaar: Die Übersetzung ist falsch, die Wortart passt nicht (Verb ohne „to“ gegenüber Nomen), oder es ist ein „falscher Freund“ (zum Beispiel „bekommen“ – „become“).
 
+**Übungsaufgaben (A…)** zusätzlich:
+- Ist die LÖSUNG wirklich richtig, auch zusammen mit dem deutschen Satz?
+- Ist jede Antwort unter FALSCH wirklich falsch? Wäre sie im selben Satz ebenso richtig, ist das ein Fehler. Vorher den deutschen Satz und den Hinweis in der Aufgabe beachten, sie schließen oft eine Antwort aus.
+- Verständnisfragen: Steht die Lösung im Text?
+- „Uni-Start … mögliche Antwort“: Die App bewertet hier nicht. Nur prüfen, ob die Antwort passt.
+
+**Erklärungen (E…)** zusätzlich:
+- Stimmt die Regel, und passen Beispiel und Begründung dazu? Vereinfachungen für Anfänger sind kein Fehler, solange sie nicht zu falschen Sätzen führen.
+- „[durchgestrichen: …]“ ist ein absichtlich falsches Beispiel.
+
 **Kein Fehler** sind: eine andere, ebenfalls richtige Übersetzung, Geschmacksfragen, „du“ oder „Sie“ (wenn innerhalb des Textes einheitlich) und Umgangssprache in Dialogen.
 
 **Maßstab wie in Schritt 2:** Ein Fund braucht einen konkreten Grund (Regel, Bedeutung, Wörterbuchsinn). **Unsicher heißt: nicht ändern.** Unsichere Stellen nur im Bericht nennen („unsicher, nicht geändert“, mit kurzem Grund).
 
-**L3. Keine Funde:** nichts ändern, kein Commit, keine Meldung. Im Bericht: „Lektorat Block x/y (Sätze), x/y (Wörter): keine Funde“.
+**L3. Keine Funde:** nichts ändern, kein Commit, keine Meldung. Im Bericht: „Lektorat Block x/y (Sätze), x/y (Wörter), x/y (Aufgaben), x/y (Erklärungen): keine Funde“.
 
 **L4. Funde:**
 1. Zuerst eine Meldung anlegen, damit alles nachvollziehbar ist (Text vorher in eine Datei; darin je Fund: Nr. aus der Liste, Quelle, alter Text, neuer Text, Begründung):
@@ -301,6 +384,11 @@ node tools/lektorat.mjs            # Block dieses Laufs: 150 Satzpaare (Englisch
 3. Neuigkeiten-Zeile: `["JJJJ-MM-TT", "Lektorat: N Textstellen verbessert (z. B. Beispielsätze, Wortpaare)."],`
 4. Commit: `Lektorat: N Textstellen verbessert (Meldung #NR)`, im Text die Liste „Quelle – alt → neu“.
 5. In Kontrolle 2 bekommt der Zweitprüfer zusätzlich die Frage: **Ist es wirklich ein Fehler oder nur eine andere mögliche Formulierung?** Im Zweifel NICHT OK.
+
+**Übungsaufgaben ändern:**
+- Nur die falsche Stelle ersetzen: die Lösung, eine falsche Antwort oder den Text. Aufbau, Reihenfolge und Zahl der Antworten bleiben gleich, alle Antworten müssen verschieden sein.
+- Wäre eine „falsche“ Antwort ebenfalls richtig, sie durch eine eindeutig falsche ersetzen.
+- Grammatikaufgaben entstehen oft aus Bausteinen im Programm. Lässt sich der Fehler durch Ändern eines einzelnen Wortes oder Satzteils in einer Liste beheben, alle daraus gebauten Aufgaben prüfen und als eine Korrektur zählen. Bräuchte es eine Änderung am Programm, nicht ändern, sondern in der Meldung beschreiben und sie offen lassen.
 
 **Wortpaare ändern (Achtung, Lernfortschritt):** Die Wortpaare stehen im Datenblock `<script type="application/json" id="vt-data">` unter `rubrics[].pairs` als `["Deutsch", "Englisch"]`. Die Karten-ID ist `deutsch::englisch` (klein geschrieben). Ändert sich eine Seite, ändert sich die ID. Damit niemand Fortschritt verliert:
 - In `renamed` eintragen: `"alte-id": "neue-id"`. Keine Ketten: Zeigt ein älterer Eintrag auf die alte ID, ihn auf die neue umstellen.
@@ -315,6 +403,7 @@ Am Ende jedes Laufs kurz auf Deutsch zusammenfassen:
 - Meldungen: nichts zu tun, oder
 - welche Funde und Meldungen es gab, was geändert wurde (mit Begründung), wie beide Kontrollen, die GitHub-Prüfung und der Live-Abgleich ausgingen, oder
 - warum nicht veröffentlicht wurde.
+- Rücknahme, falls es eine gab: Commit-Nummer und „auf GitHub bestätigt“. Kam sie nicht an, steht das als erster Satz im Bericht.
 - Lektorat: die erste Zeile von `tools/lektorat.mjs`, Zahl der Funde, was geändert wurde (oder „keine Funde“), unsichere Stellen.
 
 ## Pakete zum Herunterladen

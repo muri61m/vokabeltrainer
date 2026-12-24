@@ -1,12 +1,14 @@
-// Tägliches Stichproben-Lektorat: gibt den Block des Tages aus, je ein Block Satzpaare (Englisch + Deutsch)
-// und ein Block Wortpaare (Deutsch – Englisch). Reihum kommt so der ganze Lerninhalt dran.
+// Stichproben-Lektorat: gibt den Block des Laufs aus, je ein Block Satzpaare (Englisch + Deutsch), Wortpaare
+// (Deutsch – Englisch), Übungsaufgaben mit Lösung und Erklärungen. Reihum kommt so der Lerninhalt dran.
+// Grammatikaufgaben: Viele sind nach demselben Muster gebaut (gleiche Lektion, gleiche Lösung, gleiche falsche
+// Antworten). Je Durchgang kommt aus jedem Muster eine Aufgabe dran, im nächsten Durchgang eine andere.
 // Grundlage für Schritt L in KORREKTUR.md. Das Werkzeug liest nur, es ändert nichts.
 //
 // Aufruf: node tools/lektorat.mjs [datei.html] [--tag JJJJ-MM-TT] [--lauf morgens|abends] [--block N] [--anzahl 150] [--json] [--uebersicht]
 //   --tag        Datum des Blocks (Standard: heute, deutsche Zeit)
 //   --lauf       morgens oder abends (Standard: nach der Uhrzeit, deutsche Zeit, ab 12 Uhr abends)
-//   --block N    statt des Datums genau Block N nehmen (1 = erster Block), für Satz- und Wortpaare
-//   --anzahl     Paare je Block (Standard 150)
+//   --block N    statt des Datums genau Block N nehmen (1 = erster Block), für alle vier Listen
+//   --anzahl     Paare und Aufgaben je Block (Standard 150); Erklärungen: rund 8.000 Zeichen je Block
 //   --uebersicht nur die Zahlen ausgeben
 // Welcher Block dran ist, ergibt sich aus Datum und Lauf: Es gibt zwei Läufe am Tag (morgens und abends),
 // jeder Lauf hat seinen eigenen Block. Gezählt wird ab dem 22.12.2026 morgens, reihum über alle Blöcke.
@@ -55,7 +57,70 @@ try {
       if (!p[0] || !p[1] || schonW.has(id)) continue;
       schonW.add(id); woerter.push({ de: String(p[0]), en: String(p[1]), quelle: (r.title || r.id) + " (" + r.level + ", " + r.id + ")", id });
     }
-    return { saetze, woerter, version: typeof vtNeuVersion === "function" ? vtNeuVersion() : null };
+    // Übungsaufgaben: [Quelle, Aufgabe, Lösung, falsche Antworten, Deutsch]
+    const aufgaben = [], erkl = [];
+    const T = (x) => String(x ?? "").replace(/\s+/g, " ").trim();
+    const auf = (quelle, frage, loesung, falsch, de) => aufgaben.push({ quelle: T(quelle), frage: T(frage), loesung: T(loesung), falsch: (falsch || []).map(T).filter(Boolean), de: T(de) });
+    const erk = (quelle, text) => { if (T(text)) erkl.push({ quelle: T(quelle), text: T(text) }); };
+    // Listen, die in der App nicht von außen erreichbar sind: aus dem Quelltext lesen
+    const code = [...document.scripts].map((x) => x.textContent).join("\n");
+    const zeilen = (name) => { const m = new RegExp("const " + name + "=rows\\(`([^`]*)`").exec(code); if (!m) throw new Error("Liste „" + name + "“ nicht gefunden"); return m[1].trim().split("\n").map((z) => z.split("|")); };
+    const literal = (name) => { const m = new RegExp("const " + name + " = (\\[[\\s\\S]*?\\n  \\]);").exec(code); if (!m) throw new Error("Liste „" + name + "“ nicht gefunden"); return new Function("return " + m[1])(); };
+    cc.uni.forEach((u, i) => {
+      const q = "Uni-Start " + (i + 1) + " „" + u.title + "“";
+      // Die App zeigt hier nur „Eine mögliche Antwort“; die anderen Sätze gelten nicht als falsch
+      auf(q + " (Gespräch, mögliche Antwort)", "Aufgabe: " + u.task + " Gesagt wird: " + u.visitor, u.lines[u.answer][0], [], u.translation + " → " + u.lines[u.answer][1]);
+      for (const l of u.lines) erk(q, l[0] + " (" + l[1] + "): " + l[2]);
+    });
+    if (typeof VT_SCH_GRAM === "undefined") throw new Error("Liste „VT_SCH_GRAM“ nicht gefunden");
+    for (const m of VT_SCH_GRAM) {
+      const q = "Schalter-Schnellkurs, Grammatik „" + m.titel + "“"; erk(q, m.muster + ": " + m.regel);
+      for (const u of m.ueb) auf(q, u[0], u[1], [u[2], u[3]], u[4]);
+    }
+    for (const x of cc.items) {
+      const q = "Lektion " + x.l + " „" + x.title + "“";
+      auf(q, x.q + " – " + x.s.replace(/\[[^\]]*\]/, "___"), x.opts[0], x.opts.slice(1), x.de);
+      auf(q + " (Verständnis)", x.q + " – " + x.line + " Frage: " + x.ask, x.answers[0], x.answers.slice(1), "");
+      auf(q + " (Wort)", x.en, x.meaning, [], "");
+      erk(q, x.line + " Regel: " + x.rule + " Aufgabe: " + x.task);
+    }
+    for (const [, titel, regel, ueb] of cc.tutor) {
+      erk("Tutor „" + titel + "“", regel);
+      for (const z of ueb) { const [f, l, ...w] = z.split("|"); auf("Tutor „" + titel + "“", f, l, w, ""); }
+    }
+    for (const sc of literal("SCEN")) for (const n of Object.values(sc.nodes)) {
+      const q = "Gesprächssimulator „" + sc.title + "“", gut = n.ch.filter((c) => c.ok);
+      auf(q, n.say[0], gut.map((c) => c.en).join(" / "), n.ch.filter((c) => !c.ok).map((c) => c.en), n.say[1] + " → " + gut.map((c) => c.de).join(" / "));
+      for (const c of n.ch) erk(q, (c.ok ? "Richtig" : "Nicht ideal") + ": " + c.en + " – " + [c.fb, c.end].filter(Boolean).join(" "));
+    }
+    for (const s of zeilen("stories")) auf("Lesebibliothek „" + s[2] + "“", s[3] + " Frage: " + s[5], s[6], s.slice(7), "");
+    for (const x of zeilen("extra")) { auf("Grammatik „" + x[0] + "“", x[2], x[3], x.slice(4, 6), x[6]); erk("Grammatik „" + x[0] + "“", x[1]); }
+    for (const s of A12_STORIES) for (const [f, wahr, warum] of s.qs) auf("Geschichte „" + s.title + "“ (stimmt / stimmt nicht)", s.en + " Aussage: " + f, wahr ? "stimmt" : "stimmt nicht", [], "Begründung: " + warum);
+    for (const [name, liste] of [["Dialog", DIALOGS], ["Dialog A1/A2", A12_DIALOGS]]) liste.forEach((d, i) => auf(name + " " + (i + 1), d[0], d[2], [d[3], d[4]], d[1] + " → " + d[5]));
+    for (const [falsch, wort, richtig, de] of ERR_HAND) auf("Fehlerjagd", falsch + " (Fehler: " + wort + ")", richtig, [], de);
+    for (const [titel, text] of GR_TEXTS) auf("Lückentext „" + titel + "“ (in Klammern: zuerst die Lösung, dann die falschen Antworten)", text, "jeweils die erste", [], "");
+    for (const b of A12_BUILDER) auf("Satz bauen", b[1], b[0], [], "");
+    for (const [en, de, falsch] of SB_RAW.map((x) => [x[3].split("|").map((t) => t.replace(/:[A-Z]+$/, "")).join(" · "), x[2].replace(/\{[A-Z]+:([^}]*)\}/g, "$1"), x[5]])) auf("Satzbau (Bausteine)", de, en, falsch, "");
+    for (const gr of Object.values(A12_SURVIVAL_PHRASES)) for (const [titel, liste] of gr) for (const [en, de] of liste) auf("Redewendung „" + titel + "“", de, en, [], "");
+    for (const [a, b, de] of A12_OPPOSITES) auf("Gegenteile", a, b, [], de);
+    for (const [a, b, de] of A12_PLURALS) auf("Mehrzahl", a, b, [], de);
+    for (const [k, liste] of Object.entries(TEN_DATA)) for (const x of liste) auf("Formen " + k, x[0], x[2], x.slice(3), x[1]);
+    for (const v of DB.irregular) auf("Unregelmäßige Verben", v[0], v[1] + " – " + v[2], [], v[3]);
+    for (const x of PRON_ROWS) auf("Pronomen „" + x[0] + "“", x[1].join(" · "), x[3], [], x[2].join(" · ") + " → " + x[4]);
+    for (const x of FS_PAIRS) { auf("Laute", x[0] + " / " + x[2], x[1] + " / " + x[3], [], ""); erk("Laute " + x[0] + " / " + x[2], x[4]); }
+    // Grammatikaufgaben nach Muster; welche Aufgabe je Muster dran ist, entscheidet der Durchgang (unten)
+    const muster = [];
+    let grammatik = 0;
+    const dp = new DOMParser();
+    for (const g of GRAMMAR_TOPICS) {
+      const m = new Map();
+      for (const it of g.items) { grammatik++; const k = it.slice(1, 4).join("|"); if (!m.has(k)) m.set(k, []); m.get(k).push({ frage: T(it[0]), de: T(it[4]) }); }
+      for (const [k, liste] of m) { const [l, ...w] = k.split("|"); muster.push({ quelle: "Grammatik „" + g.title + "“", loesung: l, falsch: w, liste }); }
+      const doc = dp.parseFromString(String(g.rule || ""), "text/html");
+      doc.querySelectorAll("s").forEach((el) => { el.textContent = "[durchgestrichen: " + el.textContent + "]"; });
+      erk("Grammatik-Lektion „" + g.title + "“", [...doc.querySelectorAll("h4, h5, p, summary, li, td, th")].filter((el) => !el.querySelector("p, li")).map((el) => el.textContent.trim()).filter(Boolean).join(" ¦ "));
+    }
+    return { saetze, woerter, aufgaben, erkl, muster, grammatik, version: typeof vtNeuVersion === "function" ? vtNeuVersion() : null };
   });
 } catch (e) {
   console.error("Lektorat-Liste konnte nicht erstellt werden: " + (e && e.message || e));
@@ -69,6 +134,12 @@ if (daten.saetze.length < 1000 || daten.woerter.length < 1000) {
   process.exit(2);
 }
 
+// Mindestzahlen für Aufgaben und Erklärungen: Fehlt eine ganze Liste, soll das auffallen statt still übergangen zu werden.
+if (daten.aufgaben.length < 800 || daten.muster.length < 1000 || daten.erkl.length < 150) {
+  console.error(`Lektorat-Liste unvollständig: ${daten.aufgaben.length} Aufgaben, ${daten.muster.length} Grammatikmuster, ${daten.erkl.length} Erklärungen (erwartet über 800, 1.000 und 150)`);
+  process.exit(2);
+}
+
 const [y, m, d] = TAG.split("-").map(Number);
 const tage = Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(2026, 11, 22)) / 864e5);
 const nrLauf = tage * 2 + (LAUF === "abends" ? 1 : 0);
@@ -79,10 +150,23 @@ const waehle = (liste) => {
   return { block: b + 1, bloecke: n, von: von + 1, bis: Math.min(liste.length, von + ANZAHL), gesamt: liste.length, eintraege: liste.slice(von, von + ANZAHL).map((x, i) => ({ nr: von + i + 1, ...x })) };
 };
 const S = waehle(daten.saetze), W = waehle(daten.woerter);
+// Durchgang: wie oft alle Aufgabenblöcke schon dran waren; davon hängt ab, welche Aufgabe je Muster gelesen wird
+const aufgabenBloecke = Math.ceil((daten.aufgaben.length + daten.muster.length) / ANZAHL);
+const durchgang = Math.max(0, Math.floor(nrLauf / aufgabenBloecke));
+const A = waehle([...daten.aufgaben, ...daten.muster.map((x) => { const e = x.liste[durchgang % x.liste.length]; return { quelle: x.quelle + (x.liste.length > 1 ? ` (1 von ${x.liste.length} nach diesem Muster)` : ""), frage: e.frage, loesung: x.loesung, falsch: x.falsch, de: e.de }; })]);
+// Erklärungen sind sehr verschieden lang: Blöcke nach Textmenge statt nach Anzahl
+const eBloecke = [[]];
+let menge = 0;
+daten.erkl.forEach((x, i) => {
+  if (menge && menge + x.text.length > 8000) { eBloecke.push([]); menge = 0; }
+  eBloecke[eBloecke.length - 1].push({ nr: i + 1, ...x }); menge += x.text.length;
+});
+const eNr = BLOCK !== null ? (BLOCK - 1) % eBloecke.length : ((nrLauf % eBloecke.length) + eBloecke.length) % eBloecke.length;
+const E = { block: eNr + 1, bloecke: eBloecke.length, von: eBloecke[eNr][0].nr, bis: eBloecke[eNr].at(-1).nr, gesamt: daten.erkl.length, eintraege: eBloecke[eNr] };
 const zahl = (n) => n.toLocaleString("de-DE");
-const kopf = `Lektorat ${TAG.split("-").reverse().join(".")} ${LAUF} · App-Version ${daten.version ?? "?"} · Satzpaare Block ${S.block} von ${S.bloecke} (Nr. ${zahl(S.von)}–${zahl(S.bis)} von ${zahl(S.gesamt)}) · Wortpaare Block ${W.block} von ${W.bloecke} (Nr. ${zahl(W.von)}–${zahl(W.bis)} von ${zahl(W.gesamt)})`;
+const kopf = `Lektorat ${TAG.split("-").reverse().join(".")} ${LAUF} · App-Version ${daten.version ?? "?"} · Satzpaare Block ${S.block} von ${S.bloecke} (Nr. ${zahl(S.von)}–${zahl(S.bis)} von ${zahl(S.gesamt)}) · Wortpaare Block ${W.block} von ${W.bloecke} (Nr. ${zahl(W.von)}–${zahl(W.bis)} von ${zahl(W.gesamt)}) · Aufgaben Block ${A.block} von ${A.bloecke} (Nr. ${zahl(A.von)}–${zahl(A.bis)} von ${zahl(A.gesamt)}) · Erklärungen Block ${E.block} von ${E.bloecke} (Nr. ${zahl(E.von)}–${zahl(E.bis)} von ${zahl(E.gesamt)})`;
 
-if (args.includes("--json")) console.log(JSON.stringify({ tag: TAG, lauf: LAUF, version: daten.version, satzpaare: S, wortpaare: W }, null, 1));
+if (args.includes("--json")) console.log(JSON.stringify({ tag: TAG, lauf: LAUF, version: daten.version, satzpaare: S, wortpaare: W, aufgaben: A, erklaerungen: E }, null, 1));
 else if (args.includes("--uebersicht")) console.log(kopf);
 else {
   console.log(kopf);
@@ -91,4 +175,8 @@ else {
   for (const x of S.eintraege) console.log(`S${x.nr} [${x.quelle}]\n  EN: ${x.en}\n  DE: ${x.de}`);
   console.log(`\n## Wortpaare (${W.eintraege.length})`);
   for (const x of W.eintraege) console.log(`W${x.nr} [${x.quelle}] ${x.de} – ${x.en}`);
+  console.log(`\n## Übungsaufgaben (${A.eintraege.length}): Ist die Lösung richtig und eindeutig? Ist jede falsche Antwort wirklich falsch? Passt das Deutsche?`);
+  for (const x of A.eintraege) console.log(`A${x.nr} [${x.quelle}] ${x.frage}\n  LÖSUNG: ${x.loesung}${x.falsch.length ? `\n  FALSCH: ${x.falsch.join(" | ")}` : ""}${x.de ? `\n  DE: ${x.de}` : ""}`);
+  console.log(`\n## Erklärungen (${E.eintraege.length}): Stimmt die Regel? Passen die Beispiele dazu?`);
+  for (const x of E.eintraege) console.log(`E${x.nr} [${x.quelle}] ${x.text}`);
 }

@@ -32,7 +32,7 @@ if (!BASE) {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   BASE = `http://127.0.0.1:${server.address().port}/`;
 }
-const URL_APP = BASE.replace(/\/?$/, "/") + "index.html";
+const URL_APP = BASE.replace(/\/?$/, "/") + "index.html?direkt";
 
 // ---------- Gerät ----------
 const SAMSUNG_UA = "Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36";
@@ -76,8 +76,9 @@ function mockSpeech(mode) {
   window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; this.lang = ""; this.voice = null; this.rate = 1; this.pitch = 1; this.volume = 1; } };
 }
 
-async function openApp(mode = "normal", ctxExtra = {}) {
+async function openApp(mode = "normal", ctxExtra = {}, ansicht = "alle") {
   const ctx = await browser.newContext({ ...contextOptions(), ...ctxExtra });
+  if (ansicht) await ctx.addInitScript((a) => { window.__vtAnsicht = a; }, ansicht); // volle Ansicht; „Heute“ hat eigene Prüfpunkte
   await ctx.addInitScript(mockSpeech, mode);
   const page = await ctx.newPage();
   const errors = [];
@@ -272,6 +273,40 @@ await step("Fehler melden", async () => {
   await page.check('.rep-k[value="graded"]'); await page.fill("#rep-note", "Prüfung 1 2 3"); await page.click("#rep-save"); await page.waitForTimeout(300);
   const r = await page.evaluate(() => window.vtReports());
   check(r.length === 1 && r[0].en === karte && r[0].typed === "qqqq" && r[0].kinds[0] === "graded", "Meldung mit Karte und Eingabe gespeichert", r[0] ? r[0].de + " – " + r[0].en : "keine");
+  // Gemeldete Karte macht Pause: Fenster, aus der Runde, nicht fällig, nicht in neuen Runden
+  const pf = await page.evaluate(() => ({ t: document.getElementById("modal-title").textContent, ok: !!document.getElementById("pause-ok") }));
+  check(pf.ok && /pausiert/.test(pf.t), "Nach dem Melden erscheint das Fenster „Karte pausiert“", pf.t);
+  await page.click("#pause-ok"); await page.waitForTimeout(400);
+  const ps = await page.evaluate(() => {
+    const r = window.vtReports()[0], p = ALL.find((x) => makePairId(x) === r.id), nach = S.queue.slice(S.idx).some((x) => makePairId(x) === r.id);
+    const alt = srsMap[r.id]; srsMap[r.id] = { level: 1, nextDue: 1, errors: 1 }; const due = isDue(p);
+    startSession(p.rubric); const runde = S.queue.some((x) => makePairId(x) === r.id), n = S.queue.length;
+    if (alt) srsMap[r.id] = alt; else delete srsMap[r.id];
+    return { paused: vtPaused(p), nach, due, runde, n };
+  });
+  check(ps.paused && !ps.nach && !ps.due && !ps.runde && ps.n > 0, "Gemeldete Karte kommt nicht mehr dran (laufende Runde, Fällige, neue Runde)", JSON.stringify(ps));
+  const pe = await page.evaluate(() => {
+    const r = window.vtReports()[0], p = ALL.find((x) => makePairId(x) === r.id), z = (d) => new Date(Date.parse(r.t) + d).toISOString().slice(0, 16) + "Z", o = {};
+    const mit = (f) => { __pause.ids = null; const x = f(); __pause.ids = null; return x; };
+    VT_GEPRUEFT.unshift([r.id, z(-3600000), "stimmt"]); o.vorher = mit(() => vtPaused(p)); VT_GEPRUEFT.shift();
+    VT_GEPRUEFT.unshift([r.id, z(3600000), "korrigiert"]); o.nachher = mit(() => vtPaused(p)); vtRepNews(); o.leiste = (document.getElementById("vt-rep-news") || {}).innerText || ""; VT_GEPRUEFT.shift();
+    const l = document.getElementById("vt-rep-news"); if (l) l.remove();
+    const a = vtReports(), t = a[0].t; a[0].t = new Date(Date.now() - 15 * 864e5).toISOString(); vtSaveReports(a); o.alt = vtPaused(p); a[0].t = t; vtSaveReports(a); o.wieder = vtPaused(p);
+    return o;
+  });
+  check(pe.vorher && !pe.nachher && /geprüft/.test(pe.leiste) && /korrigiert/.test(pe.leiste) && !pe.alt && pe.wieder, "Pause endet nach der Prüfung (mit Hinweis) und spätestens nach 14 Tagen", JSON.stringify(pe).slice(0, 220));
+  // Tagesplan und die übrigen Kartenquellen: Eine pausierte Karte darf nichts blockieren und nirgends auftauchen
+  const pp = await page.evaluate(() => {
+    const sich = JSON.stringify(srsMap), alt = vtReports(), modus = S.mode, tag = (p) => ({ t: new Date().toISOString(), id: makePairId(p), de: p.de, en: p.en, kinds: ["trans"], pause: true }), o = {};
+    for (const k in srsMap) delete srsMap[k]; vtSaveReports([]);
+    const a = vtNewOrder().filter((p) => byLevel([p]).length).slice(0, 6), x = a[0], xid = makePairId(x), hat = (l) => l.some((p) => makePairId(p) === xid);
+    o.neuVorher = hat(vtNewCandidates(1)); vtSaveReports([tag(x)]); o.neu = hat(vtNewCandidates(5));
+    srsMap[xid] = { level: 1, nextDue: 1, errors: 1, wrong: 9 }; const st = vtPlanState(); o.faellig = hat(st.dueLeft); o.schritt = st.step; o.problem = hat(vtProblemWords());
+    vtSaveReports([]); S.mode = "cards"; startSession("all_mixed", a); o.rundeVorher = hat(S.pool); vtSaveReports([tag(x)]); vtDropFromRound(xid); o.runde = hat(S.pool) || hat(S.queue);
+    const zukunft = tag(x); zukunft.t = new Date(Date.now() + 864e5).toISOString(); vtSaveReports([zukunft]); o.uhr = vtPaused(x);
+    for (const k in srsMap) delete srsMap[k]; Object.assign(srsMap, JSON.parse(sich)); vtSaveReports(alt); S.mode = modus; return o;
+  });
+  check(pp.neuVorher && !pp.neu && !pp.faellig && pp.schritt !== "due" && !pp.problem && pp.rundeVorher && !pp.runde && !pp.uhr, "Pausierte Karte hält den Tagesplan nicht auf (fällig, neu, Problemwörter, Runde)", JSON.stringify(pp));
   await page.click("#btn-report"); await page.waitForTimeout(300);
   check(await page.evaluate(() => /Fehler melden/.test(document.getElementById("modal-title").textContent)), "„⚑ Melden“ oben in der Übung öffnet das Meldefenster");
   check(await page.evaluate(() => !!document.getElementById("rep-gh")), "Meldefenster bietet „Speichern und auf GitHub melden“");
@@ -293,6 +328,12 @@ await step("Fehler melden", async () => {
   check(/gemeldete Fehler \(1\)/.test(txt) && txt.includes(karte), "Meldungen als Datei speichern", d ? d.suggestedFilename() : "kein Download");
   await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2000);
   check(await page.evaluate(() => window.vtReports().length === 1), "Meldung bleibt nach dem Neuladen erhalten");
+  const frei = await page.evaluate(() => {
+    const p = ALL.find((x) => makePairId(x) === window.vtReports()[0].id), vor = vtPaused(p);
+    openReportList(); const b = [...document.querySelectorAll("#rep-list button")].find((x) => /Wieder üben/.test(x.textContent)); if (b) b.click();
+    const nach = vtPaused(p); dismissModal(); return { vor, knopf: !!b, nach };
+  });
+  check(frei.vor && frei.knopf && !frei.nach, "Pause bleibt nach dem Neuladen und lässt sich mit „▶ Wieder üben“ beenden", JSON.stringify(frei));
   // Dieselbe Antwort zweimal bei derselben Karte nicht anerkannt: einmal „⚑ Melden“ anbieten, mit dieser Karte
   { const vp = page.viewportSize() || { width: 400, height: 800 }; await page.mouse.click(Math.round(vp.width / 2), Math.round(vp.height / 2)); await page.waitForTimeout(1800); } // Startbild antippen
   await page.evaluate(() => { const a = [...document.querySelectorAll("button.mode-cat")].find((b) => b.innerText.trim() === "Alle"); if (a) a.click(); });
@@ -346,9 +387,246 @@ await step("Neuigkeiten", async () => {
   await ctx.close();
 });
 
+// Schalter-Schnellkurs: Knopf, Runde ganz durchspielen, Lernstand, Fälligkeit, Sicherung, Spickzettel
+await step("Schalter-Schnellkurs", async () => {
+  const { ctx, page, errors } = await openApp("normal");
+  await page.evaluate(() => { try { closeModal(); } catch (_) {} document.querySelector('#app-nav [data-nav="practice"]').click(); }); await page.waitForTimeout(300);
+  await page.click("#btn-schalter"); await page.waitForTimeout(300);
+  check(await page.evaluate(() => /Schalter-Schnellkurs/.test(document.getElementById("modal-title").textContent) && document.querySelectorAll("#sch-runden button").length === 4 && /Spickzettel/.test(document.getElementById("sch-start").textContent) && !!document.querySelector("#sch-ges button")), "Knopf „⚡ Schalter-Schnellkurs“ öffnet die Übersicht mit Spickzettel und Gesprächen");
+  const alt = await page.evaluate(() => JSON.stringify(userStats.schalter || null));
+  const r = await page.evaluate(() => {
+    const b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = {};
+    userStats.schalter = {}; vtSchRunde(1); for (let i = 0; i < 7; i++) b(/Weiter/).click(); b(/Jetzt üben/).click();
+    let n = 0, falsch = false; const erste = new Set();
+    while (document.getElementById("sch-wahl") && n++ < 40) {
+      const kn = [...document.querySelectorAll("#sch-wahl button")]; o.vier = kn.length === 4 && o.vier !== false;
+      b(/Text zeigen/).click(); const t = document.querySelector("#sch-text [lang=en]").textContent, e = VT_SCH_FAELLE.find((x) => x.hoert.some((h) => h[0] === t));
+      const richtig = kn.find((x) => x.textContent.includes(e.titel)), f = !falsch && kn.find((x) => x !== richtig); if (f) { falsch = e.id; }
+      (f || richtig).click(); if (f) o.hilfe = !!document.querySelector("#modal-body mark"); b(/Antwort zeigen/).click(); o.loesung = document.getElementById("sch-lsg").textContent.includes(e.en) && o.loesung !== false; b(/Konnte ich/).click(); erste.add(e.id);
+    }
+    const st = userStats.schalter, h = vtSchTag(); o.n = n; o.ende = document.getElementById("modal-title").textContent; o.gelernt = Object.keys(st).length; o.wieder = n === 9; /* 4 neue Sätze je zweimal richtig, einer davon einmal falsch */ o.morgen = Object.values(st).every((x) => x.on === h + 1);
+    o.faelligHeute = vtSchFaellig().length; st[falsch].on = h; o.faelligSpaeter = vtSchFaellig().length;
+    vtSchMerken(VT_SCH[0], true); vtSchMerken(VT_SCH[0], true); vtSchMerken(VT_SCH[0], true); o.zweimal = st.r1.on === h + 1; delete st.r1;
+    st[falsch] = { b: -9, on: 1e99 }; const wieFaellig = vtSchFaellig().length === 1; vtSchMerken(VT_SCH.find((x) => x.id === falsch), true); o.heil = wieFaellig && st[falsch].b === 1 && st[falsch].on === h + 1;
+    o.klar = VT_SCH_FAELLE.every((e) => e.hoert.every(([t]) => e.wort.some(([w]) => t.toLowerCase().includes(w)) && VT_SCH_FAELLE.filter((y) => y !== e && !y.wort.some(([w]) => t.toLowerCase().includes(w))).length >= 3));
+    const sich = backupData(); userStats.schalter = {}; restoreBackup(sich); o.sicherung = Object.keys(userStats.schalter).length;
+    userStats.schalter = "kaputt"; openSchalter(); o.kaputt = !!document.getElementById("sch-start");
+    vtSchZettel(); const s = document.getElementById("sch-suche"); const suche = (q) => { s.value = q; s.dispatchEvent(new Event("input")); return [...document.querySelectorAll("#sch-f details")].filter((d) => !d.hidden).map((d) => d.querySelector("summary").textContent); };
+    o.lost = suche("lost"); o.frist = suche("Frist"); o.nichts = suche("xyz").length === 0 && /write that down/.test(document.getElementById("sch-leer").textContent); o.mehrwort = suche("lost card").length === 1 && suche("password").length === 1; suche("Vollmacht"); o.vollmacht = [...document.querySelectorAll("#sch-m button")].filter((x) => !x.hidden).some((x) => /We need a power of attorney/.test(x.textContent)); return o;
+  });
+  check(r.vier && r.hilfe && r.loesung && r.wieder && /Geschafft/.test(r.ende), "Runde: Thema am Schlüsselwort erkennen, Antwort zeigen, Unsicheres kommt noch einmal", JSON.stringify(r));
+  check(r.gelernt === 4 && r.morgen && r.faelligHeute === 0 && r.faelligSpaeter === 1 && r.zweimal && r.heil && r.klar && r.sicherung === 4 && r.kaputt, "Lernstand, Wiederholung am nächsten Tag und Sicherung", JSON.stringify(r));
+  check(r.lost.length === 1 && /Karte verloren/.test(r.lost[0]) && r.frist.length === 1 && r.nichts && r.vollmacht && r.mehrwort, "Spickzettel findet deutsche und englische Schlüsselwörter", JSON.stringify([r.lost, r.frist]));
+  await page.evaluate((a) => { const v = JSON.parse(a); if (v) userStats.schalter = v; else delete userStats.schalter; save.stats(); closeModal(); vtCourse.open("uni"); }, alt); await page.waitForTimeout(400);
+  await page.click("#vp [data-schalter]"); await page.waitForTimeout(300);
+  check(await page.evaluate(() => !!document.getElementById("sch-runden") && !document.getElementById("modal").classList.contains("hidden")), "Schnellkurs öffnet sich auch aus dem Uni-Start");
+  const g = await page.evaluate(() => {
+    const b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = { fehlt: vtSchFehlend(), kaputt: [] };
+    userStats.schalterG = {};
+    for (const x of VT_SCH_GESPRAECHE) for (const frei of [false, true]) {
+      vtSchFuehren(x, frei);
+      for (const z of x.x) {
+        if (z[0]) { b(/Text zeigen/).click(); b(/Auf Deutsch/).click(); const t = document.getElementById("sch-gesagt").textContent; if (!t.includes(z[0]) || !t.includes(z[1])) o.kaputt.push(x.id + " Text"); }
+        const kn = [...document.querySelectorAll("#sch-lsg > button")];
+        if (frei) { kn[0].click(); b(/Konnte ich/).click(); }
+        else { const ok = kn.filter((y) => y.textContent === z[2]); if (kn.length !== 3 || ok.length !== 1) { o.kaputt.push(x.id + " Auswahl"); break; } kn.find((y) => y !== ok[0]).click(); ok[0].click(); b(/Weiter/).click(); }
+      }
+      if (!/Gespräch geführt/.test(document.getElementById("modal-title").textContent) || userStats.schalterG[x.id] !== (frei ? 2 : 1)) o.kaputt.push(x.id + " Ende " + frei);
+    }
+    { const x = VT_SCH_GESPRAECHE[0]; userStats.schalterG = {}; vtSchFuehren(x, true); for (const z of x.x) { document.querySelector("#sch-lsg > button").click(); b(/Noch unsicher/).click(); } o.unsicher = userStats.schalterG[x.id] === 1 && !!b(/Noch einmal frei/); for (const y of VT_SCH_GESPRAECHE) userStats.schalterG[y.id] = 2; save.stats(); }
+    openSchalter(); vtSchGespraeche(); o.haken = [...document.querySelectorAll("#sch-liste button")].filter((y) => /✅/.test(y.textContent)).length;
+    o.sicher = JSON.parse(backupData()).stats.schalterG.g1 === 2; o.n = VT_SCH_GESPRAECHE.length;
+    let aufg = 0; for (let i = 0; i < 400; i++) { const a = vtSchHoerAufgabe(["nummer", "name", "datum", "betrag"][i % 4]); const zahl = i % 4 ? 1 : a.en.replace(/[.,]/g, "").split(" ").reduce((q, w) => q[0] ? [0, q[1] + 2] : w === "double" ? [1, q[1]] : [0, q[1] + 1], [0, 0])[1] === 6; if (!zahl || !a.en || !a.loesung || (a.wahl && (new Set(a.wahl).size !== 4 || !a.wahl.includes(a.loesung)))) o.kaputt.push("Höraufgabe " + a.en); aufg++; }
+    vtSchHoeren(); b(/8 Aufgaben/).click(); let n = 0;
+    while (document.getElementById("sch-ein") && n++ < 12) { const w = document.getElementById("sch-in"); if (w) { w.value = "falsch"; b(/Prüfen/).click(); } else document.querySelector("#sch-ein button").click(); b(/Weiter|Ergebnis/).click(); }
+    o.hoeren = n === 8 && /Fertig/.test(document.getElementById("modal-title").textContent); delete userStats.schalterG; save.stats(); return o;
+  });
+  check(!g.fehlt.length && !g.kaputt.length && g.haken === g.n && g.sicher && g.unsicher, "Alle Gespräche lassen sich mit Auswahl und frei führen und enthalten jeden Leitfaden-Satz", JSON.stringify(g).slice(0, 400));
+  check(g.hoeren, "Übung „Namen und Nummern“: 8 Aufgaben bis zum Ergebnis");
+  const gr = await page.evaluate(() => {
+    const b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = { kaputt: [] };
+    const spiele = (m, fehler) => { vtSchGrammatik(m); b(/Jetzt üben/).click(); for (let i = 0; i < 4; i++) { const t = document.querySelector("#modal-body .big").textContent, u = m.ueb.find((x) => x[0] === t), k = [...document.querySelectorAll("#sch-wahl button")]; if (k.length !== 3) o.kaputt.push(m.id + " Auswahl"); if (i < fehler) { k.find((x) => x.textContent !== u[1]).click(); if (!/Noch nicht/.test(document.getElementById("sch-lsg").textContent)) o.kaputt.push(m.id + " Hilfe"); } k.find((x) => x.textContent === u[1]).click(); if (!document.getElementById("sch-lsg").textContent.includes(t.replace("___", u[1]))) o.kaputt.push(m.id + " Lösung"); b(/Weiter/).click(); } return document.querySelector("#modal-body .big").textContent; };
+    userStats.schalterGr = {}; delete userStats.schalterGrTag; const h = vtSchTag();
+    o.erste = vtSchGrNaechstes().id; for (const m of VT_SCH_GRAM) spiele(m, 0); o.alle = VT_SCH_GRAM.every((m) => userStats.schalterGr[m.id].b === 1 && userStats.schalterGr[m.id].on === h + 1); o.nichts = vtSchGrNaechstes() === null;
+    { const sich = userStats.schalterGr; let d = h; for (const jeder of [0, 4]) { userStats.schalterGr = {}; delete userStats.schalterGrNeu; const da = new Set(); let n = 0; for (d = h; d < h + 60 && da.size < 8; d++) { window.vtSchHeuteTest = d; const m = vtSchGrNaechstes(); n++; if (!m) continue; userStats.schalterGrNeu = !da.has(m.id); da.add(m.id); userStats.schalterGr[m.id] = vtSchNeuerStand(userStats.schalterGr[m.id], !jeder || n % jeder !== 0); } o["tage" + jeder] = n; } delete window.vtSchHeuteTest; userStats.schalterGr = sich; }
+    spiele(VT_SCH_GRAM[0], 0); o.zweimal = userStats.schalterGr.m1.on === h + 1; userStats.schalterGr.m1.on = h; o.wieder = vtSchGrNaechstes().id === "m1"; spiele(VT_SCH_GRAM[0], 0); o.weiter = userStats.schalterGr.m1.b === 2 && userStats.schalterGr.m1.on === h + 3;
+    o.text = spiele(VT_SCH_GRAM[0], 2); o.zurueck = userStats.schalterGr.m1.b === 1; o.sicher = JSON.parse(backupData()).stats.schalterGr.m8.b === 1; userStats.schalterGr = "kaputt"; openSchalter(); o.heil = !!document.getElementById("sch-gram").children.length; delete userStats.schalterGr; delete userStats.schalterGrTag; save.stats(); return o;
+  });
+  check(!gr.kaputt.length && gr.erste === "m1" && gr.alle && gr.nichts && gr.tage0 <= 16 && gr.tage4 <= 16 && gr.zweimal && gr.wieder && gr.weiter && /2 von 4/.test(gr.text) && gr.zurueck && gr.sicher && gr.heil, "Grammatik in 3 Minuten: alle acht Muster, Wiederholung und Sicherung", JSON.stringify(gr).slice(0, 400));
+  // Verstehen-Training: Auswahl, Nachfragen, falsche Antwort kommt wieder, schwere Sätze, Lernstand, beschädigte Daten
+  const hoer = await page.evaluate(() => {
+    const alt = JSON.stringify(userStats), b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = {}, titel = () => document.getElementById("modal-title").textContent, S0 = vtSchSprich; let gehoert = ""; vtSchSprich = (en) => { gehoert = en; };
+    try {
+      openSchalter(); o.knopf = !!b(/Verstehen-Training.*0 von 96|Verstehen-Training.*von 96/); userStats.schalterHoer = {};
+      const lauf = (wie) => { vtSchVerstehen(); const l = { n: 0, sos: 0, vier: true, laut: true, leichter: 0, nah: true }; while (!/Geschafft/.test(titel()) && l.n++ < 60) {
+        b(/Text zeigen/).click(); const en = document.querySelector("#sch-text [lang=en]").textContent; let x = VT_SCH_HOERLISTE.find((y) => y.en === en) || (() => { const h = VT_SCH_SCHWER.find((y) => y[1] === en); return { e: VT_SCH_FAELLE.find((e) => e.id === h[0]), en, leicht: h[5] }; })();
+        const kn = [...document.querySelectorAll("#sch-wahl button")]; l.vier = l.vier && kn.length === 5 && /🆘/.test(kn[4].textContent); if (kn.some((k) => VT_SCH_HOER_NAH[x.e.id].some((id) => k.textContent.includes(VT_SCH_FAELLE.find((e) => e.id === id).titel)))) l.nah = false;
+        const w = wie(l.n, x); if (w === "sos") { l.sos++; b(/🆘/).click(); l.laut = l.laut && /Could you (repeat|speak)/.test(document.getElementById("modal-body").textContent); b(/Laut gesagt/).click(); b(/Text zeigen/).click(); const t = document.querySelector("#sch-text [lang=en]").textContent; if (x.leicht && t === x.leicht) l.leichter++; l.laut = l.laut && t === (x.leicht || x.en) && !b(/🆘/); }
+        [...document.querySelectorAll("#sch-wahl button")].find((k) => k.textContent.includes(x.e.titel) === (w !== "falsch")).click(); l.schluessel = !!document.querySelector("#modal-body mark") && l.schluessel !== false; b(/^(Weiter|Ergebnis)/).click();
+      } return l; };
+      const eins = lauf((n) => (n === 1 ? "sos" : n === 2 ? "falsch" : "gut")); o.eins = eins.n === 11 && eins.vier && eins.laut && eins.nah && eins.schluessel; o.ergebnis = /0 von 10 sofort/.test(document.getElementById("modal-body").textContent) && /9 mit Nachfragen oder Text/.test(document.getElementById("modal-body").textContent);
+      /* ohne Text zeigen: zählt als sofort verstanden und hebt die Stufe */
+      vtSchVerstehen(); for (let i = 0; i < 10; i++) { const kn = [...document.querySelectorAll("#sch-wahl button")]; b(/Noch einmal hören/).click(); const e = VT_SCH_HOERLISTE.find((y) => y.en === gehoert); kn.find((k) => k.textContent.includes(e.e.titel)).click(); b(/^(Weiter|Ergebnis)/).click(); } o.sofort = /10 von 10 sofort/.test(document.getElementById("modal-body").textContent) && vtSchHoerKann() === 10;
+      userStats.schalterHoer = {}; for (const x of VT_SCH_HOERLISTE.slice(0, 12)) userStats.schalterHoer[x.id] = 1; const z = vtSchHoerWahl(); o.schwer = z.length === 10 && z.filter((x) => x.leicht).length === 2 && new Set(z.filter((x) => x.id).map((x) => x.e.id)).size === 8 && z.filter((x) => x.id && vtSchHoerStufe(x)).length >= 1; o.antwort = VT_SCH_HOERLISTE.find((x) => /How much is the semester fee/.test(x.en)).antwort.id === "r6" && VT_SCH_HOERLISTE.every((x) => x.antwort && x.antwort.de);
+      const drei = lauf((n, x) => (x.leicht ? "sos" : "gut")); o.leichter = drei.leichter === 2 && drei.laut; const sich = JSON.parse(backupData()); o.sicherung = Object.keys(sich.stats.schalterHoer).length >= 12;
+      userStats.schalterHoer = { "f1.0": "x", "f1.1": -5, "f1.2": 99 }; o.heil = vtSchHoerKann() === 1; userStats.schalterHoer = "kaputt"; vtSchVerstehen(); o.kaputt = !!b(/🆘/);
+    } finally { vtSchSprich = S0; userStats = JSON.parse(alt); save.stats(); closeModal(); } return o;
+  });
+  check(Object.values(hoer).every(Boolean), "Verstehen-Training: 96 Hörsätze, Nachfragen, schwere Sätze einfacher gesagt, Lernstand", JSON.stringify(hoer));
+  check(!errors.length, "Schnellkurs ohne Skriptfehler", errors.join("; ").slice(0, 300));
+  await ctx.close();
+});
+// Einfache Ansicht „Heute“: Start, ganzer Tag, Fenster schließen, Umschalten, Neuladen, Wörter für den Schalter zuerst
+await step("Heute", async () => {
+  const { ctx, page, errors } = await openApp("normal", {}, "");
+  const sicht = () => page.evaluate(() => { const v = (id) => { const e = document.getElementById(id); return !!e && e.getClientRects().length > 0; }; return { heute: v("heute"), panel: v("ctrl-panel"), stage: v("stage"), zurueck: v("btn-zu-heute"), einfach: v("btn-einfach"), n: [...document.querySelectorAll("button")].filter((b) => b.getClientRects().length).length, schritte: vtHeuteStand().map((x) => x.titel) }; });
+  // Die App startet immer in der normalen Ansicht; die einfache öffnet nur der Knopf, auch wenn ein Gerät sie sich früher gemerkt hat
+  await page.evaluate(() => { for (const k of ["vt_ansicht_v1", "vt_ansicht_v2"]) localStorage.setItem(k, "einfach"); }); await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2500);
+  let s = await sicht();
+  check(s.panel && s.stage && s.einfach && !s.heute, "App startet in der normalen Ansicht, die einfache ist nur ein Knopf", JSON.stringify(s));
+  await page.evaluate(() => document.getElementById("splash")?.click()); await page.waitForTimeout(700);
+  await page.click("#btn-einfach"); await page.waitForTimeout(400); s = await sicht();
+  check(s.heute && !s.panel && !s.stage && s.n <= 5 && s.schritte.length === 2, "Einfache Ansicht: eine Aufgabe, ein Knopf, drei Bereiche und der Weg zurück", JSON.stringify(s));
+  await page.click("#heute-los button"); await page.waitForTimeout(300);
+  check(/Schritt 1/.test(await page.evaluate(() => document.getElementById("modal-title").textContent)), "„Los geht’s“ startet den ersten Schritt");
+  await page.click("#modal-close"); await page.waitForTimeout(300); s = await sicht();
+  check(s.heute && !s.stage, "Fenster schließen führt zurück zu „Heute“", JSON.stringify(s));
+  const tag = await page.evaluate(() => {
+    const b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = {};
+    vtSchUeben(VT_SCH_RUNDEN[0].x, "Schritt 1"); let r1 = 0; while (b(/Antwort zeigen/) && r1++ < 30) { b(/Antwort zeigen/).click(); b(/Konnte ich/).click(); } o.zweimal = r1 === 12;
+    o.knopf = /^Weiter: 5 neue Wörter$/.test((b(/^Weiter/) || {}).textContent); b(/^Weiter/).click(); o.kette = /Neue Wörter/.test(document.getElementById("modal-title").textContent); vtHeute(); o.st = vtHeuteStand().map((x) => x.icon + x.fertig); o.naechstes = vtSchNaechstes().text;
+    userStats.schalter.r1.on = vtSchTag(); vtHeute(); o.wdh = vtHeuteStand().map((x) => x.icon + x.fertig); vtHeuteStand()[0].los(); b(/Antwort zeigen/).click(); b(/Konnte ich/).click(); b(/^Weiter/).click(); vtHeute(); o.wdhFertig = vtHeuteStand().map((x) => x.icon + x.fertig);
+    const w = vtNewOrder().map((p) => p.en); o.woerter = w.indexOf("card") >= 0 && w.indexOf("card") < 20 && w.indexOf("nickname") > 60; o.gleich = new Set(vtNewOrder()).size === w.length; return o;
+  });
+  check(tag.zweimal && tag.knopf && tag.st.join() === "⚡true,🌱false" && tag.kette && /Schritt 2/.test(tag.naechstes) && tag.wdh.join() === "🔁false,⚡true,🌱false" && tag.wdhFertig[0] === "🔁true", "Tag läuft Schritt für Schritt weiter", JSON.stringify(tag));
+  check(tag.woerter && tag.gleich, "Neue Wörter beginnen mit Grundwörtern und Wörtern für den Schalter", JSON.stringify(tag));
+  await page.evaluate(() => { startSession("unlearned_only", vtNewCandidates(2), "new"); }); await page.waitForTimeout(400); s = await sicht();
+  check(s.stage && s.zurueck && !s.heute && !s.panel, "Übung zeigt nur die Aufgabe und „✕“", JSON.stringify(s));
+  await page.click("#btn-zu-heute"); await page.waitForTimeout(300); s = await sicht();
+  const nachRunde = s.heute; await page.evaluate(() => { openSchalter(); document.querySelector("#sch-alle button").click(); }); await page.waitForTimeout(400); s = await sicht();
+  const ausWeg = nachRunde && s.panel && s.stage && s.einfach && !s.heute;
+  await page.evaluate(() => { document.getElementById("btn-einfach").click(); [...document.querySelectorAll("#heute-mehr button")].find((b) => /Normale Ansicht/.test(b.textContent)).click(); }); await page.waitForTimeout(400); s = await sicht();
+  check(ausWeg && s.panel && s.stage && !s.heute, "„← Normale Ansicht“ führt aus „Heute“ und „Mein Weg“ zurück", JSON.stringify(s));
+  await page.evaluate(() => document.getElementById("btn-einfach").click()); await page.waitForTimeout(300); await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2500); s = await sicht();
+  const normal = s.panel && !s.heute; await page.evaluate(() => { document.getElementById("splash")?.remove(); document.getElementById("btn-einfach").click(); }); await page.waitForTimeout(400); s = await sicht(); const heute = s.heute;
+  await page.evaluate(() => history.back()); await page.waitForTimeout(500); s = await sicht(); const taste = s.panel && !s.heute && await page.evaluate(() => typeof vtHeute === "function");
+  await page.evaluate(() => document.getElementById("btn-einfach").click()); await page.waitForTimeout(400); s = await sicht();
+  check(normal && heute && taste && s.heute && !s.panel, "Nach dem Neuladen wieder normal; Zurück-Taste führt aus „Heute“ zur normalen Ansicht", JSON.stringify({ normal, heute, taste, ...s }));
+  const fokus = await page.evaluate(() => {
+    const v = (q) => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0; }, n = (q) => [...document.querySelectorAll(q)].filter((x) => x.getClientRects().length).length, aktiv = () => [...document.querySelectorAll("#app-nav button")].filter((x) => x.getClientRects().length && x.getAttribute("aria-current") === "page").map((x) => x.textContent).join(), o = {}, alt = JSON.stringify(userStats);
+    vtHeute(); o.leiste = n("#app-nav button") === 3 && aktiv() === "☀️Heute"; document.querySelector("#app-nav [data-schalter]").click(); o.weg = aktiv() === "🗺️Mein Weg" && v("#app-nav") && !v("#modal-close") && n("#sch-runden button") === 5;
+    document.querySelector("#app-nav [data-zettel]").click(); o.zettel = aktiv() === "📋Spickzettel" && v("#sch-suche"); document.querySelector('#app-nav [data-nav="practice"]').click(); o.zurueck = aktiv() === "☀️Heute" && v("#heute") && !v("#modal");
+    vtSchRunde(0); o.lernen = !v("#app-nav") && v("#modal-balken") && v("#modal-close") && n("#sch-nav button") === 1 && !!document.getElementById("modal").classList.contains("voll"); document.getElementById("modal-close").click(); o.zu = v("#app-nav") && v("#heute");
+    const st = vtHeuteStand; vtHeuteStand = () => st().map((x) => ({ ...x, fertig: true })); vtHeute(); o.fertig = /Für heute geschafft/.test(document.getElementById("heute").textContent) && /App jetzt schließen/.test(document.getElementById("heute").textContent) && n("#heute button") === 1; vtHeuteStand = st;
+    userStats = JSON.parse(alt); vtHeute(); return o;
+  });
+  check(Object.values(fokus).every(Boolean), "Fokus: drei Bereiche unten, beim Lernen nur die Aufgabe, danach „Für heute geschafft“", JSON.stringify(fokus));
+  // Hinweisleiste verdeckt den Knopf nicht, ehrliche Vorschau, Einzahl, Zurück-Taste
+  const drum = await page.evaluate(async () => {
+    const o = {}, w = (ms) => new Promise((r) => setTimeout(r, ms)), alt = JSON.stringify(userStats), v = (q) => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0; };
+    vtHeute(); vtBar("vt-upd-done", "✓ <b>App aktualisiert</b> · Version 99, Stand 01.01.2027: " + "Neues in dieser Version. ".repeat(6), [["OK", null, true], ["Neuigkeiten", null]]); await w(100);
+    const k = document.querySelector("#heute-los button").getBoundingClientRect(), l = document.getElementById("vt-upd-done").getBoundingClientRect(); o.hoehe = Math.round(l.height); const da = document.elementsFromPoint(k.left + k.width / 2, k.top + k.height / 2).filter((e) => !e.closest("#splash"))[0]; /* Der Startbildschirm liegt nach dem Neuladen noch darüber */ o.oben = da ? da.tagName + (da.closest("[id]") || {}).id : "nichts"; o.leiste = l.height < 240 && document.querySelector("#heute-los button").contains(da);
+    vtSchRunde(0); o.leisteWeg = !v("#vt-upd-done"); closeModal(); document.getElementById("vt-upd-done").remove();
+    const d = () => document.getElementById("heute-danach").textContent; vtHeute(); o.danach = /Lückensätze/.test(d());
+    userStats.schalterTag = dayStamp(); vtHeute(); o.nurWoerter = /neue Wörter/.test(document.querySelector("#heute h1").textContent) && /Danach heute: .*Lückensätze/.test(d());
+    const srs = srsMap; srsMap = { [makePairId(ALL[0])]: { level: 1, nextDue: Date.now() - 1000, errors: 0 } }; vtHeute(); o.einzahl = document.querySelector("#heute h1").textContent === "1 fälliges Wort" && /Dieses Wort/.test(document.getElementById("heute").textContent) && /neue Wörter, Lückensätze/.test(d()); srsMap = srs;
+    userStats = JSON.parse(alt); userStats.schalter = {}; for (const r of VT_SCH_RUNDEN.slice(0, 3)) for (const e of r.x) userStats.schalter[e.id] = { b: 2, on: vtSchTag() + 2 }; delete userStats.schalterTag; delete userStats.schalterVor; vtHeute(); o.woche = !vtWocheDran() && (/Wochen-Check/.test(d()) || Boolean(vtWocheLetzter()));
+    userStats = JSON.parse(alt); vtHeute(); vtHeuteStart(vtHeuteNaechster()); const offen = v("#modal"); history.back(); await w(300); o.zurueck = offen && !v("#modal") && v("#heute") && v("#app-nav");
+    startSession("unlearned_only", vtNewCandidates(2), "new"); vtZurueckMerken(); openModal("Test", "x"); history.back(); await w(300); const nochDa = !v("#modal") && v("#stage") && !v("#heute"); history.back(); await w(300); o.zurueckZweimal = nochDa && v("#heute");
+    vtTagschritt(); vtCourse.trainCards(); openModal("Test", "x"); history.back(); await w(300); const karte = !v("#modal") && v("#vp"); history.back(); await w(300); o.zurueckKarten = karte && v("#heute") && !document.body.classList.contains("tagschritt"); return o;
+  });
+  check(Object.values(drum).every(Boolean), "Hinweis verdeckt „Los geht’s“ nicht, Vorschau und Einzahl stimmen, Zurück-Taste beendet die Aufgabe", JSON.stringify(drum));
+  await page.evaluate(() => vtCourse.open("course")); await page.waitForTimeout(500); const kurs = await page.evaluate(() => document.getElementById("vp") && document.getElementById("vp").getClientRects().length > 0);
+  await page.evaluate(() => document.querySelector('#app-nav [data-nav="practice"]').click()); await page.waitForTimeout(400); s = await sicht();
+  check(kurs && s.heute, "Lernpfad öffnet sich, „Üben“ führt zurück zu „Heute“", JSON.stringify(s));
+  const wege = await page.evaluate(async () => {
+    const v = (id) => { const e = document.getElementById(id); return !!e && e.getClientRects().length > 0; }, w = (ms) => new Promise((r) => setTimeout(r, ms)), o = {};
+    for (const [bereich, knopf] of [["library", /Große Bibliothek/], ["profile", /Texte importieren/], ["practice", /Lern-Studio/]]) {
+      vtCourse.open(bereich); await w(300); const b = [...document.querySelectorAll("#vp button")].find((x) => knopf.test(x.textContent)); if (!b) { o[bereich] = "Knopf fehlt"; continue; }
+      b.click(); await w(400); const da = v("studio") && v("page"); vtHeute(); await w(100); o[bereich] = da && v("heute") && !v("studio");
+    }
+    const alt = srsMap; srsMap = {}; for (const p of ALL.slice(0, 40)) srsMap[makePairId(p)] = { level: 2, nextDue: Date.now() + 9e8, errors: 0 }; userStats.lastBackup = 0; vtHeute(); o.sichern = /Lernstand sichern/.test(document.getElementById("heute-mehr").textContent); srsMap = alt;
+    applyBeginnerMode(!userStats.beginnerMode); await w(200); o.modus = v("heute"); applyBeginnerMode(!userStats.beginnerMode); await w(200); return o;
+  });
+  check(Object.values(wege).every((x) => x === true), "Lesetexte, Lern-Studio und Text-Import öffnen sich auch aus der einfachen Ansicht; Sicherung wird angeboten", JSON.stringify(wege));
+  // Etappe 5: alles Fällige an einem Ort · Etappe 6: Sprechen prüfen · Etappe 7: Wochen-Check
+  const sammel = await page.evaluate(() => {
+    const alt = JSON.stringify(userStats), vc = window.vtCourse, d = vc.dueCards, u = vc.uniDue, o = { ruf: [] }, tc = vc.trainCards, ur = vc.uniRepeat;
+    userStats.schalter = {}; for (const e of VT_SCH_RUNDEN[0].x) userStats.schalter[e.id] = { b: 1, on: vtSchTag() + 1 }; userStats.schalter.r1.on = vtSchTag(); delete userStats.pfadTag;
+    vc.dueCards = () => 4; vc.uniDue = () => 2; vc.trainCards = () => o.ruf.push("pfad"); vc.uniRepeat = () => o.ruf.push("uni");
+    const w = () => vtHeuteStand().find((x) => x.icon === "🔁"); o.text = w().text; userStats.schalter.r1.on++; w().los(); vc.uniDue = () => 0; w().los(); vtPfadFertig(3); o.fertig = w().fertig;
+    vc.dueCards = d; vc.uniDue = u; vc.trainCards = tc; vc.uniRepeat = ur; o.nav = document.querySelector('#app-nav [data-nav="practice"]').textContent; userStats = JSON.parse(alt); save.stats(); vtHeute(); return o;
+  });
+  check(sammel.text === "1 vom Schalter · 2 aus dem Uni-Start · 4 aus dem Lernpfad" && sammel.ruf.join() === "uni,pfad" && sammel.fertig && /Heute/.test(sammel.nav), "„Wiederholen“ sammelt Schalter, Uni-Start und Lernpfad", JSON.stringify(sammel));
+  const hirn = await page.evaluate(async () => {
+    const alt = JSON.stringify(userStats), b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = {}, h = vtSchTag(), abend = () => vtHeuteStand().find((x) => x.icon === "🌙"), w = (ms) => new Promise((r) => setTimeout(r, ms));
+    userStats.schalter = {}; delete userStats.schalterNeu; delete userStats.abendTag; delete userStats.schalterOft; delete userStats.blitz;
+    window.vtStundeTest = 18; o.ohne = !abend(); for (const e of VT_SCH_RUNDEN[0].x) vtSchMerken(e, true); o.zuFrueh = !abend(); userStats.schalterNeu.um -= 46 * 60000; window.vtStundeTest = 16; o.vor17 = !abend(); window.vtStundeTest = 18; o.da = !!abend() && !abend().fertig && /6 Sätze/.test(abend().text);
+    abend().los(); let n = 0; while (b(/Antwort zeigen/) && n++ < 20) { b(/Antwort zeigen/).click(); b(/Konnte ich/).click(); } o.einmal = n === 6; o.fertig = abend().fertig; { const um = userStats.schalterNeu.um; vtSchNeuVormerken("r1"); o.um = userStats.schalterNeu.um === um && abend().fertig; vtSchNeuVormerken("f9"); o.neuerAbend = userStats.abendTag !== dayStamp(); userStats.schalterNeu.ids.pop(); } o.abstand = userStats.schalter.r1.b === 1 && userStats.schalter.r1.on === h + 1;
+    window.vtStundeTest = 7; userStats.schalter.r1.on = h; o.morgen = /Vor dem Dienst/.test(vtHeuteStand().find((x) => x.icon === "🔁").titel); userStats.schalter.r1.on = h + 1; delete window.vtStundeTest;
+    vtSchRunde(1); b(/^Weiter/).click(); o.plan = /Wenn ich „lost“ höre, dann sage ich: I can print a new card/.test(document.getElementById("modal-body").textContent); vtSchRunde(0); o.plan2 = /Wenn jemand an den Schalter kommt, dann sage ich/.test(document.getElementById("modal-body").textContent);
+    for (const e of VT_SCH_RUNDEN[1].x) userStats.schalter[e.id] = { b: 2, on: h + 2 }; vtSchBlitz(); o.zeit = !!document.querySelector(".sch-zeit"); for (let i = 0; i < 8; i++) { b(/Gesagt/).click(); b(i ? /✅ Ja/ : /🔁 Nein/).click(); } o.blitz = userStats.blitz === 7 && /7 von 8|geschafft/.test(document.getElementById("modal-title").textContent + document.getElementById("modal-body").textContent) && userStats.schalterTag === dayStamp();
+    { const s = VT_SCH_BLITZ_SEK.slice(); VT_SCH_BLITZ_SEK[0] = VT_SCH_BLITZ_SEK[1] = 0.05; vtSchBlitz(); for (let i = 0; i < 8; i++) { await w(120); b(/✅ Ja/).click(); } o.zuSpaet = /0 von 8/.test(document.getElementById("modal-body").textContent); VT_SCH_BLITZ_SEK[0] = s[0]; VT_SCH_BLITZ_SEK[1] = s[1]; }
+    vtSchBlitz(); closeModal(); await w(100); o.zu = document.getElementById("modal").classList.contains("hidden");
+    vtSchRueckblick(); const f = [...document.querySelectorAll("#sch-liste button")], k = (t) => f.find((x) => t.test(x.textContent)); k(/Zahlung/).click(); k(/Zahlung/).click(); k(/Weg/).click(); b(/Speichern/).click(); o.schwer = !userStats.schalter.f5 && !userStats.schalter.f12 && userStats.schalterOft.f12 === 1 && /Schritt 3/.test(vtSchNaechstes().text) && !vtWocheBereit(); openSchalter(); o.gleich = /Schritt 3/.test(document.querySelector("#sch-runden .jetzt").textContent); { const sch = userStats.schalter; userStats.schalter = {}; o.erst1 = vtSchOffeneRunde() === 0; userStats.schalter = sch; }
+    vtSchRueckblick(); { const g = [...document.querySelectorAll("#sch-liste button")], z = g.find((x) => /Karte verloren/.test(x.textContent)); z.click(); z.click(); g.find((x) => /Weg/.test(x.textContent)).click(); b(/Speichern/).click(); } o.gelernt = userStats.schalter.f1.b === 1 && userStats.schalter.f1.on === h + 1 && userStats.schalterOft.f12 === 1 && userStats.schalterOft.f1 === 1;
+    userStats.schalterOft.f12 = 5; vtSchZettel(); o.oben = /Weg/.test(document.querySelector("#sch-f details summary").textContent); userStats.schalterOft = userStats.schalterNeu = userStats.blitz = "kaputt"; vtSchZettel(); vtHeute(); openSchalter(); o.heil = !!document.getElementById("sch-runden");
+    const S0 = speechSynthesis.getVoices; speechSynthesis.getVoices = () => [{ lang: "en-GB", name: "a" }, { lang: "en-US", name: "b" }, { lang: "de-DE", name: "c" }]; const ak = new Set(Array.from({ length: 60 }, vtSchAkzent)); speechSynthesis.getVoices = () => [{ lang: "en-GB", name: "a" }]; o.stimmen = ak.has("en-GB") && ak.has("en-US") && ak.size === 2 && vtSchAkzent() === null; speechSynthesis.getVoices = S0;
+    userStats = JSON.parse(alt); save.stats(); vtHeute(); return o;
+  });
+  check(Object.values(hirn).every(Boolean), "Lernmethoden: Abendrunde, Morgen-Start, Wenn-dann-Plan, Blitzrunde, Rückblick, wechselnde Stimmen", JSON.stringify(hirn));
+  // mit echten Karten: Uni-Start-Satz falsch beantwortet, Lernpfad nur mit Fälligem
+  const echt = await page.evaluate(async () => {
+    const w = (ms) => new Promise((r) => setTimeout(r, ms)), o = {}, vc = window.vtCourse, vp = () => document.getElementById("vp"), kn = (t) => [...vp().querySelectorAll("button")].find((x) => t.test(x.textContent));
+    // immer zuerst eine falsche Antwort, damit der Satz am selben Tag fällig bleibt
+    const zeilen = window.vtCourseCheck().uni.flatMap((u) => u.lines), falschZuerst = (l) => { const f = document.querySelector("#vp .ud-prompt").textContent, z = zeilen.find((x) => x[0] === f || x[1] === f); return l.slice().sort((a, b) => (z && z.includes(a.textContent)) - (z && z.includes(b.textContent))); };
+    vc.open("uni"); await w(200); vp().querySelector('[data-unit="0"]').click(); await w(150);
+    for (let i = 0; i < 40 && !/Gespräch geübt/.test(vp().textContent); i++) {
+      const wahl = [...vp().querySelectorAll("#ud-options button")];
+      if (wahl.length) { for (const x of falschZuerst(wahl)) { if (!x.isConnected || !vp().querySelector("#ud-options button")) break; x.click(); await w(30); } }
+      const b = kn(/Weiter zu Satz|Jetzt ausprobieren|Antwort vergleichen|Laut geübt|^Weiter$/); const alle = [...vp().querySelectorAll("button")].filter((x) => /Laut geübt/.test(x.textContent)); (alle[0] || b)?.click(); await w(60);
+    }
+    o.vorher = vc.uniDue(); vtHeute(); const s = () => vtHeuteStand().find((x) => x.icon === "🔁"); o.text = s() ? s().text : "";
+    if (o.vorher) { s().los(); await w(200); for (let i = 0; i < 40 && !/Wiederholung beendet/.test(vp().textContent); i++) { const wahl = [...vp().querySelectorAll("#ud-options button")]; for (const x of wahl.length ? falschZuerst(wahl) : []) { if (!vp().querySelector("#ud-options button")) break; x.click(); await w(30); } kn(/^Weiter$/)?.click(); await w(60); } o.nur = !document.getElementById("app-nav").getClientRects().length && !vp().querySelector("nav").getClientRects().length && document.getElementById("btn-zu-heute").getClientRects().length > 0 && !kn(/Übersicht/); o.knopf = !!kn(/^(Weiter: |Fertig für heute)/); vtHeute(); await w(100); }
+    o.nachher = s() ? s().text : "weg"; o.heute = document.getElementById("heute").getClientRects().length > 0;
+    vc.trainCards(true); await w(200); o.leer = /Keine Karten bereit/.test(vp().textContent); vc.trainCards(); await w(200); o.voll = /1\/\d+/.test(vp().textContent); vtHeute(); return o;
+  });
+  check(echt.vorher === 3 && /Uni-Start/.test(echt.text) && echt.knopf && echt.nur && !/Uni-Start/.test(echt.nachher) && echt.heute, "Uni-Start wiederholen bleibt nicht hängen und führt zurück zu „Heute“", JSON.stringify(echt));
+  check(echt.leer && echt.voll, "Lernpfad-Wiederholung aus „Heute“ zeigt nur fällige Karten", JSON.stringify(echt));
+  const mic = await page.evaluate(async () => {
+    const w = (ms) => new Promise((r) => setTimeout(r, ms)), b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = {}, alt = userStats.sprechen, R = [window.SpeechRecognition, window.webkitSpeechRecognition]; let sagt = "", start = 0;
+    window.SpeechRecognition = class { start() { start++; setTimeout(() => { if (sagt) this.onresult({ results: [[{ transcript: "quatsch" }, { transcript: sagt }]] }); else this.onerror({ error: "not-allowed" }); this.onend && this.onend(); }, 20); } abort() {} };
+    delete userStats.sprechen; vtSchRunde(0); b(/Sprechen prüfen/).click(); o.frage = /Google oder Apple/.test(document.getElementById("modal-body").textContent) && start === 0;
+    sagt = "hello how can i help you"; b(/Einschalten/).click(); await w(80); o.alles = /Alles angekommen/.test(document.getElementById("modal-body").textContent);
+    sagt = "hello how can you"; b(/Sprechen prüfen/).click(); await w(80); o.gelb = [...document.querySelectorAll(".sch-mikro mark")].map((x) => x.textContent).join(" ");
+    sagt = ""; b(/Sprechen prüfen/).click(); await w(80); o.gesperrt = /nicht freigegeben/.test(document.getElementById("modal-body").textContent);
+    o.kurz = vtSchVergleich("I'll ask my colleague.", "I will ask my colleague").anteil === 1 && vtSchVergleich("My card isn't working.", "my card is not working").anteil === 1 && vtSchVergleich("One moment, please.", "").anteil === 0 && vtSchVergleich("A replacement card costs thirty euros.", "a replacement card costs €30").anteil === 1 && vtSchVergleich("The deadline is the thirteenth of November.", "the deadline is the 13th of november").anteil === 1 && vtSchVergleich("twenty-one", "21").anteil === 1;
+    sagt = "we can give out information about other people"; vtSchFuehren(VT_SCH_GESPRAECHE[5], true); b(/Lösung/).click(); b(/Sprechen prüfen/).click(); await w(80); o.nicht = !/✅/.test(document.querySelector(".sch-mikro").textContent);
+    { let ab = 0; const K = window.SpeechRecognition; window.SpeechRecognition = class { start() {} abort() { ab++; this.onerror && this.onerror({ error: "aborted" }); } }; b(/Sprechen prüfen/).click(); const hoert = /Ich höre zu/.test(document.querySelector(".sch-mikro").textContent); vtSchSprich("Hello."); await w(50); o.stopp = hoert && ab >= 1; window.SpeechRecognition = K; }
+    userStats.sprechen = false; vtSchRunde(0); o.aus = !b(/Sprechen prüfen/); openSchalter(); o.uebersicht = !!b(/Sprechen prüfen: aus/); [window.SpeechRecognition, window.webkitSpeechRecognition] = R; if (alt === undefined) delete userStats.sprechen; else userStats.sprechen = alt; save.stats(); closeModal(); return o;
+  });
+  check(mic.frage && mic.alles && mic.gelb === "I help", "Sprechen prüfen fragt zuerst und zeigt nicht erkannte Wörter", JSON.stringify(mic));
+  check(mic.gesperrt && mic.kurz && mic.nicht && mic.stopp && mic.aus && mic.uebersicht, "Sprechen prüfen: gesperrtes Mikrofon, Kurzformen, Ausschalten", JSON.stringify(mic));
+  const woche = await page.evaluate(() => {
+    const alt = JSON.stringify(userStats), b = (t) => [...document.querySelectorAll("#modal-body button")].find((x) => t.test(x.textContent)), o = {}, h = vtSchTag();
+    userStats.schalter = {}; userStats.schalterGr = {}; delete userStats.wochenCheck; o.vorher = vtWocheDran();
+    for (const r of VT_SCH_RUNDEN) for (const e of r.x) userStats.schalter[e.id] = { b: 4, on: h + 9 }; delete userStats.schalterRunde; o.gram = vtHeuteStand().some((x) => x.icon === "🧩"); userStats.schalterRunde = dayStamp(); o.gram = o.gram && !vtHeuteStand().some((x) => x.icon === "🧩"); delete userStats.schalterRunde; userStats.schalterGr.m1 = { b: 3, on: h + 5 }; o.dran = vtWocheDran() && vtHeuteStand().some((x) => x.icon === "📈");
+    let gut = true; for (let i = 0; i < 60; i++) { const f = vtWocheFragen(); if (f.length !== 10 || new Set(f.filter((q) => q.e).map((q) => q.e.id)).size !== f.filter((q) => q.e).length || f.some((q) => q.wahl.length !== 2 || new Set([q.richtig, ...q.wahl]).size !== 3)) gut = false; } o.gut = gut;
+    const lauf = (z) => { vtWocheLauf(z); let n = 0; while (document.getElementById("sch-wahl") && n++ < 12) { const k = [...document.querySelectorAll("#sch-wahl button")]; k[0].click(); b(/Weiter|Ergebnis/).click(); } return document.getElementById("modal-title").textContent; };
+    o.titel = lauf(true); o.eintrag = userStats.wochenCheck.length === 1 && userStats.wochenCheck[0].t === h; const p = userStats.wochenCheck[0].p; o.schwach = p === 10 || Object.values(userStats.schalter).some((x) => x.on === h + 1) || userStats.schalterGr.m1.on === h + 1 || p === 9;
+    o.nichtMehr = !vtWocheDran() && vtHeuteStand().find((x) => x.icon === "📈").fertig; lauf(false); o.zaehltNicht = userStats.wochenCheck.length === 1;
+    userStats.wochenCheck[0].t = h - 7; o.wieder = vtWocheDran(); lauf(true); o.balken = document.querySelectorAll(".sch-balken").length === 2; userStats.wochenCheck = "kaputt"; o.heil = vtWocheListe().length === 0 && vtWocheDran();
+    userStats = JSON.parse(alt); save.stats(); vtHeute(); return o;
+  });
+  check(!woche.vorher && woche.gram && woche.dran && woche.gut && /Ergebnis/.test(woche.titel) && woche.eintrag && woche.schwach && woche.nichtMehr && woche.zaehltNicht && woche.wieder && woche.balken && woche.heil, "Wochen-Check: 10 Fragen, einmal in sieben Tagen gewertet, Schwaches kommt wieder", JSON.stringify(woche));
+  check(await noHScroll(page), "„Heute“ passt in die Breite");
+  check(!errors.length, "„Heute“ ohne Skriptfehler", errors.join("; ").slice(0, 300));
+  await ctx.close();
+});
 // 11) Heute fällig: fällige Lernkarten (Lernpfad) und Sätze (Uni-Start) erscheinen im Tagesplan
 await step("Heute fällig", async () => {
   const ctx = await browser.newContext(contextOptions());
+  await ctx.addInitScript(() => { window.__vtAnsicht = "alle"; }); // volle Ansicht; „Heute“ hat eigene Prüfpunkte
   await ctx.addInitScript(mockSpeech, "normal");
   await ctx.addInitScript((past) => {
     if (sessionStorage.getItem("vt_test_due")) return;
@@ -385,6 +663,22 @@ await step("Heute fällig", async () => {
   await ueben();
   check(gewaehlt && !(await knopf("btn-quick-unidue")) && !!(await knopf("btn-quick-pathdue")), "Nach richtiger Antwort zählt der Tagesplan neu", "Uni-Start: " + ((await knopf("btn-quick-unidue")) || "erledigt"));
   check(errors.length === 0 && !(await errorBanner(page)), "Keine Skriptfehler", errors.join(" | ").slice(0, 300));
+  await ctx.close();
+});
+
+// 11b) Stimmenwahl: Hochdeutsch und britisches Englisch zuerst, auch wenn das Gerät andere Stimmen vorher nennt oder „de_DE“ schreibt
+await step("Stimmenwahl", async () => {
+  const { ctx, page } = await openApp("normal");
+  const r = await page.evaluate(() => {
+    const waehle = (liste) => { speechSynthesis.getVoices = () => liste.map(([name, lang]) => ({ name, lang, localService: true, voiceURI: name })); speech.preferredVoiceDe = speech.preferredVoiceEn = ""; speech.loadVoices(); return [speech.selectedVoiceDe && speech.selectedVoiceDe.name, speech.selectedVoiceEn && speech.selectedVoiceEn.name].join(" + "); };
+    return [
+      waehle([["Ingrid Online (Natural)", "de-AT"], ["Aria Online (Natural)", "en-US"], ["Katja Online (Natural)", "de-DE"], ["Sonia Online (Natural)", "en-GB"]]),
+      waehle([["Deutsch Österreich", "de_AT"], ["Deutsch Deutschland", "de_DE"], ["English US", "en_US"], ["English UK", "en_GB"]]),
+      waehle([["Ingrid Online (Natural)", "de-AT"], ["English US", "en-US"]]),
+    ];
+  });
+  const soll = ["Katja Online (Natural) + Sonia Online (Natural)", "Deutsch Deutschland + English UK", "Ingrid Online (Natural) + English US"];
+  check(JSON.stringify(r) === JSON.stringify(soll), "Stimmenwahl: Hochdeutsch und britisches Englisch zuerst", r.join(" · "));
   await ctx.close();
 });
 

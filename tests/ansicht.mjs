@@ -19,7 +19,7 @@ const DATEI = path.resolve(args.find((a) => /\.html$/.test(a)) || path.join(ROOT
 const html = fs.readFileSync(DATEI, "utf8");
 const server = http.createServer((q, s) => { const p = new URL(q.url, "http://x").pathname; if (p === "/index.html") { s.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); s.end(html); } else { s.writeHead(404); s.end(); } });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const URL_APP = `http://127.0.0.1:${server.address().port}/index.html`;
+const URL_APP = `http://127.0.0.1:${server.address().port}/index.html?direkt`;
 const browser = await chromium.launch();
 
 const GROESSEN = [
@@ -74,6 +74,7 @@ function pruefe([touch, sehrGross]) {
     const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) { if (getComputedStyle(e).position !== "fixed") out.push(["nicht erreichbar", `${wo(e)} liegt auch nach dem Rollen außerhalb`]); continue; }
     const t = document.elementFromPoint(x, y);
+    if (t && t.closest(".vt-bar")) continue; // Hinweisleiste liegt absichtlich über der Kopfzeile, bis man sie wegtippt
     if (t && t !== e && !e.contains(t) && !t.contains(e) && !(e.labels && [...e.labels].some((l) => l.contains(t))) && !(e.closest("label") && e.closest("label").contains(t))) out.push(["verdeckt", `${wo(e)} von ${wo(t)}`]);
   }
   scrollTo(x0, y0);
@@ -107,6 +108,7 @@ function hoverAus() { document.querySelectorAll(".vt-hover-test").forEach((x) =>
 const funde = new Map(); let ansichten = 0; const fehler = [];
 async function groesse(g) {
   const ctx = await browser.newContext({ viewport: { width: g.w, height: g.h }, isMobile: !!g.touch, hasTouch: !!g.touch, reducedMotion: "reduce", colorScheme: g.hell ? "light" : "dark", serviceWorkers: "block" });
+  await ctx.addInitScript(() => { window.__vtAnsicht = "alle"; }); // volle Ansicht; „Heute“ hat eigene Prüfpunkte
   await ctx.addInitScript(mock);
   await ctx.addInitScript((seed) => { let s = seed * 2654435761 >>> 0 || 1; Math.random = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }, SEED);
   await ctx.addInitScript((hell) => { try { localStorage.setItem("vt_theme", hell ? "light" : "dark"); localStorage.setItem("vt_news_seen_v1", "9999"); } catch (_) {} }, !!g.hell);
@@ -135,8 +137,31 @@ async function groesse(g) {
     if (!(await page.evaluate((id) => !!document.getElementById(id), id))) continue;
     await page.evaluate(zuUeben); await ansicht("Fenster " + id.replace("btn-", ""), (id) => document.getElementById(id).click(), id, id === "btn-diag" ? 2500 : 500);
   }
+  // Gemeldete Karten: Fenster „Karte pausiert“, Liste mit pausierter und geprüfter Karte, Hinweis nach der Prüfung
+  if (await page.evaluate(() => typeof vtPauseInfo === "function")) {
+    await page.evaluate(zuUeben);
+    await ansicht("Karte pausiert", () => { const lang = ALL.slice().sort((x, y) => (y.de + y.en).length - (x.de + x.en).length)[0], eintrag = (p, t) => ({ t: new Date(t).toISOString(), id: makePairId(p), de: p.de, en: p.en, kinds: ["de"], note: "", pause: true }), a = [eintrag(lang, Date.now()), eintrag(ALL[0], Date.now() - 864e5)]; vtSaveReports(a); VT_GEPRUEFT.unshift([a[1].id, new Date().toISOString().slice(0, 16) + "Z", "korrigiert"]); vtPauseInfo(a[0], false); });
+    await page.evaluate(zuUeben); await ansicht("Gemeldete Fehler mit pausierter Karte", () => openReportList());
+    await page.evaluate(zuUeben); await ansicht("Hinweis: Meldung geprüft", () => vtRepNews());
+    await page.evaluate(() => { document.querySelectorAll(".vt-bar").forEach((e) => e.remove()); VT_GEPRUEFT.shift(); vtSaveReports([]); });
+  }
+  for (const [name, code] of [["Übersicht", "openSchalter()"], ["Kennenlernen", "vtSchRunde(1)"], ["Hören", "vtSchUeben(VT_SCH_FAELLE.slice(0, 4), 'Schritt 2')"], ["Spickzettel", "vtSchZettel()"], ["Verstehen", "vtSchVerstehen()"], ["Verstehen nachfragen", "vtSchVerstehen(); document.querySelector('.sch-sos').click()"], ["Verstehen Lösung", "const l = VT_SCH_SCHWER, o = vtSchHoerWahl; vtSchHoerWahl = () => [{ e: VT_SCH_FAELLE[9], en: l[7][1], de: l[7][2], wort: l[7][3], wde: l[7][4], leicht: l[7][5], leichtDe: l[7][6], antwort: VT_SCH_FAELLE[9] }]; try { vtSchVerstehen(); } finally { vtSchHoerWahl = o; } document.querySelector('#sch-wahl button').click()"], ["Gespräche", "vtSchGespraeche()"], ["Gespräch lesen", "vtSchGWahl(VT_SCH_GESPRAECHE[1])"], ["Gespräch Auswahl", "vtSchFuehren(VT_SCH_GESPRAECHE[9], false)"], ["Gespräch frei", "vtSchFuehren(VT_SCH_GESPRAECHE[9], true); document.querySelector('#sch-lsg button').click()"], ["Nummern", "vtSchHoeren()"], ["Kennenlernen Rettung", "vtSchRunde(0)"], ["Rückblick", "vtSchRueckblick(); document.querySelectorAll('#sch-liste button').forEach((b, i) => { if (i % 3) b.click(); if (i % 3 === 2) b.click(); })"], ["Blitzrunde", "for (const e of VT_SCH) vtSchStand()[e.id] = { b: 2, on: vtSchTag() + 2 }; vtSchBlitz()"], ["Blitzrunde Lösung", "vtSchBlitz(); document.querySelector('#sch-lsg button').click()"], ["Sprechen prüfen", "window.SpeechRecognition = class { start() {} abort() {} }; delete userStats.sprechen; vtSchFuehren(VT_SCH_GESPRAECHE[9], true); document.querySelector('#sch-lsg button').click(); document.querySelector('.sch-mikro button').click()"], ["Wochen-Check", "for (const e of VT_SCH) vtSchStand()[e.id] = { b: 2, on: vtSchTag() + 2 }; userStats.wochenCheck = [4, 6, 7, 9].map((p, i) => ({ t: vtSchTag() - 28 + 7 * i, p })); vtWoche()"], ["Wochen-Check Frage", "vtWocheLauf(false)"], ["Grammatik", "vtSchGrammatik(VT_SCH_GRAM[7])"], ["Grammatik Aufgabe", "vtSchGrUeben(VT_SCH_GRAM[2]); [...document.querySelectorAll('#sch-wahl button')].find((b) => !VT_SCH_GRAM[2].ueb.some((u) => u[1] === b.textContent)).click()"], ["Grammatik gelöst", "vtSchGrUeben(VT_SCH_GRAM[6]); { const t = document.querySelector('#modal-body .big').textContent; [...document.querySelectorAll('#sch-wahl button')].find((b) => b.textContent === VT_SCH_GRAM[6].ueb.find((u) => u[0] === t)[1]).click(); }"], ["Nummern Aufgabe", "vtSchHoeren(); document.querySelector('#sch-nav button').click()"]]) { await page.evaluate(zuUeben); await ansicht("Schalter-Schnellkurs " + name, (c) => { (0, eval)(c); }, code, 500); }
+  await page.evaluate(zuUeben); await ansicht("Schalter-Schnellkurs Spickzettel offen", () => { vtSchZettel(); document.querySelectorAll("#sch-f details")[7].open = true; document.querySelectorAll("#sch-f details")[7].scrollIntoView(); });
+  await page.evaluate(zuUeben); await page.evaluate(() => vtSchUeben(VT_SCH_FAELLE.slice(0, 4), "Schritt 2")); await ansicht("Schalter-Schnellkurs Antwort", () => { document.querySelector("#sch-wahl button").click(); document.querySelector("#sch-lsg button").click(); });
   await page.evaluate(zuUeben);
   for (const [name, wo] of [["Uni-Start", "uni"], ["Uni-Phrasenbuch", "phrasebook"], ["Lernpfad", "course"], ["Bibliothek", "library"], ["Woche", "week"], ["Üben (Lernpfad)", "practice"], ["Tests", "tests"], ["Statistik (Lernpfad)", "stats"], ["Profil", "profile"], ["Einstufung", "placement"], ["Tutor", "tutor"]]) await ansicht(name, (w) => window.vtCourse.open(w), wo, 600);
+  // Einfache Ansicht „Heute“
+  await ansicht("Heute", () => vtAnsicht("einfach"));
+  // Die Lernbildschirme noch einmal in der einfachen Ansicht: ganzer Bildschirm, Balken oben, Leiste unten
+  for (const [name, code] of [["Mein Weg", "openSchalter()"], ["Mein Weg, mehr üben", "openSchalter(); document.getElementById('sch-extra').open = true"], ["Spickzettel", "vtSchZettel()"], ["Verstehen", "vtSchVerstehen()"], ["Verstehen nachfragen", "vtSchVerstehen(); document.querySelector('.sch-sos').click()"], ["Rückblick", "vtSchRueckblick()"], ["Person sagt", "vtSchRunde(3)"], ["Eigener Satz", "vtSchRunde(3); document.querySelector('#sch-nav button').click(); document.querySelector('.sch-hilfe-zu').open = true"], ["Worum geht es", "vtSchUeben(VT_SCH_FAELLE.slice(0, 4), 'Schritt 2')"], ["Antwort", "vtSchUeben(VT_SCH_RETTUNG, 'Schritt 1'); document.querySelector('#sch-lsg button').click()"], ["Gespräch Auswahl", "vtSchFuehren(VT_SCH_GESPRAECHE[9], false)"], ["Gespräch lesen", "vtSchGWahl(VT_SCH_GESPRAECHE[1])"], ["Grammatik", "vtSchGrammatik(VT_SCH_GRAM[0])"], ["Neue Wörter", "vtPlanStart('new')"], ["Alles geschafft", "const o = vtHeuteStand; vtHeuteStand = () => o().map((x) => ({ ...x, fertig: true })); try { vtHeute(); } finally { vtHeuteStand = o; }"]]) { await page.evaluate(() => vtHeute()); await ansicht("Einfach: " + name, (c) => (0, eval)("{" + c + "}"), code); }
+  // Wiederholen aus Uni-Start und Lernpfad als Schritt des Tages, dazu ein Update-Hinweis über der Startseite
+  await page.evaluate(() => vtHeute()); await ansicht("Einfach: Uni-Start wiederholen", () => { vtCourse.open("uni"); vtTagschritt(); vtCourse.uniRepeat(); }, null, 400);
+  await page.evaluate(() => vtHeute()); await ansicht("Einfach: Lernkarten wiederholen", () => { vtTagschritt(); vtCourse.trainCards(); }, null, 400);
+  await page.evaluate(() => vtHeute()); await ansicht("Einfach: Update-Hinweis", () => vtShowUpdate()); await page.evaluate(() => document.querySelectorAll(".vt-bar").forEach((e) => e.remove()));
+  await ansicht("Heute geschafft", () => { userStats.schalterTag = userStats.schalterWdh = dayStamp(); vtHeute(); });
+  await ansicht("Heute Übung", () => startSession("unlearned_only", vtNewCandidates(2), "new"));
+  await ansicht("Heute Lernpfad", () => window.vtCourse.open("course"), null, 600);
+  await page.evaluate(() => vtAnsicht("alle"));
   await page.evaluate(() => window.vtCourse.open("course")); await page.waitForTimeout(400);
   await ansicht("Lektion", () => { const b = [...document.querySelectorAll("button")].find((x) => /LEKTION STARTEN/i.test(x.innerText)); if (b) b.click(); }, null, 700);
   await ctx.close();

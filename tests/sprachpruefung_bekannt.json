@@ -1065,6 +1065,21 @@
    "text": "the cat eats fish",
    "stelle": "the",
    "grund": "Antwortbaustein bzw. Wortfolge zum Ordnen, kein ganzer Satz (geprüft am 21.12.2026)"
-  }
+  },
+  {
+   "sprache": "de",
+   "regel": "DE_CASE",
+   "text": "Bitte wenden Sie sich an das Global Office.",
+   "stelle": "Global",
+   "grund": "Eigenname (Global Office der Hochschule) (geprüft am 22.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Bewerbung über uni-assist",
+   "stelle": "uni-assist",
+   "grund": "Eigenname (Verein uni-assist) (geprüft am 22.12.2026)"
+  },
+  {"sprache": "en", "regel": "UPPERCASE_SENTENCE_START", "text": "for ten minutes", "stelle": "for", "grund": "Satzstück aus einer Lücken-Übung (___ ten minutes), kein ganzer Satz, deshalb klein (geprüft am 22.12.2026)"}
  ]
 }

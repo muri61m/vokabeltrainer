@@ -4,6 +4,10 @@
 //
 // Aufruf: node tests/sprachpruefung.mjs [datei.html] [--server http://127.0.0.1:8081] [--nur-texte]
 //   --nur-texte  nur die Texte zählen, LanguageTool nicht fragen
+//   --club       statt der Texte des VokabelTrainers die des English Club (gelb/index.html) prüfen: Karten, Beispielsätze,
+//                Lesetexte, Verben und eine feste Auswahl der Grammatikaufgaben mit eingesetzter Lösung, in der jedes Wort und
+//                jeder Bauplan vorkommt (tests/club_texte.mjs). Gemischte Texte (Deutsch mit englischen Wörtern) prüft club_inhalt.mjs.
+//                Eigene Fehlalarm-Liste tests/sprachpruefung_club_bekannt.json, Ergebnis in ergebnis/sprachpruefung_club*
 // Ergebnis:  ergebnis/sprachpruefung.md (Liste der neuen Funde für die Meldung unter „Issues“)
 //            ergebnis/sprachpruefung_alle.json (alle Funde, auch die bekannten)
 // Rückgabe: 0 = keine neuen Funde · 1 = neue Funde · 2 = Prüfung lief nicht
@@ -12,17 +16,20 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { clubTexte, aufgabenAuswahl, satzMitLoesung } from "./club_texte.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
-const datei = path.resolve(args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--server") || path.join(ROOT, "index.html"));
+const CLUB = args.includes("--club");
+const datei = path.resolve(args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--server") || path.join(ROOT, CLUB ? "gelb/index.html" : "index.html"));
 const SERVER = (opt("--server") || process.env.LT_SERVER || "http://127.0.0.1:8081").replace(/\/$/, "");
 const NUR_TEXTE = args.includes("--nur-texte");
 const AUS = path.join(ROOT, "ergebnis");
-const BEKANNT_DATEI = path.join(ROOT, "tests", "sprachpruefung_bekannt.json");
+const BEKANNT_DATEI = path.join(ROOT, "tests", "sprachpruefung_bekannt.json"), CLUB_BEKANNT = path.join(ROOT, "tests", "sprachpruefung_club_bekannt.json");
+const ERGEBNIS = CLUB ? "sprachpruefung_club" : "sprachpruefung";
 const SPRACHE = { en: "en-GB", de: "de-DE" };
 
 const fehler = (text) => { console.error("Sprachprüfung lief nicht: " + text); process.exit(2); };
@@ -30,7 +37,18 @@ const fehler = (text) => { console.error("Sprachprüfung lief nicht: " + text); 
 // 1. Lerntexte aus der App holen
 let texte, version;
 const browser = await chromium.launch();
-try {
+if (CLUB) try {
+  const d = await clubTexte(browser, datei), q = (s) => "English Club, " + s, ganz = (s) => /[.!?…][”“’"]?$/.test(s);
+  texte = d.karten.flatMap((k) => [[q("Karte „" + k.wort + "“"), "en", k.wort, false], [q("Karte „" + k.wort + "“"), "de", k.de, false], [q("Karte „" + k.wort + "“"), "en", k.satzEn, true], [q("Karte „" + k.wort + "“"), "de", k.satzDe, true]]);
+  for (const x of aufgabenAuswahl(d)) if (x.thema !== 7) { const s = satzMitLoesung(x); texte.push([q("Grammatik " + x.thema + " „" + x.titel + "“"), "en", s, ganz(s)]); } // Thema 7: Lösung ist „bleibt“ oder „kann weg“
+  for (const x of d.texte) if (x.lang !== "mix") texte.push([q(x.quelle), x.lang, x.text, x.lang === "en"]);
+  for (const v of d.verben) texte.push([q("Verb „" + v.grund + "“"), "de", v.de, false]);
+  version = "English Club";
+} catch (e) {
+  await browser.close();
+  fehler(e && e.message || String(e));
+}
+else try {
   const page = await browser.newPage();
   await page.goto(pathToFileURL(datei).href);
   await page.waitForFunction(() => typeof vtContentTexts === "function" && typeof window.vtCourseCheck === "function", null, { timeout: 30000 });
@@ -59,13 +77,15 @@ const liste = [...eintraege.values()];
 const zahl = (n) => n.toLocaleString("de-DE");
 const anzahl = { en: liste.filter((x) => x.lang === "en").length, de: liste.filter((x) => x.lang === "de").length };
 console.log(`Sprachprüfung (LanguageTool) · App-Version ${version ?? "?"} · ${zahl(texte.length)} Lerntexte, davon verschieden: Englisch ${zahl(anzahl.en)}, Deutsch ${zahl(anzahl.de)}`);
-if (anzahl.en < 3000 || anzahl.de < 3000) fehler(`zu wenige Texte gefunden (Englisch ${anzahl.en}, Deutsch ${anzahl.de}); die Sammlung in der App ist vermutlich kaputt`);
+const MINDEST = CLUB ? 8000 : 3000;
+if (anzahl.en < MINDEST || anzahl.de < MINDEST) fehler(`zu wenige Texte gefunden (Englisch ${anzahl.en}, Deutsch ${anzahl.de}); die Sammlung in der App ist vermutlich kaputt`);
 if (NUR_TEXTE) process.exit(0);
 
 // 2. Einstellungen und bekannte Fehlalarme
 let cfg;
 try { cfg = JSON.parse(fs.readFileSync(BEKANNT_DATEI, "utf8")); } catch (e) { fehler("tests/sprachpruefung_bekannt.json nicht lesbar: " + e.message); }
 const aus = cfg.abgeschaltet || {};
+if (CLUB) try { cfg.bekannt = JSON.parse(fs.readFileSync(CLUB_BEKANNT, "utf8")).bekannt; } catch (e) { fehler("tests/sprachpruefung_club_bekannt.json nicht lesbar: " + e.message); }
 const schluessel = (f) => [f.sprache, f.regel, f.text, f.stelle].join("\u0000");
 const bekannt = new Map((cfg.bekannt || []).map((b) => [schluessel(b), b]));
 
@@ -131,7 +151,7 @@ const neu = funde.filter((f) => !bekannt.has(schluessel(f)));
 const gefunden = new Set(funde.map(schluessel));
 const erledigt = [...bekannt.values()].filter((b) => !gefunden.has(schluessel(b)));
 fs.mkdirSync(AUS, { recursive: true });
-fs.writeFileSync(path.join(AUS, "sprachpruefung_alle.json"), JSON.stringify({ version, funde }, null, 1));
+fs.writeFileSync(path.join(AUS, ERGEBNIS + "_alle.json"), JSON.stringify({ version, funde }, null, 1));
 
 const nachRegel = {};
 for (const f of funde) nachRegel[f.sprache + " " + f.regel] = (nachRegel[f.sprache + " " + f.regel] || 0) + 1;
@@ -140,18 +160,20 @@ if (erledigt.length) console.log(`Hinweis: ${erledigt.length} Einträge der Fehl
 for (const [k, n] of Object.entries(nachRegel).sort((a, b) => b[1] - a[1]).slice(0, 40)) console.log(`  ${String(n).padStart(5)}  ${k}`);
 
 const md = [];
-md.push(`LanguageTool ${cfg.languagetool || ""} hat in den Lerntexten (App-Version ${version ?? "?"}) **${neu.length} neue Hinweise** gefunden.`);
+md.push(`LanguageTool ${cfg.languagetool || ""} hat in ${CLUB ? "den Texten des English Club" : `den Lerntexten (App-Version ${version ?? "?"})`} **${neu.length} neue Hinweise** gefunden.`);
 md.push("", `Geprüft: Englisch ${zahl(anzahl.en)} und Deutsch ${zahl(anzahl.de)} verschiedene Texte in ${sek} s. Bekannte, von Hand geprüfte Fehlalarme: ${zahl(funde.length - neu.length)}.`);
-if (neu.length) md.push("", "Jeden Hinweis nach KORREKTUR.md prüfen: echter Fehler → korrigieren (mit Begründung). Kein Fehler → den Eintrag unter „Fehlalarm-Eintrag“ mit kurzem Grund in `tests/sprachpruefung_bekannt.json` unter `bekannt` aufnehmen.", "");
-neu.slice(0, 120).forEach((f, i) => {
+if (neu.length && CLUB) md.push("", "Jeden Hinweis nach KORREKTUR.md („English Club“) prüfen: echter Fehler → in `gelb/index.html` berichtigen. Kein Fehler → den Eintrag am Zeilenende mit kurzem Grund in `tests/sprachpruefung_club_bekannt.json` aufnehmen.", "");
+else if (neu.length) md.push("", "Jeden Hinweis nach KORREKTUR.md prüfen: echter Fehler → korrigieren (mit Begründung). Kein Fehler → den Eintrag unter „Fehlalarm-Eintrag“ mit kurzem Grund in `tests/sprachpruefung_bekannt.json` unter `bekannt` aufnehmen.", "");
+if (CLUB) neu.slice(0, 150).forEach((f, i) => md.push(`${i + 1}. ${f.quelle.replace("English Club, ", "")} · ${f.sprache} ${f.regel} · Stelle „${f.stelle}“ in „${f.text}“ · ${f.hinweis}${f.vorschlag.length ? " → " + f.vorschlag.join(" / ") : ""} · \`${JSON.stringify({ sprache: f.sprache, regel: f.regel, text: f.text, stelle: f.stelle, grund: "…" })}\``));
+else neu.slice(0, 120).forEach((f, i) => {
   md.push(`### ${i + 1}. ${f.sprache === "en" ? "Englisch" : "Deutsch"} · ${f.regel} (${f.kategorie})`);
   md.push(`- Quelle: ${f.quelle}${f.weitere ? ` (und ${f.weitere} weitere Stellen mit demselben Text)` : ""}`);
   md.push(`- Text: „${f.text}“`);
   md.push(`- Stelle: „${f.stelle}“ · Hinweis: ${f.hinweis}${f.vorschlag.length ? ` · Vorschlag: ${f.vorschlag.map((v) => `„${v}“`).join(", ")}` : ""}`);
   md.push("- Fehlalarm-Eintrag: `" + JSON.stringify({ sprache: f.sprache, regel: f.regel, text: f.text, stelle: f.stelle, grund: "…" }) + "`", "");
 });
-if (neu.length > 120) md.push(`… und ${neu.length - 120} weitere (vollständige Liste: \`node tests/sprachpruefung.mjs\` auf GitHub, Datei ergebnis/sprachpruefung_alle.json).`);
-fs.writeFileSync(path.join(AUS, "sprachpruefung.md"), md.join("\n") + "\n");
+if (neu.length > (CLUB ? 150 : 120)) md.push(`… und ${neu.length - (CLUB ? 150 : 120)} weitere (sie erscheinen, sobald die ersten erledigt sind).`);
+fs.writeFileSync(path.join(AUS, ERGEBNIS + ".md"), process.env.PROBE ? `${neu.length} neu von ${funde.length}\n` + neu.map((f) => [f.sprache, f.regel, f.stelle, f.text, f.vorschlag[0] || "", f.satz ? 1 : 0].join("|")).join("\n") : md.join("\n") + "\n");
 if (neu.length) {
   console.log("\nNeue Hinweise:");
   for (const f of neu.slice(0, 300)) console.log(`- [${f.sprache}] ${f.regel}: „${f.stelle}“ in „${f.text}“ – ${f.hinweis}`);

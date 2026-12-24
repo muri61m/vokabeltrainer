@@ -81,8 +81,8 @@ const ergebnis = []; let grund = null;
 try {
   const page = await browser.newPage(); const fehler = [];
   page.on("pageerror", (e) => fehler.push(e.message));
-  await page.route("http://gegenprobe.test/**", (r) => r.request().url().endsWith("/index.html") ? r.fulfill({ contentType: "text/html; charset=utf-8", body: html }) : r.fulfill({ status: 404, body: "" }));
-  await page.goto("http://gegenprobe.test/index.html");
+  await page.route("http://gegenprobe.test/**", (r) => r.request().url().includes("/index.html") ? r.fulfill({ contentType: "text/html; charset=utf-8", body: html }) : r.fulfill({ status: 404, body: "" }));
+  await page.goto("http://gegenprobe.test/index.html?direkt");
   await page.waitForFunction(() => typeof runDiagnostics === "function" && typeof vtLangResult === "function" && typeof window.vtCourseCheck === "function", null, { timeout: 30000 });
   await page.waitForTimeout(2500);
   const saetze = await page.evaluate(() => Object.entries(DB.examples).filter(([, v]) => Array.isArray(v) && v[0] && v[1]).map(([k, v]) => [k, v[0], v[1]]));

@@ -4,7 +4,7 @@
   "short_name": "Vokabeln",
   "description": "Englisch lernen von A1 bis C2 mit Uni-Start – auf Deutsch erklärt, auch offline nutzbar.",
   "lang": "de",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

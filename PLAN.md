@@ -1,0 +1,44 @@
+# Plan: schneller und einfacher Englisch lernen
+
+Ziel: Ein Anfänger (A1) kann am Uni-Schalter Fragen verstehen und antworten, mit etwa 15 bis 20 Minuten am Tag.
+Beauftragt von Murat am 22.12.2026. Jede Etappe wird einzeln gebaut, doppelt geprüft und veröffentlicht.
+
+## Ausgangslage (gemessen am 22.12.2026)
+
+- Auf „Üben“ waren 49 Knöpfe zu sehen, im Menü 28 weitere.
+- Wiederholungen standen an vier Orten: Tagesplan, Schalter-Schnellkurs, Uni-Start, Lernpfad.
+- Neue Wörter kamen in allgemeiner Reihenfolge („Mitbewohner“, „Spitzname“), nicht passend zum Beruf.
+- Grammatik wurde nicht an den Sätzen erklärt, die man am Schalter braucht.
+- Technische Fehler wurden nur gemeldet, nicht behoben.
+
+## Etappen
+
+| Nr. | Etappe | Woran man den Erfolg erkennt | Stand |
+|---|---|---|---|
+| 1 | Einfache Ansicht „☀️ Heute“: ein Knopf führt durch den Tag | höchstens 16 Knöpfe, höchstens 5 Schritte | fertig |
+| 2 | Wörter für den Schalter zuerst (60 Wörter, A1/A2) | „card“ unter den ersten 20 neuen Wörtern | fertig |
+| 3 | Technische Fehler automatisch korrigieren, mit engen Grenzen | KORREKTUR.md, Schritt T | fertig |
+| 4 | Grammatik an den eigenen Schalter-Sätzen: 8 Muster wie „Could you …?“, „… is missing“, „I’ll …“, je 3 Minuten | jedes Muster mit kurzer Regel in einfachen Worten, Beispielen und Übung; eigener Schritt in „Heute“ | fertig |
+| 5 | Wiederholungen aus Uni-Start und Lernpfad in „Heute“ sammeln | ein Schritt für Schalter, Uni-Start und Lernpfad | fertig |
+| 6 | Sprechen prüfen: Die App hört zu und zeigt, welche Wörter ankamen | freiwillig, funktioniert auch ohne Mikrofon | fertig |
+| 7 | Wochen-Check: 10 Fragen vom Schalter, Ergebnis im Vergleich zur Vorwoche | sichtbarer Fortschritt, schwache Sätze kommen öfter | fertig |
+| 8 | Lernmethoden aus der Forschung: neue Sätze zweimal mit Abstand abrufen, Abendrunde und Morgen-Start, Wenn-dann-Pläne, wechselnde Stimmen, Blitzrunde, Rückblick nach dem Dienst | jede Methode als eigener Prüfpunkt, Tag bleibt bei etwa 15 bis 20 Minuten | fertig |
+| 9 | Fokus auf Lernen (beauftragt am 23.12.2026): beim Öffnen eine Aufgabe und ein Knopf, beim Lernen eine Sache je Bildschirm, der Uni-Stoff als ein Weg mit 5 Schritten, drei Bereiche unten | höchstens 4 Knöpfe auf der Startseite, beim Lernen kein Menü, klares Ende „Für heute geschafft“ | fertig |
+| 10 | Zurück zur gewohnten Ansicht (beauftragt am 23.12.2026): Die App startet immer in der normalen Ansicht wie vor Etappe 1, die einfache gibt es nur über den Knopf „☀️ Einfache Ansicht“ | Startseite wie Version 14, dazu genau ein neuer Knopf; „← Normale Ansicht“ und Zurück-Taste führen zurück | fertig |
+| 11 | Verstehen-Training (beauftragt am 23.12.2026): dieselbe Frage in acht statt zwei Formulierungen je Thema, Tempo steigt mit dem Können, Nachfragen als richtige Antwort, schwere Sätze, die danach einfacher gesagt werden | 96 Hörsätze, 10 schwere; ein Knopf im Schnellkurs, keiner auf der Startseite | fertig |
+| 12 | English Club ausbauen (beauftragt am 24.12.2026): Buchstabenvergleich beim Schreiben, Medaillen, Croissant-Stunde, „⚑ Melden“, Sammelkarten, ein Beispielsatz je Karte. Nur eigene Texte und Bilder | `tests/club.mjs` grün, Sätze zu allen 5.104 Karten (A1 bis C2), LanguageTool ohne neue Hinweise | fertig (24.12.2026) |
+
+### Quellen zu Etappe 8
+
+- Abrufen und verteilt üben: Dunlosky u. a. 2013, https://www.kent.edu/kent/news/success/all-study-strategies-not-created-equal-according-kent-state-researchers
+- Lernen, schlafen, wiederlernen: Mazza u. a. 2016, https://www.bps.org.uk/research-digest/faster-learning-and-longer-retention-interleave-study-sessions-sleep
+- Wenn-dann-Pläne: Gollwitzer und Sheeran 2006, https://cancercontrol.cancer.gov/brp/research/constructs/implementation-intentions
+- Mehrere Stimmen (kleiner, uneinheitlicher Vorteil): https://experts.umn.edu/en/publications/the-role-of-talker-variability-in-nonnative-phonetic-learning-a-s/
+- Blitzrunde und Rückblick sind eigene Ideen für den Schalter, ohne Studie dazu. Die Studien betreffen nicht genau diese Lerngruppe: Wenn-dann-Pläne sind für das Erreichen von Zielen belegt, nicht für Vokabeln; die Studien zu mehreren Stimmen betreffen das Lernen von Lauten, nicht ganze Sätze.
+
+## Regeln für jede Etappe
+
+- Kein Lernstand geht verloren.
+- Die App startet in der normalen Ansicht. Die einfache Ansicht bleibt ein Knopf und wird nicht wieder zur Startseite, außer Murat wünscht es. Aussehen und Aufbau der normalen Ansicht bleiben gleich.
+- Texte in einfachem Deutsch, britisches Englisch.
+- Eigene Prüfpunkte, alle Tests grün, unabhängige Zweitprüfung, Live-Abgleich.

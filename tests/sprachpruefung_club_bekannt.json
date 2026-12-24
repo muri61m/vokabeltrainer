@@ -1,0 +1,75 @@
+{
+ "hinweis": "Geprüfte Fehlalarme für die Beispielsätze des English Club (node tests/sprachpruefung.mjs --club). Abgeschaltete Regeln stehen in tests/sprachpruefung_bekannt.json.",
+ "bekannt": [
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wir wohnen in der Garden Street 41.",
+   "stelle": "Street",
+   "grund": "englischer Straßenname (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "Of course you can come.",
+   "stelle": "course",
+   "grund": "„of course“ am Satzanfang steht in kurzen Sätzen ohne Komma (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "NO_COMMA_BEFORE_SO",
+   "text": "I cooked, so you can do the washing-up.",
+   "stelle": ",",
+   "grund": "„so“ leitet hier eine Folge ein („deshalb“), das Komma ist richtig (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "OPEN_TO_PAGE",
+   "text": "Open your books at page ten.",
+   "stelle": "at",
+   "grund": "britisches Englisch: „open your books at page …“ (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "OPEN_TO_PAGE",
+   "text": "Please open your books at page thirty-three.",
+   "stelle": "at",
+   "grund": "britisches Englisch: „open your books at page …“ (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Das Englische macht einen feinen Unterschied zwischen „house“ und „home“.",
+   "stelle": "house",
+   "grund": "zitiertes englisches Wort (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Das Englische macht einen feinen Unterschied zwischen „house“ und „home“.",
+   "stelle": "home",
+   "grund": "zitiertes englisches Wort (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "PRAEP_GEN",
+   "text": "Lass uns wegen ein paar Pence keine Haarspalterei betreiben.",
+   "stelle": "wegen ein",
+   "grund": "„ein paar“ (einige) wird nicht gebeugt (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "PRP_DAT_AKK",
+   "text": "Die Studierenden müssen ein Bauernhaus in Wales entwerfen.",
+   "stelle": "in",
+   "grund": "Eigenname „Wales“, der Fall ist richtig (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "PRP_DAT_AKK",
+   "text": "Meine Tante möchte ein Bauernhaus in Wales mieten.",
+   "stelle": "in",
+   "grund": "Eigenname „Wales“, der Fall ist richtig (geprüft am 24.12.2026)"
+  }
+ ]
+}
