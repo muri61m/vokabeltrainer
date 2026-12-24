@@ -6415,6 +6415,7 @@ function gfSeite(){
 
 /* --- Version und Neuigkeiten: [Version, Datum, Text], Neues nach oben. Die Nummer ist dieselbe wie im VokabelTrainer (Anzahl der Zeilen in VT_NEU). --- */
 const NEU=[
+ [30,'2026-12-24','„Eigene Listen“ liest jetzt auch Dateien, in denen die Kapitel als Überschriften in eckigen Klammern stehen, zum Beispiel [Unit 1 - Station 1].'],
  [29,'2026-12-24','Neu: „Speed“ mit Tempo und Uhr, „Blitz“ auch zum Schreiben und Hören, „Testarten“ mit deinen Bestwerten je Kapitel, Karteikarten zum Blättern und Sticker rund um dein Tier. Beim Test wählst du jetzt 5, 10, 15, 20 oder alle Vokabeln.'],
  [28,'2026-12-24','Neu: „Eigene Listen“. Lade Vokabeln aus deinem Schulbuch vom Gerät und übe sie wie jedes andere Kapitel. Die Liste bleibt auf deinem Gerät.'],
  [27,'2026-12-24','Neu: „Lückensätze“ mit allen Beispielsätzen, „Grammatikfehler“ zum Wiederholen und diese Seite mit Version und Neuigkeiten.'],
@@ -6702,15 +6703,30 @@ function listenPruefen(x){
  return aus
 }
 /* Datei: eine Zeile je Wort, Spalten mit Tabulator getrennt. Die letzten zwei sind Englisch und Deutsch, davor dürfen Liste, Einheit und Kapitel stehen. */
+/* Statt der Spalten gehen auch Überschriften: „[Unit 1 - Station 1]“ beginnt ein Kapitel, eine Zeile nach „=====“ eine neue Liste. Übliche Kürzel wie „U1 - S1“ werden ausgeschrieben. */
+const ABK={U:'Unit',S:'Station',PU:'Pick-up',AC:'Across cultures',TS:'Text smart',CI:'Check-in',CO:'Check-out',SK:'Skills',ST:'Story',UT:'Unit task',IN:'Introduction',OP:'Options'}
+function kapitelKopf(s){
+ let [e,...r]=s.split(/\s+[-–]\s+/),k=r.join(' – '),m=e.match(/^(?:(U|AC|TS)(\d+)|(PU)([A-Z]))$/);if(!m)return [e,k]
+ let j=k.match(/^(S(?=\d)|CI|CO|SK|ST|UT|IN|OP)(\d*)(?:\/C)?$/)
+ return [ABK[m[1]||m[3]]+' '+(m[2]||m[4]),j?ABK[j[1]]+(j[1]=='S'?' '+j[2]:'')+' ('+j[1]+j[2]+')':k]
+}
 function listenAusText(text,name){
- let Z=text.replace(/^\ufeff/,'').split(/\r?\n/).map(z=>z.split('\t').map(x=>x.trim())),n=Math.max(...Z.map(z=>z.reduce((m,x,i)=>x?i+1:m,0))),aus=new Map,ohne=0
+ let Z=text.replace(/^\ufeff/,'').split(/\r?\n/).map(z=>z.split('\t').map(x=>x.trim())),n=Math.max(...Z.map(z=>z.reduce((m,x,i)=>x?i+1:m,0))),aus=new Map,ohne=0,titel='',kopf=null,strich=false,warTitel=false
  if(n>1)for(let z of Z){
-  if(!z.some(x=>x))continue
+  let voll=z.filter(x=>x),s=voll[0];if(!s)continue
+  if(voll.length==1){
+   if(/^[=\-–_*#~]{3,}$/.test(s)){strich=!warTitel;warTitel=false;continue}
+   let m=s.match(/^\[(.+)\]$/);if(m){kopf=kapitelKopf(m[1].trim());strich=warTitel=false;continue}
+   if(strich){titel=s==s.toUpperCase()?s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu,(x,a,b)=>a+b.toUpperCase()):s;kopf=null;strich=false;warTitel=true;continue}
+  }
+  strich=warTitel=false
   let en=z[n-2],de=z[n-1];if(!en||!de){ohne++;continue}
   if(/englis/i.test(en)&&/deutsch|german/i.test(de)&&!aus.size)continue
-  let l=z[n-5]||name,k=[z[n-4]||'',z[n-3]||''],id=k.join('|');aus.has(l)||aus.set(l,new Map);let m=aus.get(l);m.has(id)||m.set(id,[...k,[]]);m.get(id)[2].push([en,de])
+  let l=z[n-5]||titel||name,k=[z[n-4]||kopf?.[0]||'',z[n-3]||kopf?.[1]||''],id=k.join('|');aus.has(l)||aus.set(l,new Map);let m=aus.get(l);m.has(id)||m.set(id,[...k,[]]);m.get(id)[2].push([en,de])
  }
- return {listen:listenPruefen([...aus].map(([n,m])=>({n,k:[...m.values()]}))),ohne}
+ /* winzige Kapitel aus Überschriften (unter 4 Wörtern) kommen zum Kapitel davor */
+ const zusammen=K=>{let a=[];for(let k of K){let v=a.at(-1);if(kopf&&k[2].length<4&&v&&v[0]==k[0]&&v[1]&&k[1]){v[1]+=' + '+k[1];v[2].push(...k[2])}else a.push(k)}return a}
+ return {listen:listenPruefen([...aus].map(([n,m])=>({n,k:zusammen([...m.values()])}))),ohne}
 }
 function listenSichern(){try{localStorage.setItem(listenKey,JSON.stringify(listen));return true}catch{return false}}
 const listenZahl=l=>new Set(l.k.flatMap(k=>k[2].map(z=>z.join('|')))).size,kartenWort=n=>fmt(n)+(n==1?' Karte':' Karten')
@@ -6781,7 +6797,7 @@ function eigenErlaubt(a,w){
 function listenZeile(n){let b=baum[n],k=b.w.filter(due).length;return line('📗',listen[n].n,kartenWort(b.w.length)+' · '+Math.round(100*b.w.filter(learnt).length/b.w.length)+' % ab Phase 2'+(k?'<br><span class="badge">🔄 '+k+' wiederholen</span>':''),'listenSeite('+n+')','chapter')}
 function listenZeilen(){return '<label>Eigene Listen</label>'+listen.map((l,n)=>listenZeile(n)).join('')+line('📥',listen.length?'Weitere Liste laden':'Vokabelliste laden',listen.length?'Bleibt auf deinem Gerät':'Zum Beispiel aus deinem Schulbuch · bleibt auf deinem Gerät','listenLaden()','chapter')}
 function listenLaden(){
- page('Eigene Listen','home(0)','<h1 class="red">📥 Eigene Listen</h1><p>Lade eine Vokabelliste von deinem Gerät und übe sie wie jedes andere Kapitel. Die Liste bleibt in diesem Browser und in deiner Sicherung. Sie wird nicht ins Internet geschickt.</p><label for="listenDatei">Vokabelliste öffnen</label><input id="listenDatei" type="file" accept=".txt,.tsv,.csv,text/plain,text/tab-separated-values" onchange="listenLesen(this)"><p id="listenMsg" role="status"></p>'+(listen.length?'<label>Auf diesem Gerät</label>'+listen.map((l,n)=>listenZeile(n)).join(''):'')+'<details class="regeln notice"><summary>So sieht eine eigene Datei aus</summary><p>Schreib die Wörter in eine Tabelle: links Englisch, rechts Deutsch, je Zeile ein Wort. Speichere sie als Textdatei mit Tabulatoren (in Excel: „Text (Tabstopp-getrennt)“).</p><p>Mehrere Bedeutungen trennst du mit einem Semikolon: <b>still; ruhig; leise</b></p><p>Vor den beiden Spalten dürfen noch Liste, Einheit und Kapitel stehen.</p></details>')
+ page('Eigene Listen','home(0)','<h1 class="red">📥 Eigene Listen</h1><p>Lade eine Vokabelliste von deinem Gerät und übe sie wie jedes andere Kapitel. Die Liste bleibt in diesem Browser und in deiner Sicherung. Sie wird nicht ins Internet geschickt.</p><label for="listenDatei">Vokabelliste öffnen</label><input id="listenDatei" type="file" accept=".txt,.tsv,.csv,text/plain,text/tab-separated-values" onchange="listenLesen(this)"><p id="listenMsg" role="status"></p>'+(listen.length?'<label>Auf diesem Gerät</label>'+listen.map((l,n)=>listenZeile(n)).join(''):'')+'<details class="regeln notice"><summary>So sieht eine eigene Datei aus</summary><p>Schreib die Wörter in eine Tabelle: links Englisch, rechts Deutsch, je Zeile ein Wort. Speichere sie als Textdatei mit Tabulatoren (in Excel: „Text (Tabstopp-getrennt)“).</p><p>Mehrere Bedeutungen trennst du mit einem Semikolon: <b>still; ruhig; leise</b></p><p>Vor den beiden Spalten dürfen noch Liste, Einheit und Kapitel stehen. Oder du schreibst Überschriften in eckigen Klammern über die Wörter: <b>[Unit 1 - Station 1]</b></p></details>')
 }
 async function listenLesen(input){
  let f=input.files[0];if(!f)return
