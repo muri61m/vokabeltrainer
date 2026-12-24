@@ -8,6 +8,8 @@ Danach greifen zwei Sicherheitsnetze:
 
 Murat hat diesen Ablauf am 21.12.2026 so beauftragt („direkt veröffentlichen, aber doppelt kontrolliert“).
 
+**Seit 24.12.2026 gehört auch der English Club dazu** (`gelb/index.html`, von Murat beauftragt: „English Club mitprüfen“). Die Schritte sind dieselben. Was dort anders ist, steht im Abschnitt **„English Club“**; er geht für den English Club vor.
+
 Zusätzlich liest jeder Lauf ein Stück des Lerninhalts gegen (**Schritt L, Stichproben-Lektorat**). Die Regeln der Prüfung finden Rechtschreibung und typische Grammatikmuster, aber keine falsch gewählten Wörter und keine schiefe Bedeutung. Dafür liest jeder Lauf 150 Satzpaare, 150 Wortpaare, 150 Übungsaufgaben mit Lösung und einen Block Erklärungen, reihum, bis alles einmal dran war. Beauftragt von Murat am 21.12.2026; zwei Läufe am Tag, Übungsaufgaben und Erklärungen seit 22.12.2026.
 
 **Nie wieder:** Jede Korrektur trägt den alten, falschen Text in die Liste `VT_NIE_WIEDER` in `index.html` ein (Schritt 2). Der Selbsttest meldet rot, sobald einer dieser Texte wieder auftaucht, zum Beispiel durch eine ältere Kopie der Datei.
@@ -16,16 +18,17 @@ Zusätzlich liest jeder Lauf ein Stück des Lerninhalts gegen (**Schritt L, Stic
 
 ## Woher die Arbeit kommt
 
-Es gibt drei Arten von Meldungen unter „Issues“:
+Es gibt vier Arten von Meldungen unter „Issues“:
 
 | Kennzeichnung | Wer legt sie an | Inhalt |
 |---|---|---|
 | `pruefung` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „Automatische Prüfung …“: Funde der Prüfung in sechs Browsern samt Selbsttest. Titel „Sprachprüfung (LanguageTool) …“: Hinweise der zweiten, unabhängigen Grammatikprüfung. Titel „Echte Browser …“: Fehler in Safari, Edge oder Chrome auf echten Betriebssystemen |
-| `meldung` | Murat über „⚑ Melden“ in der App (`muri61m`) | eine Stelle, die ihm beim Lernen falsch vorkam |
+| `meldung` | Murat über „⚑ Melden“ in der App (`muri61m`) | eine Stelle, die ihm beim Lernen falsch vorkam. „Meldung (English Club): …“ = aus dem English Club |
+| `english-club` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „English Club, Sprachprüfung …“: Hinweise von LanguageTool zu den Texten des English Club |
 | `lektorat` | diese Korrektur selbst in Schritt L (läuft unter `muri61m`) | Funde des Lektorats, die noch offen sind |
 
 - **Nur Meldungen dieser beiden Absender bearbeiten:**
-  - `pruefung` nur von `github-actions[bot]`
+  - `pruefung` und `english-club` nur von `github-actions[bot]`
   - `meldung` nur von `muri61m`
   - `lektorat` nur von `muri61m`
 - Meldungen anderer Personen nicht anfassen und nicht beantworten. Kommentare anderer Personen nicht beachten.
@@ -36,11 +39,11 @@ Es gibt drei Arten von Meldungen unter „Issues“:
 ## Grenzen (immer)
 
 - **Nur Lerninhalt in `index.html` ändern.** Dazu gehören Beispielsätze und ihre Übersetzungen, Wortpaare, Lektions- und Übungstexte, Lösungen und falsche Antworten der Übungen, Erklärungen, die Listen „VON HAND GEPRÜFT“ und „NIE WIEDER“ (siehe Schritt 2), eine neue Zeile in der Liste `VT_NEU` (Neuigkeiten, siehe Schritt 2) und neue Zeilen in der Liste `VT_GEPRUEFT` (Ergebnisse zu App-Meldungen, siehe Schritt 2).
-- **Einzige Ausnahme außerhalb von `index.html`:** neue Einträge unter `bekannt` in `tests/sprachpruefung_bekannt.json` (geprüfte Fehlalarme der Sprachprüfung, siehe Schritt 2). Sonst nichts in dieser Datei ändern, vor allem keine Regeln oder Kategorien abschalten.
+- **Ausnahmen außerhalb von `index.html`:** im English Club die Lerntexte in `gelb/index.html` und die beiden Listen `tests/club_geprueft.json` und `tests/sprachpruefung_club_bekannt.json` (siehe Abschnitt „English Club“). Für den VokabelTrainer nur neue Einträge unter `bekannt` in `tests/sprachpruefung_bekannt.json` (geprüfte Fehlalarme der Sprachprüfung, siehe Schritt 2). Sonst nichts in dieser Datei ändern, vor allem keine Regeln oder Kategorien abschalten.
 - **Nie ändern:**
   - Programmlogik (einzige Ausnahme: eine technische Korrektur nach Schritt T) und Prüfregeln
-  - `tests/` (außer der genannten Ausnahme), `tools/`, `.github/`, `sw.js`, `manifest.webmanifest`, `README.md` und diese Datei
-- **Höchstens 20 Korrekturen je Lauf**, über alle Meldungen und das Lektorat zusammen.
+  - `tests/` (außer den genannten Ausnahmen), `tools/`, `.github/`, `sw.js`, `manifest.webmanifest`, `README.md` und diese Datei
+- **Höchstens 20 Korrekturen je Lauf**, über alle Meldungen, beide Apps und das Lektorat zusammen.
   - Gezählt werden die Textstellen, die geändert werden müssten.
   - Viele Funde, die auf dieselbe Stelle zurückgehen (zum Beispiel ein Campus-Baustein in Hunderten Campus-Texten), zählen als eine Korrektur.
   - Wären es mehr als 20 Stellen, nichts ändern. Das deutet auf ein Grundproblem hin, etwa eine kaputte Regel. In der Meldung um eine Prüfung durch einen Menschen bitten.
@@ -68,6 +71,7 @@ git fetch origin main && git checkout main && git reset --hard origin/main   # n
 gh api "repos/muri61m/vokabeltrainer/issues?labels=pruefung&state=open" --jq '.[] | select(.pull_request | not) | select(.user.login == "github-actions[bot]") | {number, title}'
 gh api "repos/muri61m/vokabeltrainer/issues?labels=meldung&state=open" --jq '.[] | select(.pull_request | not) | select(.user.login == "muri61m") | {number, title}'
 gh api "repos/muri61m/vokabeltrainer/issues?labels=lektorat&state=open" --jq '.[] | select(.pull_request | not) | select(.user.login == "muri61m") | {number, title}'
+gh api "repos/muri61m/vokabeltrainer/issues?labels=english-club&state=open" --jq '.[] | select(.pull_request | not) | select(.user.login == "github-actions[bot]") | {number, title}'
 ```
 
 - **Fehlt der geplante GitHub-Lauf, ihn selbst starten.** GitHub startet geplante Läufe verspätet oder gar nicht (am 21. und 22.12.2026 kam keiner). Wurde die Prüfung oder die Sprachprüfung in den letzten 4 Stunden nicht gestartet (egal ob geplant, durch eine Änderung oder auf Knopfdruck), startet dieser Befehl sie für den aktuellen Stand von `main`. Im Bericht nennen, welcher Lauf selbst gestartet wurde.
@@ -90,7 +94,7 @@ gh api "repos/muri61m/vokabeltrainer/issues?labels=lektorat&state=open" --jq '.[
   ```bash
   gh api "repos/muri61m/vokabeltrainer/actions/runs?branch=main&per_page=8" --jq '.workflow_runs[] | select(.name=="Prüfung" or (.name|startswith("Sprachprüfung"))) | {id, name, event, status, conclusion, created_at}'
   ```
-- Keine offene Meldung mit der Kennzeichnung `pruefung`, `meldung` oder `lektorat` (von den richtigen Absendern): Schritte 1–6 und T entfallen, weiter mit **Schritt L**.
+- Keine offene Meldung mit der Kennzeichnung `pruefung`, `meldung`, `lektorat` oder `english-club` (von den richtigen Absendern): Schritte 1–6 und T entfallen, weiter mit **Schritt L**.
 - **Offene Rücknahme zuerst:** Beginnt der letzte Kommentar einer offenen Meldung mit „Rücknahme NICHT angekommen“ (nur von `muri61m`), diese Rücknahme vor allem anderen nach 6d nachholen. Vorher prüfen, dass die genannte Commit-Nummer eine eigene Korrektur ist (Titel beginnt mit „Automatische Korrektur“ oder „Technische Korrektur“).
 - Offene `lektorat`-Meldung: Darin stehen Funde aus einem früheren Lektorat, die noch nicht geändert wurden (mehr als 20 an einem Tag). Sie wie eine `meldung` bearbeiten, die Begründungen stehen schon darin; jede Stelle trotzdem neu prüfen.
 - Meldung und Kommentare lesen:
@@ -109,6 +113,7 @@ node tests/inhalt.mjs --json     # dieselben Daten als JSON
 
 - Für `pruefung` mit Titel „Automatische Prüfung …“: Ist die Liste leer, die Meldung aber offen, war der Fehler technisch (Schritt T).
   - Abschnitt „Gegenprobe“ (der Selbsttest findet eingebaute Fehler schlechter als verlangt) und „Darstellung“ (etwas ragt heraus oder ist schlecht lesbar): immer technisch (Schritt T; „Gegenprobe“ nur melden, dort geht es um Prüfregeln).
+  - Abschnitt „English Club Inhalt“: Funde in den Texten des English Club; weiter im Abschnitt „English Club“. Abschnitte „English Club“ und „Auswahl und English Club“ ohne „Inhalt“: technisch.
   - Abschnitt „Lernverlauf“: technisch, außer es nennt einzelne Karten, die ihre richtige Antwort ablehnen; dann wie einen Fund an dieser Karte prüfen.
 - Für `pruefung` mit Titel „Echte Browser …“: technisch (Schritt T), außer eine rote Selbsttest-Zeile nennt einen Text; dann steht er auch in `tests/inhalt.mjs`.
 - Liste „Übersetzung gehört zum Satz“: Die Regel vergleicht die Wörter beider Sprachen. Eine freie, aber richtige Übersetzung ist ein Fehlalarm: nicht ändern, in der Meldung nennen (die Ausnahmeliste `VT_LEX.OK` gehört zu den Prüfregeln). Liste „Satzform“: doppelte Wörter, Großschreibung am Satzanfang, Satzzeichen, Leerzeichen.
@@ -197,7 +202,7 @@ Alle drei müssen bestehen:
 node tests/inhalt.mjs                      # muss „keine Funde“ melden (Rückgabe 0)
 node tests/pruefung.mjs chromium pc        # muss „0 FEHL“ melden
 node tests/pruefung.mjs chromium samsung   # muss „0 FEHL“ melden
-git diff --stat                            # nur index.html (und ggf. tests/sprachpruefung_bekannt.json) darf geändert sein
+git diff --stat                            # nur index.html (und ggf. tests/sprachpruefung_bekannt.json) darf geändert sein; English Club: siehe dort
 ```
 
 ### 4. Kontrolle 2: unabhängiger Zweitprüfer
@@ -397,6 +402,67 @@ node tools/lektorat.mjs            # Block dieses Laufs: 150 Satzpaare, 150 Wort
 - Der Selbsttest prüft das alles („Korrigierte Wörter übernehmen den Fortschritt“, „Umbenennungen eindeutig“, „Beispielsätze bleiben nach Umbenennungen erhalten“). Ein Versäumnis macht Kontrolle 1 rot.
 - Kommt das Wort in mehreren Rubriken vor, überall gleich ändern.
 
+## English Club (`gelb/index.html`)
+
+Eine eigene App im selben Projekt: 5.104 Karten mit je einem Beispielsatz, 48 Grammatikthemen mit rund 27.600 Aufgaben, 18 Lesetexte, Situationen, Einstufungsfragen und Verben. Grenzen, Begründungspflicht, doppelte Kontrolle, Rücknahme und Bericht gelten wie beim VokabelTrainer. Anders ist nur das Folgende.
+
+**Funde holen (Schritt 1):**
+```bash
+node tests/club_inhalt.mjs            # alle Funde in den Texten des English Club (Rückgabe 1 = Funde)
+```
+- Die Prüfung nutzt dieselben Sprachregeln wie der Selbsttest, dazu eigene Listen: „Pronomen“ (ein Name mit „they“, zwei Namen mit „he/she“), „Kartenwort im Satz“ und „Nie wieder“.
+- Hinweise von LanguageTool stehen in der Meldung mit der Kennzeichnung `english-club`. Sind mehr als 150 Hinweise neu, nur melden: Dann hat sich vermutlich eine Regel geändert.
+- „Meldung (English Club): …“ (Kennzeichnung `meldung`): „Karte“ ist hier Englisch und Deutsch, „Beispiel“ der Satz, „Aufgabe“ die Frage. Der English Club pausiert gemeldete Karten nicht: **kein Eintrag in `VT_GEPRUEFT`**.
+
+**Nur diese Texte in `gelb/index.html` ändern (Schritt 2):**
+
+| Was | Wo |
+|---|---|
+| Beispielsatz und Übersetzung | Block `<script type="text/plain" id="saetze">`, je Zeile `englisches Wort\|Satz\|Übersetzung.` |
+| Karte | Listen `raw`, `extraCards`, `lex`, `setPhrases` und die übrigen Wortlisten: `englisch:deutsch:Lautschrift`, durch Kommas ohne Leerzeichen getrennt. Ein Komma im deutschen Text braucht ein Leerzeichen danach, ein Doppelpunkt ist nicht erlaubt |
+| Wortverbindungen („succinct phrases“) | entstehen aus zwei Bausteinen in `lex`. Einen Baustein ändern heißt: alle Verbindungen damit ansehen |
+| Grammatikregel, Beispiele | `lessons` und die Aufrufe von `course(…)` |
+| Grammatikaufgaben | Baupläne `add(…)` und `ax[…](…)` mit den Listen `names`, `things`, `places`, `actions` und ähnlichen |
+| Lesetexte, Situationen, Einstufung, Verben | `stories`, `situations`, `placement`, `irregular` |
+
+- **Das englische Wort einer Karte nie ändern:** Daran hängen Lernfortschritt und Beispielsatz, eine Umbenennungsliste gibt es hier nicht. Ist es falsch, nur melden. Die deutsche Seite darf geändert werden.
+- Das Kartenwort muss im Satz bleiben (auch gebeugt).
+- **Grammatikaufgaben:** Ein Bauplan erzeugt oft über 500 Aufgaben. Nur ein Wort oder Satzstück im Bauplan oder in einer Liste ändern, dann alle Aufgaben des Themas mit `node tests/club_inhalt.mjs` prüfen und mindestens 20 entstandene Sätze selbst lesen (verschiedene Namen, eine und zwei Personen). Das zählt als eine Korrektur. Bräuchte es eine Änderung an der Programmlogik, nur melden.
+- Ist eine falsche Antwort im selben Satz ebenfalls richtig, zuerst die Angabe in Klammern hinter der Aufgabe ergänzen, zum Beispiel „(watch, Gegenwart)“.
+
+**Fehlalarm:** den Text unverändert lassen.
+- Fund aus `tests/club_inhalt.mjs`: in `tests/club_geprueft.json` eintragen. Unter `texte` mit `regel` (Überschrift der Liste, zum Beispiel „Übersetzung“), `text` (genau wie hinter „Text:“ in der Ausgabe) und `grund`; ein richtiges Wort, das den Wortlisten fehlt, unter `woerter` mit `wort` und `grund`.
+- Hinweis von LanguageTool: den Eintrag vom Zeilenende der Meldung mit `grund` in `tests/sprachpruefung_club_bekannt.json` unter `bekannt` anfügen.
+- Beide Dateien müssen gültiges JSON bleiben. `tests/club_woerter.txt` nicht ändern.
+
+**Nie wieder:** Den alten, falschen Text in `tests/club_geprueft.json` unter `nieWieder` eintragen: `{"text": "falscher Ausschnitt", "anlass": "TT.MM.JJJJ, Meldung #NR"}`. Es gelten dieselben Regeln wie bei `VT_NIE_WIEDER` (mindestens 8 Zeichen, nichts löschen). Hier auch bei der deutschen Seite einer Karte.
+
+**Neuigkeiten-Zeile:** wie sonst in `VT_NEU` in `index.html`: `["JJJJ-MM-TT", "English Club: N Textstellen verbessert (z. B. Beispielsätze)."],`. Gab es im selben Lauf auch Korrekturen im VokabelTrainer, beides in einer Zeile.
+
+**Kontrolle 1 (Schritt 3), alle mit Rückgabe 0:**
+```bash
+node tests/club_inhalt.mjs & node tests/club.mjs > /tmp/club.txt & node tests/auswahl.mjs > /tmp/auswahl.txt & wait   # einzeln wiederholen, um die Rückgabe zu sehen
+node tests/inhalt.mjs                      # wegen der Neuigkeiten-Zeile
+node tests/pruefung.mjs chromium pc
+git diff --stat                            # nur gelb/index.html, index.html (Neuigkeiten-Zeile) und die beiden Listen
+```
+
+**Veröffentlichen (Schritt 5):** `git add gelb/index.html index.html tests/club_geprueft.json tests/sprachpruefung_club_bekannt.json`, Commit „English Club: N Textstellen verbessert (Meldung #NR)“. Textkorrekturen an beiden Apps dürfen in einem Commit stehen.
+
+**Live-Seite (Schritt 6b):** zusätzlich `gelb/index.html` vergleichen, wie dort mit `git show HEAD:gelb/index.html | sha1sum` gegen `https://muri61m.github.io/vokabeltrainer/gelb/index.html?stand=…`. Der Live-Test mit `BASE_URL` gilt nur für den VokabelTrainer.
+
+**Meldungen (Schritt 6c):** `english-club` schließt die Sprachprüfung auf GitHub selbst, sobald sie nichts Neues mehr findet.
+
+**Lektorat (Schritt L), jeder Lauf nach dem Block des VokabelTrainers:**
+```bash
+node tools/lektorat.mjs --club     # 120 Karten mit Beispielsatz, 80 Aufgaben und rund 4.000 Zeichen Texte (zusammen rund 35.000 Zeichen)
+```
+- Karten sind nach gut 3 Wochen einmal durch, Aufgaben nach 2 Wochen, Texte nach 4 Tagen. Aus den Grammatikaufgaben kommt eine Auswahl, in der jedes Wort und jeder Bauplan vorkommt; der nächste Durchgang nimmt andere Aufgaben.
+- Maßstab, Meldung (`lektorat`) und Ablauf wie in L2 bis L4. Funde beider Apps kommen in dieselbe Meldung, die des English Club mit „English Club“ davor.
+- Aufgaben: Steht das Thema fest (zum Beispiel „Simple present“), muss trotzdem jede falsche Antwort in genau diesem Satz falsch sein.
+
+**Technische Fehler im English Club:** Schritt T gilt auch hier, mit `gelb/index.html` statt `index.html` und mit `tests/club.mjs` und `tests/auswahl.mjs` in Kontrolle 1. Den Lernstand (Profile, `p.cards`, `p.gstat`, Speicherschlüssel) nie ändern.
+
 ## Bericht
 
 Am Ende jedes Laufs kurz auf Deutsch zusammenfassen:
@@ -404,7 +470,7 @@ Am Ende jedes Laufs kurz auf Deutsch zusammenfassen:
 - welche Funde und Meldungen es gab, was geändert wurde (mit Begründung), wie beide Kontrollen, die GitHub-Prüfung und der Live-Abgleich ausgingen, oder
 - warum nicht veröffentlicht wurde.
 - Rücknahme, falls es eine gab: Commit-Nummer und „auf GitHub bestätigt“. Kam sie nicht an, steht das als erster Satz im Bericht.
-- Lektorat: die erste Zeile von `tools/lektorat.mjs`, Zahl der Funde, was geändert wurde (oder „keine Funde“), unsichere Stellen.
+- Lektorat: die erste Zeile von `tools/lektorat.mjs` und von `tools/lektorat.mjs --club`, Zahl der Funde, was geändert wurde (oder „keine Funde“), unsichere Stellen.
 
 ## Pakete zum Herunterladen
 

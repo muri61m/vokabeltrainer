@@ -1,0 +1,49 @@
+{
+ "hinweis": "Von Hand geprüfte Angaben für die Inhaltsprüfung des English Club (node tests/club_inhalt.mjs). „texte“: geprüfte Fehlalarme; „regel“ ist die Überschrift der Liste in der Ausgabe, „text“ steht dort hinter „Text:“. „woerter“: richtige Wörter, die beide Wortlisten nicht kennen. „nieWieder“: behobene Fehler, die nicht zurückkommen dürfen. Neue Einträge nur nach doppelter Kontrolle und mit Grund (siehe KORREKTUR.md); aus „nieWieder“ nichts löschen.",
+ "nieWieder": [
+  {"text": "Try as Sophie might, they", "anlass": "24.12.2026, Thema 45: zu „they“ gehören beide Namen („Try as Sophie and Oliver might, they …“)"},
+  {"text": "vorausgesetzt dass", "anlass": "24.12.2026, Karte „provided that“: Komma vor „dass“"}
+ ],
+ "woerter": [
+  {"wort": "intergenerational", "grund": "generationenübergreifend, steht in den großen Wörterbüchern (geprüft am 24.12.2026)"},
+  {"wort": "Intergenerational", "grund": "wie „intergenerational“, am Satzanfang groß (geprüft am 24.12.2026)"},
+  {"wort": "Luca", "grund": "Vorname in den Grammatikaufgaben (geprüft am 24.12.2026)"},
+  {"wort": "Amir", "grund": "Vorname in den Grammatikaufgaben (geprüft am 24.12.2026)"},
+  {"wort": "forbad", "grund": "seltene Nebenform von „forbade“ in der Verbtabelle (geprüft am 24.12.2026)"}
+ ],
+ "texte": [
+  {"regel": "Grammatik Deutsch", "text": "Um ein Uhr essen wir zu Mittag.", "grund": "„um ein Uhr“ ist die richtige Form der Uhrzeit (geprüft am 24.12.2026)"},
+  {"regel": "Grammatik Deutsch", "text": "eine Panne haben", "grund": "Wortgruppe in der Grundform: „eine Panne“ ist das Objekt zu „haben“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "There is no money for additional surveys of young voters. / Für zusätzliche Umfragen unter jungen Wählern fehlt das Geld.", "grund": "„es gibt kein Geld“ = „das Geld fehlt“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "There is no money for additional analyses of the data. / Für zusätzliche Analysen der Daten fehlt das Geld.", "grund": "„es gibt kein Geld“ = „das Geld fehlt“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "There is no money for additional observations of wild birds. / Für zusätzliche Beobachtungen von Wildvögeln fehlt das Geld.", "grund": "„es gibt kein Geld“ = „das Geld fehlt“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "There is no money for additional comparisons between the two groups. / Für zusätzliche Vergleiche zwischen den beiden Gruppen fehlt das Geld.", "grund": "„es gibt kein Geld“ = „das Geld fehlt“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "The planning rules do not allow more than three floors. / Die Bauvorschriften erlauben höchstens drei Stockwerke.", "grund": "„nicht mehr als“ = „höchstens“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "The company failed to comply with the regulations for drones. / Das Unternehmen hat die Vorschriften für Drohnen nicht eingehalten.", "grund": "„failed to comply“ = „nicht eingehalten“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "The company failed to comply with the restrictions on night flights. / Das Unternehmen hat die Auflagen für Nachtflüge nicht eingehalten.", "grund": "„failed to comply“ = „nicht eingehalten“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "The company failed to comply with the privacy rules for online shops. / Das Unternehmen hat die Datenschutzregeln für Onlineshops nicht eingehalten.", "grund": "„failed to comply“ = „nicht eingehalten“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "The company failed to comply with the quality standards for school meals. / Das Unternehmen hat die Qualitätsstandards für Schulessen nicht eingehalten.", "grund": "„failed to comply“ = „nicht eingehalten“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "Compelling depictions stay with you for a long time. / Fesselnde Darstellungen lassen einen lange nicht los.", "grund": "„stay with you“ = „lassen einen nicht los“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "Compelling metaphors stay with you for a long time. / Fesselnde Metaphern lassen einen lange nicht los.", "grund": "„stay with you“ = „lassen einen nicht los“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "Compelling illustrations stay with you for a long time. / Fesselnde Illustrationen lassen einen lange nicht los.", "grund": "„stay with you“ = „lassen einen nicht los“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "Compelling parallels stay with you for a long time. / Fesselnde Parallelen lassen einen lange nicht los.", "grund": "„stay with you“ = „lassen einen nicht los“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "We have run out of milk. / Wir haben keine Milch mehr.", "grund": "„have run out of“ = „haben keine … mehr“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "The river froze over, hence the lack of ships. / Der Fluss fror zu, daher fuhren keine Schiffe.", "grund": "„the lack of ships“ = „es fuhren keine Schiffe“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "Raising four children alone is no mean feat. / Vier Kinder allein großzuziehen, ist eine beachtliche Leistung.", "grund": "„no mean feat“ = „eine beachtliche Leistung“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "The timing is far from ideal. / Der Zeitpunkt ist bei Weitem nicht ideal.", "grund": "„far from ideal“ = „bei Weitem nicht ideal“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung", "text": "She told him in no uncertain terms to leave. / Sie forderte ihn unmissverständlich auf zu gehen.", "grund": "„in no uncertain terms“ = „unmissverständlich“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung gehört zum Satz", "text": "It is nine fifty-nine. / Es ist 9 Uhr 59.", "grund": "Uhrzeit, in beiden Sprachen 9:59 (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung gehört zum Satz", "text": "We have arranged a guided tour with the organisers. / Wir haben mit den Veranstaltern eine Führung vereinbart.", "grund": "„organisers“ = „Veranstalter“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung gehört zum Satz", "text": "We have arranged a walking tour with the organisers. / Wir haben mit den Veranstaltern einen Stadtrundgang vereinbart.", "grund": "„organisers“ = „Veranstalter“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung gehört zum Satz", "text": "We have arranged a visit to the museum with the organisers. / Wir haben mit den Veranstaltern einen Museumsbesuch vereinbart.", "grund": "„organisers“ = „Veranstalter“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung gehört zum Satz", "text": "We have arranged a cooking class with the organisers. / Wir haben mit den Veranstaltern einen Kochkurs vereinbart.", "grund": "„organisers“ = „Veranstalter“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung gehört zum Satz", "text": "There is no scientific proof for this theory. / Für diese Theorie gibt es keinen wissenschaftlichen Beweis.", "grund": "„proof“ = „Beweis“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung gehört zum Satz", "text": "With a little practice, you can discern a trace of melancholy in the closing lines. / Mit etwas Übung kann man einen Anflug von Melancholie in den Schlusszeilen ausmachen.", "grund": "„closing lines“ = „Schlusszeilen“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung gehört zum Satz", "text": "Short sentences help to convey a trace of melancholy in the closing lines. / Kurze Sätze helfen, einen Anflug von Melancholie in den Schlusszeilen zu vermitteln.", "grund": "„closing lines“ = „Schlusszeilen“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung gehört zum Satz", "text": "You need a keen ear to detect a trace of melancholy in the closing lines. / Man braucht ein feines Ohr, um einen Anflug von Melancholie in den Schlusszeilen aufzuspüren.", "grund": "„closing lines“ = „Schlusszeilen“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung gehört zum Satz", "text": "She knows how to conjure up a trace of melancholy in the closing lines. / Sie versteht es, einen Anflug von Melancholie in den Schlusszeilen heraufzubeschwören.", "grund": "„closing lines“ = „Schlusszeilen“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung gehört zum Satz", "text": "The narrator consciously cultivates a trace of melancholy in the closing lines. / Der Erzähler kultiviert bewusst einen Anflug von Melancholie in den Schlusszeilen.", "grund": "„closing lines“ = „Schlusszeilen“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung gehört zum Satz", "text": "Working so closely together inevitably leads to frictions. / Eine so enge Zusammenarbeit führt zwangsläufig zu Reibungen.", "grund": "„working together“ = „Zusammenarbeit“ (geprüft am 24.12.2026)"},
+  {"regel": "Übersetzung gehört zum Satz", "text": "You cannot sit on the fence forever. / Du kannst es nicht ewig vermeiden, dich festzulegen.", "grund": "Redewendung, sinngemäß übersetzt: „sich nicht festlegen“ (geprüft am 24.12.2026)"}
+ ]
+}

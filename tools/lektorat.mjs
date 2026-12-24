@@ -4,25 +4,29 @@
 // Antworten). Je Durchgang kommt aus jedem Muster eine Aufgabe dran, im nächsten Durchgang eine andere.
 // Grundlage für Schritt L in KORREKTUR.md. Das Werkzeug liest nur, es ändert nichts.
 //
-// Aufruf: node tools/lektorat.mjs [datei.html] [--tag JJJJ-MM-TT] [--lauf morgens|abends] [--block N] [--anzahl 150] [--json] [--uebersicht]
+// Aufruf: node tools/lektorat.mjs [datei.html] [--tag JJJJ-MM-TT] [--lauf morgens|abends] [--block N] [--anzahl 150] [--json] [--uebersicht] [--club]
 //   --tag        Datum des Blocks (Standard: heute, deutsche Zeit)
 //   --lauf       morgens oder abends (Standard: nach der Uhrzeit, deutsche Zeit, ab 12 Uhr abends)
 //   --block N    statt des Datums genau Block N nehmen (1 = erster Block), für alle vier Listen
 //   --anzahl     Paare und Aufgaben je Block (Standard 150); Erklärungen: rund 8.000 Zeichen je Block
 //   --uebersicht nur die Zahlen ausgeben
+//   --club       statt des VokabelTrainers den English Club (gelb/index.html): je Lauf 120 Karten mit Beispielsatz, 80 Aufgaben und
+//                rund 4.000 Zeichen Texte
 // Welcher Block dran ist, ergibt sich aus Datum und Lauf: Es gibt zwei Läufe am Tag (morgens und abends),
 // jeder Lauf hat seinen eigenen Block. Gezählt wird ab dem 22.12.2026 morgens, reihum über alle Blöcke.
 // Es wird kein Zwischenstand gespeichert. Fällt ein Lauf aus, kommt sein Block im nächsten Durchgang wieder.
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { clubTexte, aufgabenAuswahl } from "../tests/club_texte.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
-const datei = path.resolve(args.find((a, i) => !a.startsWith("--") && !["--tag", "--block", "--anzahl", "--lauf"].includes(args[i - 1])) || path.join(ROOT, "index.html"));
+const CLUB = args.includes("--club"), KARTEN = 120, AUFGABEN = 80;
+const datei = path.resolve(args.find((a, i) => !a.startsWith("--") && !["--tag", "--block", "--anzahl", "--lauf"].includes(args[i - 1])) || path.join(ROOT, CLUB ? "gelb/index.html" : "index.html"));
 const ANZAHL = Math.max(10, Number(opt("--anzahl")) || 150);
 const heute = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
 const TAG = opt("--tag") || heute;
@@ -32,6 +36,64 @@ if (!["morgens", "abends"].includes(LAUF)) { console.error("--lauf bitte morgens
 if (!/^\d{4}-\d{2}-\d{2}$/.test(TAG)) { console.error("--tag bitte als JJJJ-MM-TT"); process.exit(2); }
 const BLOCK = opt("--block") !== undefined ? Number(opt("--block")) : null;
 if (BLOCK !== null && !(BLOCK >= 1)) { console.error("--block bitte ab 1"); process.exit(2); }
+
+const [y, m, d] = TAG.split("-").map(Number);
+const tage = Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(2026, 11, 22)) / 864e5);
+const nrLauf = tage * 2 + (LAUF === "abends" ? 1 : 0);
+const waehle = (liste, anzahl = ANZAHL, lauf = nrLauf) => {
+  const n = Math.max(1, Math.ceil(liste.length / anzahl));
+  const b = BLOCK !== null ? (BLOCK - 1) % n : ((lauf % n) + n) % n;
+  const von = b * anzahl;
+  return { block: b + 1, bloecke: n, von: von + 1, bis: Math.min(liste.length, von + anzahl), gesamt: liste.length, eintraege: liste.slice(von, von + anzahl).map((x, i) => ({ nr: von + i + 1, ...x })) };
+};
+// Erklärungen sind sehr verschieden lang: Blöcke nach Textmenge statt nach Anzahl
+const textBloecke = (liste, zeichen) => {
+  const bl = [[]];
+  let menge = 0;
+  liste.forEach((x, i) => {
+    if (menge && menge + x.text.length > zeichen) { bl.push([]); menge = 0; }
+    bl[bl.length - 1].push({ nr: i + 1, ...x }); menge += x.text.length;
+  });
+  const nr = BLOCK !== null ? (BLOCK - 1) % bl.length : ((nrLauf % bl.length) + bl.length) % bl.length;
+  return { block: nr + 1, bloecke: bl.length, von: bl[nr][0].nr, bis: bl[nr].at(-1).nr, gesamt: liste.length, eintraege: bl[nr] };
+};
+const zahl = (n) => n.toLocaleString("de-DE");
+const stand = (name, b) => `${name} Block ${b.block} von ${b.bloecke} (Nr. ${zahl(b.von)}–${zahl(b.bis)} von ${zahl(b.gesamt)})`;
+
+// English Club: Karten mit Beispielsatz, Aufgaben (Grammatik, Lesetexte, Situationen, Einstufung, Verben) und Texte
+if (CLUB) {
+  const browser = await chromium.launch();
+  try {
+    const d = await clubTexte(browser, datei), fest = d.aufgaben.length + d.verben.length;
+    // Jeder Durchgang nimmt eine andere Zusammenstellung der Grammatikaufgaben; in jeder kommt jedes Wort und jeder Bauplan vor
+    let start = 0, durchgang = 0, liste = aufgabenAuswahl(d, 0);
+    const bloecke = (l) => Math.ceil((fest + l.length) / AUFGABEN);
+    if (BLOCK === null) while (nrLauf - start >= bloecke(liste)) { start += bloecke(liste); liste = aufgabenAuswahl(d, ++durchgang); }
+    const alle = [...d.aufgaben, ...d.verben.map((v) => ({ quelle: "Unregelmäßige Verben", frage: v.grund, loesung: v.past + " – " + v.pp, falsch: [], de: v.de })),
+      ...liste.map((x) => ({ quelle: "Grammatik " + x.thema + " „" + x.titel + "“, " + x.stufe, frage: x.frage, loesung: x.loesung, falsch: x.falsch, de: x.hinweis }))];
+    const K = waehle(d.karten, KARTEN), A = waehle(alle, AUFGABEN, nrLauf - start), E = textBloecke(d.texte.filter((x) => !/, (?:Erklärung|Hinweis)$/.test(x.quelle) && !/^(?:Situation|Einstufung)/.test(x.quelle)), 4000);
+    const kopf = `Lektorat English Club ${TAG.split("-").reverse().join(".")} ${LAUF} · ${stand("Karten", K)} · ${stand("Aufgaben", A)}, Durchgang ${durchgang + 1} · ${stand("Texte", E)}`;
+    if (args.includes("--json")) console.log(JSON.stringify({ tag: TAG, lauf: LAUF, karten: K, aufgaben: A, texte: E }, null, 1));
+    else {
+      console.log(kopf);
+      if (!args.includes("--uebersicht")) {
+        console.log("Prüfen wie beim VokabelTrainer. Unsicher = nicht ändern (siehe KORREKTUR.md, „English Club“ und Schritt L).");
+        console.log(`\n## Karten (${K.eintraege.length}): Stimmt die Übersetzung? Passt der Satz zum Wort und das Deutsche zum Satz?`);
+        for (const x of K.eintraege) console.log(`K${x.nr} [${x.stufe}, ${x.kapitel}] ${x.wort} – ${x.de}\n  EN: ${x.satzEn}\n  DE: ${x.satzDe}`);
+        console.log(`\n## Aufgaben (${A.eintraege.length}): Ist die Lösung richtig und eindeutig? Ist jede falsche Antwort wirklich falsch? Stimmt der Hinweis?`);
+        for (const x of A.eintraege) console.log(`A${x.nr} [${x.quelle}] ${x.frage}\n  LÖSUNG: ${x.loesung}${x.falsch.length ? `\n  FALSCH: ${x.falsch.join(" | ")}` : ""}${x.de ? `\n  DE: ${x.de}` : ""}`);
+        console.log(`\n## Texte (${E.eintraege.length}): Stimmen Sprache und Regel?`);
+        for (const x of E.eintraege) console.log(`E${x.nr} [${x.quelle}] ${x.text}`);
+      }
+    }
+  } catch (e) {
+    console.error("Lektorat-Liste des English Club konnte nicht erstellt werden: " + (e && e.message || e));
+    await browser.close();
+    process.exit(2);
+  }
+  await browser.close();
+  process.exit(0);
+}
 
 let daten;
 const browser = await chromium.launch();
@@ -140,30 +202,12 @@ if (daten.aufgaben.length < 800 || daten.muster.length < 1000 || daten.erkl.leng
   process.exit(2);
 }
 
-const [y, m, d] = TAG.split("-").map(Number);
-const tage = Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(2026, 11, 22)) / 864e5);
-const nrLauf = tage * 2 + (LAUF === "abends" ? 1 : 0);
-const waehle = (liste) => {
-  const n = Math.max(1, Math.ceil(liste.length / ANZAHL));
-  const b = BLOCK !== null ? (BLOCK - 1) % n : ((nrLauf % n) + n) % n;
-  const von = b * ANZAHL;
-  return { block: b + 1, bloecke: n, von: von + 1, bis: Math.min(liste.length, von + ANZAHL), gesamt: liste.length, eintraege: liste.slice(von, von + ANZAHL).map((x, i) => ({ nr: von + i + 1, ...x })) };
-};
 const S = waehle(daten.saetze), W = waehle(daten.woerter);
 // Durchgang: wie oft alle Aufgabenblöcke schon dran waren; davon hängt ab, welche Aufgabe je Muster gelesen wird
 const aufgabenBloecke = Math.ceil((daten.aufgaben.length + daten.muster.length) / ANZAHL);
 const durchgang = Math.max(0, Math.floor(nrLauf / aufgabenBloecke));
 const A = waehle([...daten.aufgaben, ...daten.muster.map((x) => { const e = x.liste[durchgang % x.liste.length]; return { quelle: x.quelle + (x.liste.length > 1 ? ` (1 von ${x.liste.length} nach diesem Muster)` : ""), frage: e.frage, loesung: x.loesung, falsch: x.falsch, de: e.de }; })]);
-// Erklärungen sind sehr verschieden lang: Blöcke nach Textmenge statt nach Anzahl
-const eBloecke = [[]];
-let menge = 0;
-daten.erkl.forEach((x, i) => {
-  if (menge && menge + x.text.length > 8000) { eBloecke.push([]); menge = 0; }
-  eBloecke[eBloecke.length - 1].push({ nr: i + 1, ...x }); menge += x.text.length;
-});
-const eNr = BLOCK !== null ? (BLOCK - 1) % eBloecke.length : ((nrLauf % eBloecke.length) + eBloecke.length) % eBloecke.length;
-const E = { block: eNr + 1, bloecke: eBloecke.length, von: eBloecke[eNr][0].nr, bis: eBloecke[eNr].at(-1).nr, gesamt: daten.erkl.length, eintraege: eBloecke[eNr] };
-const zahl = (n) => n.toLocaleString("de-DE");
+const E = textBloecke(daten.erkl, 8000);
 const kopf = `Lektorat ${TAG.split("-").reverse().join(".")} ${LAUF} · App-Version ${daten.version ?? "?"} · Satzpaare Block ${S.block} von ${S.bloecke} (Nr. ${zahl(S.von)}–${zahl(S.bis)} von ${zahl(S.gesamt)}) · Wortpaare Block ${W.block} von ${W.bloecke} (Nr. ${zahl(W.von)}–${zahl(W.bis)} von ${zahl(W.gesamt)}) · Aufgaben Block ${A.block} von ${A.bloecke} (Nr. ${zahl(A.von)}–${zahl(A.bis)} von ${zahl(A.gesamt)}) · Erklärungen Block ${E.block} von ${E.bloecke} (Nr. ${zahl(E.von)}–${zahl(E.bis)} von ${zahl(E.gesamt)})`;
 
 if (args.includes("--json")) console.log(JSON.stringify({ tag: TAG, lauf: LAUF, version: daten.version, satzpaare: S, wortpaare: W, aufgaben: A, erklaerungen: E }, null, 1));

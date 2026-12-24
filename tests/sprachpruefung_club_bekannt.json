@@ -1,5 +1,5 @@
 {
- "hinweis": "Geprüfte Fehlalarme für die Beispielsätze des English Club (node tests/sprachpruefung.mjs --club). Abgeschaltete Regeln stehen in tests/sprachpruefung_bekannt.json.",
+ "hinweis": "Geprüfte Fehlalarme für die Texte des English Club (node tests/sprachpruefung.mjs --club). Abgeschaltete Regeln stehen in tests/sprachpruefung_bekannt.json.",
  "bekannt": [
   {
    "sprache": "de",
@@ -70,6 +70,34 @@
    "text": "Meine Tante möchte ein Bauernhaus in Wales mieten.",
    "stelle": "in",
    "grund": "Eigenname „Wales“, der Fall ist richtig (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Problem und Lösung · Begründete Empfehlung · Verbindung mit because oder although",
+   "stelle": "because",
+   "grund": "englisches Wort in der Checkliste einer Schreibaufgabe (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Problem und Lösung · Begründete Empfehlung · Verbindung mit because oder although",
+   "stelle": "although",
+   "grund": "englisches Wort in der Checkliste einer Schreibaufgabe (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Vergangenheitsformen · Planänderung mit but · Alternative mit instead",
+   "stelle": "but",
+   "grund": "englisches Wort in der Checkliste einer Schreibaufgabe (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Vergangenheitsformen · Planänderung mit but · Alternative mit instead",
+   "stelle": "instead",
+   "grund": "englisches Wort in der Checkliste einer Schreibaufgabe (geprüft am 24.12.2026)"
   }
  ]
 }

@@ -50,7 +50,7 @@ jobs:
         run: node tests/pruefung.mjs ${{ matrix.browser }} ${{ matrix.profil }}
       - name: Lektorat-Liste erzeugen (Probe für die tägliche Korrektur)
         if: matrix.browser == 'chromium' && matrix.profil == 'pc'
-        run: node tools/lektorat.mjs --uebersicht
+        run: node tools/lektorat.mjs --uebersicht && node tools/lektorat.mjs --club --uebersicht
       - name: Fehlerliste aufheben
         if: failure()
         uses: actions/upload-artifact@v7
@@ -100,6 +100,7 @@ jobs:
           - { name: "Darstellung (alle Ansichten, 10 Größen)", datei: ansicht }
           - { name: "Auswahl und English Club", datei: auswahl }
           - { name: "English Club (Schreiben, Medaillen, Sammelkarten, Sätze)", datei: club }
+          - { name: "English Club Inhalt (Rechtschreibung, Grammatik, Übersetzung)", datei: club_inhalt }
     steps:
       - uses: actions/checkout@v5
         with:
