@@ -6,12 +6,16 @@ name: Sprachprüfung (LanguageTool)
 # Bei jeder Änderung an der App, zweimal täglich vor der automatischen Korrektur und auf Knopfdruck.
 # Neue Hinweise (nicht in tests/sprachpruefung_bekannt.json) → Meldung „Sprachprüfung (LanguageTool): …“ unter „Issues“
 # mit der Kennzeichnung „pruefung“. Keine neuen Hinweise mehr → die Meldung wird geschlossen.
+# Die Beispielsätze des English Club (gelb/index.html) werden im selben Lauf getrennt geprüft: eigene Fehlalarm-Liste
+# (tests/sprachpruefung_club_bekannt.json) und eigene Meldung „English Club, Sprachprüfung: …“ mit der Kennzeichnung „english-club“.
 on:
   push:
     branches: [main]
     paths:
       - index.html
+      - gelb/index.html
       - tests/sprachpruefung.mjs
+      - tests/sprachpruefung_club_bekannt.json
       - tests/sprachpruefung_bekannt.json
       - tools/sprachpruefung/**
       - .github/workflows/sprachpruefung.yml
@@ -62,6 +66,33 @@ jobs:
           set +e
           node tests/sprachpruefung.mjs
           echo "rc=$?" >> "$GITHUB_OUTPUT"
+      - name: Beispielsätze des English Club prüfen
+        id: club
+        if: always()
+        run: |
+          set +e
+          node tests/sprachpruefung.mjs --club
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+      - name: Meldung zum English Club anlegen, ergänzen oder schließen
+        if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RC: ${{ steps.club.outputs.rc }}
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          aktuell=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [ "$aktuell" != "$GITHUB_SHA" ]; then echo "Geprüft wurde ein älterer Stand: keine Meldung."; exit 0; fi
+          gh label create english-club --color f5c518 --description "Hinweis zum English Club (gelb/index.html)" 2>/dev/null || true
+          nr=$(gh issue list --label english-club --state open --limit 50 --json number,title --jq 'map(select(.title | startswith("English Club, Sprachprüfung"))) | .[0].number // empty')
+          if [ "$RC" = "0" ]; then
+            if [ -n "$nr" ]; then gh issue close "$nr" --comment "Die Sprachprüfung findet in den Beispielsätzen keine neuen Hinweise mehr: $LAUF"; fi
+            exit 0
+          fi
+          if [ "$RC" = "1" ]; then { echo "Lauf: $LAUF"; echo; cat ergebnis/sprachpruefung_club.md; } | head -c 60000 > text.md
+          else echo "Die Sprachprüfung der Beispielsätze lief nicht (technischer Fehler, kein Inhaltsfehler). Lauf: $LAUF" > text.md; fi
+          if [ -n "$nr" ]; then gh issue comment "$nr" --body-file text.md
+          else gh issue create --title "English Club, Sprachprüfung: neue Hinweise" --label english-club --body-file text.md; fi
       - name: Meldung anlegen, ergänzen oder schließen
         if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
@@ -95,4 +126,5 @@ jobs:
           RC: ${{ steps.pruefen.outputs.rc }}
         run: |
           [ -f ergebnis/sprachpruefung.md ] && cat ergebnis/sprachpruefung.md >> "$GITHUB_STEP_SUMMARY"
+          [ -f ergebnis/sprachpruefung_club.md ] && cat ergebnis/sprachpruefung_club.md >> "$GITHUB_STEP_SUMMARY"
           [ "$RC" = "0" ]

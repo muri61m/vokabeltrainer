@@ -99,6 +99,7 @@ jobs:
           - { name: "Lernverlauf (60 Tage, Sicherung, Update)", datei: lernen }
           - { name: "Darstellung (alle Ansichten, 10 Größen)", datei: ansicht }
           - { name: "Auswahl und English Club", datei: auswahl }
+          - { name: "English Club (Schreiben, Medaillen, Sammelkarten, Sätze)", datei: club }
     steps:
       - uses: actions/checkout@v5
         with:

@@ -6,7 +6,1215 @@ body:has(.suit),body:has(.bag){background:radial-gradient(ellipse at 38% 30%,#ff
 @media(max-width:415px){.tabs button{font-size:12px;padding:12px 2px}.wrap.searchOptions button{font-size:12px;padding:8px 7px}.wrap.audio button{padding:9px 7px;font-size:12px}.course .serif{font-size:16px}.row h1{font-size:27px}.course .link{font-size:13px}.course{padding:10px}#top>span{font-size:16px}.tile{gap:9px}.code{min-width:36px;font-size:16px}.task strong{white-space:normal;max-width:56px}.card{padding:22px 10px}.work button{font-size:14px}.work{padding:14px}.task{padding:10px 7px}}
 @media(prefers-reduced-motion:reduce){.card{animation:none}button{transition:none}}
 .zurAuswahl{min-height:44px;padding:8px 14px;border-radius:22px;font-weight:700;white-space:nowrap}
-</style><header><div id="top"></div></header><main></main><dialog class="sheet"></dialog><script>
+/* Neu: Vergleich beim Schreiben, Medaillen, Croissant-Stunde, Melden, Sammelkarten */
+.verg{background:white;border:1px solid #eadcba;border-radius:12px;padding:9px 12px;margin:10px 0}.verg p{font:700 21px/1.4 'Segoe UI',Arial,sans-serif;margin:2px 0 7px;overflow-wrap:anywhere}.verg small{margin:0}.verg p b{color:#17692f;font-weight:700}.verg p u{color:#b3201a;background:#ffe5e2;border-radius:4px;padding:0 2px;text-decoration:underline;text-underline-offset:4px}.verg p i{color:#17692f;background:#d3f2d7;border-radius:4px;padding:0 2px;font-style:normal;text-decoration:underline;text-underline-offset:4px}
+.satz{margin:9px 0 3px;border-left:4px solid #ffc400;padding-left:11px}.satz p{margin:0;font:italic 17px/1.4 Georgia,serif}.satz small{margin-top:2px}.card .seite{font:italic 15px/1.4 Georgia,serif;color:#5a4f34;margin:14px 6px 0}
+.medaillen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.medaillen button{padding:10px 2px;font-size:13px}.medaillen b{display:block;font-size:27px;line-height:1.25;font-weight:400}.medaillen b i{font-style:normal;color:#b9a878;font-size:22px}.medaillen small{margin-top:1px;font-size:12px}.medaillen .hat{background:#fff6d8;border-color:#f0c040}.spiegel{text-align:center}.spiegel .panel{margin:0;padding:12px 4px}.spiegel b{display:block;font:800 27px Georgia}.regeln{margin:12px 0}.regeln p{margin:7px 0}
+.still{font-size:16px;text-decoration:underline;text-underline-offset:3px;padding:10px}.stunde{display:flex;align-items:center;gap:12px;background:linear-gradient(100deg,#ffe9a8,#ffc94d);border:2px solid #e2a21b;border-radius:16px;padding:12px 14px;margin:20px 0 16px}.stunde span{font-size:29px}.stunde small{color:#5a4300;margin-top:2px}
+.melden{display:block;margin:26px auto 0;color:#7a5a10;font-size:14px;padding:10px 14px;text-decoration:underline;text-underline-offset:3px}.star.flagge{font-size:20px;color:#8a6410}.sheet .criteria{margin:9px 0}.sheet .criteria input{flex:none}
+.serien{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:12px 0}.serien button{padding:8px 0;font-size:22px}.serien small{margin:0;font-size:11px}.sammel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.skarte{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:128px;padding:20px 5px 9px;border-radius:15px;border:2.5px solid #e0cf9f;background:linear-gradient(160deg,#fff,#fdf0cd);font:700 14px/1.2 Georgia,serif;text-align:center;overflow-wrap:anywhere}.skarte span{font-size:44px;line-height:1.1}.skarte sup{position:absolute;top:5px;left:7px;font:700 11px Arial;color:#6d5d33;line-height:1.4}.skarte sub{position:absolute;top:4px;right:6px;font:700 11px/1.5 Arial;background:#1d3164;color:#fff;border-radius:9px;padding:0 6px}.skarte.s1{border-color:#5d8fd0;background:linear-gradient(160deg,#fff,#d6e6fb)}.skarte.s2{border-color:#c98a00;background:linear-gradient(150deg,#fff6cf,#ffd24d 55%,#ffefb0);box-shadow:0 0 0 3px #ffe48c,0 5px 14px #90620040}.skarte.fehlt{background:#f3ecd9;border:2.5px dashed #cdbd92;color:#6f6343;box-shadow:none}.skarte.fehlt span{opacity:.45}.skarte.neu{animation:flip .45s both}.skarte.neu:nth-child(2){animation-delay:.25s}.skarte.neu:nth-child(3){animation-delay:.5s}.gross{min-height:230px;width:min(100%,260px);margin:14px auto;font-size:21px}.gross span{font-size:96px}@media(max-width:350px){.medaillen{grid-template-columns:1fr 1fr}.skarte{font-size:13px;min-height:116px}.skarte span{font-size:36px}}@media(prefers-reduced-motion:reduce){.skarte.neu{animation:none}}
+</style><header><div id="top"></div></header><main></main><dialog class="sheet"></dialog><script type="text/plain" id="saetze">
+book|I read a book every week.|Ich lese jede Woche ein Buch.
+pen|Can I use your pen?|Kann ich deinen Kugelschreiber benutzen?
+pencil|I draw with a pencil.|Ich zeichne mit einem Bleistift.
+ruler|Use a ruler for the line.|Nimm ein Lineal für die Linie.
+rubber|Can I borrow your rubber?|Kann ich deinen Radiergummi ausleihen?
+notebook|Write the word in your notebook.|Schreib das Wort in dein Heft.
+folder|Put the worksheet in your folder.|Leg das Arbeitsblatt in deine Mappe.
+glue|I need glue for the picture.|Ich brauche Kleber für das Bild.
+scissors|Where are the scissors?|Wo ist die Schere?
+calculator|Use a calculator for this.|Nimm dafür einen Taschenrechner.
+pencil case|My pens are in my pencil case.|Meine Stifte sind in meinem Federmäppchen.
+brush|I paint the tree with a small brush.|Ich male den Baum mit einem kleinen Pinsel.
+sharpener|Can I borrow your sharpener?|Kann ich mir deinen Anspitzer leihen?
+worksheet|Please finish the worksheet at home.|Bitte mach das Arbeitsblatt zu Hause fertig.
+dictionary|Look it up in the dictionary.|Schlag es im Wörterbuch nach.
+lunch box|My lunch box is blue.|Meine Brotdose ist blau.
+water bottle|My water bottle is empty.|Meine Trinkflasche ist leer.
+crayon|She draws a sun with a yellow crayon.|Sie malt mit einem gelben Wachsmalstift eine Sonne.
+map|Find London on the map.|Such London auf der Landkarte.
+homework|I do my homework after lunch.|Ich mache meine Hausaufgaben nach dem Mittagessen.
+teacher|Our teacher is very friendly.|Unsere Lehrkraft ist sehr freundlich.
+pupil|Every pupil has a book.|Jeder Schüler hat ein Buch.
+classroom|The classroom is on the first floor.|Das Klassenzimmer ist im ersten Stock.
+lesson|The first lesson starts at eight.|Die erste Unterrichtsstunde beginnt um acht.
+timetable|Our timetable is new.|Unser Stundenplan ist neu.
+break|Let’s take a short break now.|Lass uns jetzt eine kurze Pause machen.
+subject|English is my favourite subject.|Englisch ist mein liebstes Schulfach.
+maths|We have maths on Monday.|Am Montag haben wir Mathematik.
+science|I like science because we do experiments.|Ich mag Naturwissenschaften, weil wir Versuche machen.
+history|I’d like to learn more about American history.|Ich möchte mehr über die amerikanische Geschichte lernen.
+geography|Geography is my favourite subject.|Erdkunde ist mein Lieblingsfach.
+art|I am interested in art.|Ich interessiere mich für Kunst.
+music|She listens to music.|Sie hört Musik.
+question|Do you have a question?|Hast du eine Frage?
+answer|Your answer is correct.|Deine Antwort ist richtig.
+exercise|This exercise is easy.|Diese Übung ist leicht.
+mistake|Everyone makes mistakes.|Jeder macht Fehler.
+mark|I got a good mark in English.|Ich habe in Englisch eine gute Note bekommen.
+word|I don’t know this word.|Ich kenne dieses Wort nicht.
+sentence|Read the sentence aloud.|Lies den Satz laut vor.
+page|Open your books at page ten.|Schlagt eure Bücher auf Seite zehn auf.
+board|The teacher writes on the board.|Die Lehrerin schreibt an die Tafel.
+school bag|My school bag is very heavy today.|Meine Schultasche ist heute sehr schwer.
+partner|This is my partner, Tom.|Das ist mein Partner Tom.
+group|I’ve added you to the family group.|Ich habe dich zur Familiengruppe hinzugefügt.
+head teacher|The head teacher speaks to the parents.|Die Schulleitung spricht mit den Eltern.
+apples|We pick apples in autumn.|Im Herbst pflücken wir Äpfel.
+pears|These pears are very sweet.|Diese Birnen sind sehr süß.
+bananas|Monkeys like bananas.|Affen mögen Bananen.
+grapes|I eat grapes with cheese.|Ich esse Trauben mit Käse.
+strawberries|We have strawberries in our garden.|Wir haben Erdbeeren in unserem Garten.
+cherries|Cherries are small and red.|Kirschen sind klein und rot.
+oranges|I need four oranges for the juice.|Für den Saft brauche ich vier Orangen.
+peaches|Peaches have soft skin.|Pfirsiche haben eine weiche Haut.
+plums|My grandmother makes a cake with plums.|Meine Großmutter macht einen Kuchen mit Pflaumen.
+melon|Would you like some melon?|Möchtest du etwas Melone?
+pineapple|I like pineapple on pizza.|Ich mag Ananas auf Pizza.
+blueberries|I put blueberries on my cereal.|Ich gebe Blaubeeren auf meine Frühstücksflocken.
+raspberries|These raspberries are from the market.|Diese Himbeeren sind vom Markt.
+kiwis|Kiwis are green inside.|Kiwis sind innen grün.
+honey|I put honey in my tea.|Ich gebe Honig in meinen Tee.
+lemon juice|Add some lemon juice to the water.|Gib etwas Zitronensaft ins Wasser.
+yoghurt|I have yoghurt with fruit.|Ich esse Joghurt mit Obst.
+ice cream|I love ice cream in summer.|Im Sommer liebe ich Eiscreme.
+mangoes|Mangoes grow in warm countries.|Mangos wachsen in warmen Ländern.
+apricots|These apricots are not ripe yet.|Diese Aprikosen sind noch nicht reif.
+fruit|Eat fresh fruit every day.|Iss jeden Tag frisches Obst.
+lemon|I take lemon in my tea.|Ich nehme Zitrone in meinen Tee.
+lime|Add some lime juice.|Gib etwas Limettensaft dazu.
+watermelon|Watermelon is great in summer.|Wassermelone ist toll im Sommer.
+figs|There are fresh figs on the plate.|Auf dem Teller liegen frische Feigen.
+dates|Dates are sweet and brown.|Datteln sind süß und braun.
+raisins|I don’t like raisins in my cake.|Ich mag keine Rosinen im Kuchen.
+blackberries|We find blackberries near the forest.|Wir finden Brombeeren am Waldrand.
+coconut|A coconut has a hard shell.|Eine Kokosnuss hat eine harte Schale.
+cream|Do you want cream with your cake?|Möchtest du Sahne zum Kuchen?
+nuts|Squirrels eat nuts.|Eichhörnchen fressen Nüsse.
+almonds|There are almonds in this chocolate.|In dieser Schokolade sind Mandeln.
+bowl|I eat my soup from a bowl.|Ich esse meine Suppe aus einer Schüssel.
+spoon|I need a spoon for my soup.|Ich brauche einen Löffel für meine Suppe.
+knife|This knife is sharp.|Dieses Messer ist scharf.
+fork|I need a fork, please.|Ich brauche bitte eine Gabel.
+plate|Put the cake on a plate.|Leg den Kuchen auf einen Teller.
+slice|I eat a slice of bread.|Ich esse eine Scheibe Brot.
+piece|Can I have a piece of cake?|Kann ich ein Stück Kuchen haben?
+sweet|This cake is very sweet.|Dieser Kuchen ist sehr süß.
+sour|This lemon is very sour.|Diese Zitrone ist sehr sauer.
+ripe|The bananas are yellow and ripe.|Die Bananen sind gelb und reif.
+fresh|The bread is fresh.|Das Brot ist frisch.
+delicious|This soup is delicious.|Diese Suppe ist köstlich.
+peel|Peel the potatoes first.|Schäl zuerst die Kartoffeln.
+cut|Please cut the bread.|Bitte schneide das Brot.
+mix|Mix the flour and the eggs.|Misch das Mehl und die Eier.
+lion|The lion sleeps in the sun.|Der Löwe schläft in der Sonne.
+tiger|The tiger has stripes.|Der Tiger hat Streifen.
+elephant|An elephant is very heavy.|Ein Elefant ist sehr schwer.
+giraffe|The giraffe has a long neck.|Die Giraffe hat einen langen Hals.
+monkey|The monkey eats a banana.|Der Affe isst eine Banane.
+bear|The bear is very big.|Der Bär ist sehr groß.
+wolf|A wolf lives in the forest.|Ein Wolf lebt im Wald.
+fox|I see a fox in the garden.|Ich sehe einen Fuchs im Garten.
+rabbit|My daughter has a rabbit.|Meine Tochter hat ein Kaninchen.
+snake|I am afraid of snakes.|Ich habe Angst vor Schlangen.
+penguin|Penguins can’t fly.|Pinguine können nicht fliegen.
+owl|The owl sleeps during the day.|Die Eule schläft tagsüber.
+panda|The panda eats bamboo.|Der Panda frisst Bambus.
+zebra|A zebra is black and white.|Ein Zebra ist schwarz-weiß.
+camel|We ride a camel in the desert.|Wir reiten in der Wüste auf einem Kamel.
+crocodile|The crocodile is in the river.|Das Krokodil ist im Fluss.
+turtle|The turtle is very slow.|Die Schildkröte ist sehr langsam.
+kangaroo|A kangaroo can jump very far.|Ein Känguru kann sehr weit springen.
+parrot|The parrot can talk.|Der Papagei kann sprechen.
+dolphin|We see dolphins in the sea.|Wir sehen Delfine im Meer.
+horse|She can ride a horse.|Sie kann auf einem Pferd reiten.
+donkey|The donkey carries the bags.|Der Esel trägt die Taschen.
+goat|The goat eats grass.|Die Ziege frisst Gras.
+sheep|The sheep are in the field.|Die Schafe sind auf der Weide.
+cow|The cow gives milk.|Die Kuh gibt Milch.
+pig|There is a pig on the farm.|Auf dem Bauernhof ist ein Schwein.
+duck|The duck swims on the lake.|Die Ente schwimmt auf dem See.
+hen|The hen sits on her eggs.|Die Henne sitzt auf ihren Eiern.
+mouse|The cat catches a mouse.|Die Katze fängt eine Maus.
+cat|The cat sleeps on the sofa.|Die Katze schläft auf dem Sofa.
+dog|The dog runs in the garden.|Der Hund läuft im Garten.
+bird|A bird sings in the morning.|Ein Vogel singt am Morgen.
+fish|Fresh fish is very healthy.|Frischer Fisch ist sehr gesund.
+shark|Sharks live in the ocean.|Haie leben im Ozean.
+whale|The whale is the biggest animal.|Der Wal ist das größte Tier.
+seal|A seal lies on the beach.|Eine Robbe liegt am Strand.
+octopus|An octopus has eight arms.|Ein Krake hat acht Arme.
+frog|The frog jumps into the water.|Der Frosch springt ins Wasser.
+butterfly|A butterfly sits on the flower.|Ein Schmetterling sitzt auf der Blume.
+bee|A bee is an insect that makes honey.|Eine Biene ist ein Insekt, das Honig macht.
+spider|There is a spider in the bath.|In der Badewanne ist eine Spinne.
+squirrel|A squirrel is in the tree.|Ein Eichhörnchen ist im Baum.
+hedgehog|A hedgehog lives in our garden.|In unserem Garten lebt ein Igel.
+deer|We see a deer in the forest.|Wir sehen einen Hirsch im Wald.
+bat|A bat can fly in the dark.|Eine Fledermaus kann im Dunkeln fliegen.
+snail|The snail is very slow.|Die Schnecke ist sehr langsam.
+shirt|He wears a blue shirt.|Er trägt ein blaues Hemd.
+dress|Her dress is very pretty.|Ihr Kleid ist sehr hübsch.
+skirt|She has a red skirt.|Sie hat einen roten Rock.
+hat|He wears a black hat.|Er trägt einen schwarzen Hut.
+cap|Put on your cap, it’s sunny.|Setz deine Kappe auf, es ist sonnig.
+jacket|Put your jacket on.|Zieh deine Jacke an.
+coat|Put on your coat.|Zieh deinen Mantel an.
+jumper|Take a jumper, it’s cold.|Nimm einen Pullover mit, es ist kalt.
+trousers|These trousers are too long.|Diese Hose ist zu lang.
+socks|My socks are wet.|Meine Socken sind nass.
+shoes|Take off your shoes, please.|Zieh bitte deine Schuhe aus.
+boots|I wear boots in the snow.|Im Schnee trage ich Stiefel.
+scarf|It’s cold. Take your scarf.|Es ist kalt. Nimm deinen Schal mit.
+gloves|My hands are cold. Where are my gloves?|Meine Hände sind kalt. Wo sind meine Handschuhe?
+toothbrush|I need a new toothbrush.|Ich brauche eine neue Zahnbürste.
+towel|There are clean towels in the bathroom.|Im Badezimmer liegen saubere Handtücher.
+passport|Do you have your passport?|Hast du deinen Reisepass?
+camera|I take photos with my camera.|Ich mache Fotos mit meiner Kamera.
+umbrella|Take an umbrella with you.|Nimm einen Regenschirm mit.
+sunglasses|Don’t forget your sunglasses.|Vergiss deine Sonnenbrille nicht.
+suitcase|My suitcase is very heavy.|Mein Koffer ist sehr schwer.
+ticket|Don’t forget to buy a ticket first.|Vergiss nicht, zuerst eine Fahrkarte zu kaufen.
+flight|My flight leaves at noon.|Mein Flug geht mittags.
+airport|We drive to the airport.|Wir fahren zum Flughafen.
+journey|The journey takes five hours.|Die Reise dauert fünf Stunden.
+holiday|We are on holiday in Italy.|Wir machen Urlaub in Italien.
+beach|The children love the beach.|Die Kinder lieben den Strand.
+sea|We swam in the sea every morning.|Wir schwammen jeden Morgen im Meer.
+island|We spent a week on a small island.|Wir verbrachten eine Woche auf einer kleinen Insel.
+mountain|The view from the mountain was breathtaking.|Die Aussicht vom Berg war atemberaubend.
+lake|We swim in the lake.|Wir schwimmen im See.
+tent|We sleep in a tent.|Wir schlafen in einem Zelt.
+sleeping bag|Bring a warm sleeping bag – the nights are cold.|Bring einen warmen Schlafsack mit – die Nächte sind kalt.
+torch|Take a torch – it’s dark in the cellar.|Nimm eine Taschenlampe mit – im Keller ist es dunkel.
+soap|Wash your hands with soap.|Wasch dir die Hände mit Seife.
+toothpaste|The toothpaste is empty.|Die Zahnpasta ist leer.
+sun cream|Put on some sun cream before you go out.|Creme dich mit Sonnencreme ein, bevor du rausgehst.
+swimsuit|She bought a new swimsuit for the holiday.|Sie hat sich einen neuen Badeanzug für den Urlaub gekauft.
+shorts|In summer I often wear shorts.|Im Sommer trage ich oft eine kurze Hose.
+trainers|I need new trainers for sport.|Ich brauche neue Turnschuhe für den Sport.
+jeans|I wear jeans every day.|Ich trage jeden Tag Jeans.
+belt|He needs a new belt.|Er braucht einen neuen Gürtel.
+wallet|My money is in my wallet.|Mein Geld ist in meinem Geldbeutel.
+charger|Can I borrow your charger?|Kann ich mir dein Ladegerät leihen?
+postcard|I write a postcard to my grandparents.|Ich schreibe meinen Großeltern eine Postkarte.
+guidebook|According to the guidebook, the museum is closed on Mondays.|Laut Reiseführer ist das Museum montags geschlossen.
+backpack|My laptop fits into this backpack.|Mein Laptop passt in diesen Rucksack.
+bed|I go to bed at ten.|Ich gehe um zehn ins Bett.
+chair|This chair is comfortable.|Dieser Stuhl ist bequem.
+desk|My laptop is on the desk.|Mein Laptop liegt auf dem Schreibtisch.
+lamp|Turn on the lamp, it’s getting dark.|Mach die Lampe an, es wird dunkel.
+carpet|The cat sleeps on the carpet.|Die Katze schläft auf dem Teppich.
+mirror|She checked her hair in the mirror.|Sie überprüfte ihre Frisur im Spiegel.
+wardrobe|My clothes are in the wardrobe.|Meine Kleidung ist im Kleiderschrank.
+pillow|This pillow is very soft.|Dieses Kissen ist sehr weich.
+blanket|I need a warm blanket.|Ich brauche eine warme Decke.
+window|Please open the window.|Bitte öffne das Fenster.
+door|Close the door, please.|Mach bitte die Tür zu.
+clock|The clock on the wall is slow.|Die Uhr an der Wand geht nach.
+shelf|The dictionary is on the top shelf.|Das Wörterbuch steht auf dem obersten Regalbrett.
+poster|There is a poster above my bed.|Über meinem Bett hängt ein Poster.
+computer|My computer is slow.|Mein Computer ist langsam.
+plant|Water the plant every day.|Gieß die Pflanze jeden Tag.
+box|My old toys are in this box.|Mein altes Spielzeug ist in dieser Kiste.
+sofa|He fell asleep on the sofa.|Er ist auf dem Sofa eingeschlafen.
+radio|I listen to the radio in the car.|Im Auto höre ich Radio.
+bookcase|Our bookcase is full of comics.|Unser Bücherregal ist voller Comics.
+house|They have an old house.|Sie haben ein altes Haus.
+flat|She lives in a small flat.|Sie wohnt in einer kleinen Wohnung.
+kitchen|The kitchen is very clean.|Die Küche ist sehr sauber.
+bathroom|Where is the bathroom?|Wo ist das Badezimmer?
+bedroom|My bedroom is upstairs.|Mein Schlafzimmer ist oben.
+living room|We watch films in the living room.|Wir schauen Filme im Wohnzimmer.
+hall|Leave your shoes in the hall, please.|Lass deine Schuhe bitte im Flur.
+stairs|Take the stairs instead of the lift.|Nimm die Treppe statt des Aufzugs.
+garden|There are flowers in the garden.|Im Garten sind Blumen.
+balcony|In summer we have breakfast on the balcony.|Im Sommer frühstücken wir auf dem Balkon.
+roof|The cat is on the roof.|Die Katze ist auf dem Dach.
+wall|There is a picture on the wall.|An der Wand hängt ein Bild.
+floor|The children sit on the floor.|Die Kinder sitzen auf dem Fußboden.
+table|The book is on the table.|Das Buch liegt auf dem Tisch.
+fridge|The milk is in the fridge.|Die Milch ist im Kühlschrank.
+oven|The pizza is in the oven.|Die Pizza ist im Backofen.
+cupboard|The cups are in the cupboard.|Die Tassen sind im Schrank.
+drawer|The keys are in the drawer.|Die Schlüssel sind in der Schublade.
+sink|The dirty plates are in the sink.|Die schmutzigen Teller sind im Spülbecken.
+shower|The shower is next to the window.|Die Dusche ist neben dem Fenster.
+key|I cannot find my key.|Ich kann meinen Schlüssel nicht finden.
+curtain|Close the curtains, please.|Zieh bitte die Vorhänge zu.
+rug|There is a small rug in front of my bed.|Vor meinem Bett liegt ein kleiner Vorleger.
+armchair|Grandpa sits in his armchair.|Opa sitzt in seinem Sessel.
+bin|Put the paper in the bin.|Wirf das Papier in den Mülleimer.
+light|Please switch off the light.|Bitte mach das Licht aus.
+bread|This bread is fresh.|Dieses Brot ist frisch.
+butter|Pass me the butter, please.|Reich mir bitte die Butter.
+cheese|I like cheese on my pasta.|Ich mag Käse auf meinen Nudeln.
+milk|The cat drinks milk.|Die Katze trinkt Milch.
+water|Can I have some water?|Kann ich etwas Wasser haben?
+juice|Fresh orange juice is my favourite.|Frischer Orangensaft ist mein Favorit.
+tea|Would you like a cup of green tea?|Möchtest du eine Tasse grünen Tee?
+salt|The soup needs a little more salt.|Die Suppe braucht etwas mehr Salz.
+sugar|Do you take sugar in your coffee?|Nimmst du Zucker in deinen Kaffee?
+pepper|Can you pass the pepper?|Kannst du mir den Pfeffer geben?
+eggs|I have two eggs for breakfast.|Ich esse zwei Eier zum Frühstück.
+cake|Who baked this delicious cake?|Wer hat diesen leckeren Kuchen gebacken?
+sandwiches|We make sandwiches for the trip.|Wir machen Sandwiches für den Ausflug.
+biscuits|Would you like some biscuits with your tea?|Möchtest du Kekse zum Tee?
+carrots|Rabbits like carrots.|Kaninchen mögen Karotten.
+tomatoes|I put tomatoes in the salad.|Ich gebe Tomaten in den Salat.
+cucumber|Slice the cucumber for the salad.|Schneide die Gurke für den Salat.
+chocolate|I love dark chocolate.|Ich liebe dunkle Schokolade.
+jam|I like jam on toast.|Ich mag Marmelade auf Toast.
+salad|I’ll take a mixed salad, please.|Ich nehme bitte einen gemischten Salat.
+breakfast|Breakfast is ready.|Das Frühstück ist fertig.
+lunch|What’s for lunch today?|Was gibt es heute zum Mittagessen?
+dinner|Dinner is ready.|Das Abendessen ist fertig.
+soup|A hot soup is great in winter.|Eine heiße Suppe ist im Winter toll.
+rice|Would you like rice or potatoes?|Möchtest du Reis oder Kartoffeln?
+pasta|Pasta with tomato sauce is quick to make.|Nudeln mit Tomatensoße sind schnell gemacht.
+potatoes|My father cooks the potatoes.|Mein Vater kocht die Kartoffeln.
+beans|We have beans with rice today.|Heute essen wir Bohnen mit Reis.
+peas|These peas are very small.|Diese Erbsen sind sehr klein.
+onions|Onions make me cry.|Zwiebeln bringen mich zum Weinen.
+garlic|The sauce needs garlic.|Die Soße braucht Knoblauch.
+chicken|We have chicken and rice for dinner.|Zum Abendessen gibt es Hähnchenfleisch mit Reis.
+meat|He doesn’t eat meat.|Er isst kein Fleisch.
+sausages|Dad grills the sausages in the garden.|Papa grillt die Würstchen im Garten.
+crisps|Can I open the bag of crisps?|Kann ich die Tüte Chips aufmachen?
+chips|Do you want chips?|Möchtest du Pommes?
+lemonade|The children drink lemonade.|Die Kinder trinken Limonade.
+coffee|I drink coffee in the morning.|Ich trinke morgens Kaffee.
+cup|Would you like a cup of tea?|Möchtest du eine Tasse Tee?
+glass|The bottle is made of glass.|Die Flasche ist aus Glas.
+basket|Put the apples in the basket.|Leg die Äpfel in den Korb.
+napkin|Can I have a napkin, please?|Kann ich bitte eine Serviette haben?
+hungry|I am hungry. Let’s eat!|Ich bin hungrig. Lass uns essen!
+thirsty|I am very thirsty.|Ich bin sehr durstig.
+meal|Breakfast is my favourite meal.|Frühstück ist meine Lieblingsmahlzeit.
+vegetables|Vegetables are healthy.|Gemüse ist gesund.
+recipe|This recipe is very simple.|Dieses Rezept ist sehr einfach.
+school|School starts at eight o’clock.|Die Schule beginnt um acht Uhr.
+cinema|Shall we go to the cinema tonight?|Wollen wir heute Abend ins Kino gehen?
+shop|The shop closes at six.|Der Laden schließt um sechs.
+library|I borrow books from the library.|Ich leihe Bücher aus der Bibliothek aus.
+station|Where is the station?|Wo ist der Bahnhof?
+bridge|A bridge goes over a river.|Eine Brücke führt über einen Fluss.
+river|A path runs along the river.|Ein Weg führt am Fluss entlang.
+park|Let’s go for a walk in the park.|Lass uns im Park spazieren gehen.
+church|The church is very old.|Die Kirche ist sehr alt.
+hospital|She works as a nurse in a hospital.|Sie arbeitet als Krankenschwester im Krankenhaus.
+market|We buy fresh fruit at the market.|Wir kaufen frisches Obst auf dem Markt.
+museum|The museum is free on Sundays.|Das Museum ist sonntags kostenlos.
+hotel|The hotel is close to the beach.|Das Hotel liegt nahe am Strand.
+restaurant|We booked a table at an Italian restaurant.|Wir haben einen Tisch in einem italienischen Restaurant reserviert.
+bakery|The bakery opens at six in the morning.|Die Bäckerei öffnet morgens um sechs.
+bus|The bus leaves every ten minutes.|Der Bus fährt alle zehn Minuten.
+train|The train is late.|Der Zug hat Verspätung.
+bike|I go to school by bike.|Ich fahre mit dem Fahrrad zur Schule.
+car|His car is new.|Sein Auto ist neu.
+playground|The children are at the playground.|Die Kinder sind auf dem Spielplatz.
+town|I live in a small town.|Ich wohne in einer kleinen Stadt.
+village|He grew up in a quiet village.|Er wuchs in einem ruhigen Dorf auf.
+street|The shop is in this street.|Der Laden ist in dieser Straße.
+corner|The café is on the corner.|Das Café ist an der Ecke.
+traffic lights|Stop at the traffic lights.|Halte an der Ampel.
+pavement|Please stay on the pavement.|Bitte bleib auf dem Gehweg.
+crossing|We wait at the crossing.|Wir warten am Übergang.
+bus stop|I wait at the bus stop.|Ich warte an der Bushaltestelle.
+post office|I buy stamps at the post office.|Ich kaufe Briefmarken im Postamt.
+police station|The police station is next to the bank.|Die Polizeiwache ist neben der Bank.
+bank|The bank is in the city centre.|Das Bankgebäude steht im Stadtzentrum.
+supermarket|I have to stop by the supermarket.|Ich muss noch beim Supermarkt vorbeischauen.
+swimming pool|The swimming pool is open today.|Das Schwimmbad ist heute geöffnet.
+castle|There is an old castle on the hill.|Auf dem Hügel steht eine alte Burg.
+tower|We climb the tower.|Wir steigen auf den Turm.
+square|The market is on the main square.|Der Markt ist auf dem Hauptplatz.
+harbour|There are many ships in the harbour.|Im Hafen liegen viele Schiffe.
+theatre|We go to the theatre on Friday.|Wir gehen am Freitag ins Theater.
+stadium|The stadium is full.|Das Stadion ist voll.
+turn left|Turn left at the church.|Bieg an der Kirche links ab.
+turn right|Turn right after the bridge.|Bieg nach der Brücke rechts ab.
+go straight on|Go straight on for two hundred metres.|Geh zweihundert Meter geradeaus.
+cross|Be careful when you cross the street.|Pass auf, wenn du die Straße überquerst.
+opposite|The bank is opposite the station.|Die Bank ist gegenüber dem Bahnhof.
+between|The bank is between two shops.|Die Bank ist zwischen zwei Läden.
+next to|Sit next to me.|Setz dich neben mich.
+swim|I swim in the lake in summer.|Im Sommer schwimme ich im See.
+run|The children run to the playground.|Die Kinder rennen zum Spielplatz.
+dance|Do you want to dance?|Möchtest du tanzen?
+sing|We sing a song in our music lesson.|Im Musikunterricht singen wir ein Lied.
+read|I read the newspaper.|Ich lese die Zeitung.
+write|Please write your name.|Bitte schreib deinen Namen.
+draw|The children draw a house.|Die Kinder zeichnen ein Haus.
+paint|I want to paint a picture for my mum.|Ich möchte für meine Mama ein Bild malen.
+cook|My dad can cook very well.|Mein Papa kann sehr gut kochen.
+bake|We bake a cake for Sunday.|Wir backen einen Kuchen für Sonntag.
+climb|Cats can climb trees.|Katzen können auf Bäume klettern.
+skate|We skate in the park after school.|Nach der Schule skaten wir im Park.
+play football|We play football on Saturday.|Am Samstag spielen wir Fußball.
+ride a bike|My little sister can ride a bike.|Meine kleine Schwester kann Fahrrad fahren.
+watch TV|I watch TV in the evening.|Am Abend sehe ich fern.
+listen to music|I listen to music on the bus.|Ich höre im Bus Musik.
+meet friends|At the weekend I meet friends.|Am Wochenende treffe ich Freunde.
+go shopping|Let’s go shopping tomorrow.|Lass uns morgen einkaufen gehen.
+take photos|I take photos of my cat.|Ich mache Fotos von meiner Katze.
+sleep|The baby must sleep now.|Das Baby muss jetzt schlafen.
+jump|The dog jumps over the fence.|Der Hund springt über den Zaun.
+walk|I walk to school.|Ich gehe zu Fuß zur Schule.
+travel|We travel by train.|Wir reisen mit dem Zug.
+play chess|My grandfather and I play chess.|Mein Großvater und ich spielen Schach.
+play tennis|Do you play tennis?|Spielst du Tennis?
+play volleyball|They play volleyball on the beach.|Sie spielen am Strand Volleyball.
+play the guitar|I am learning to play the guitar.|Ich lerne, Gitarre zu spielen.
+play the piano|She can play the piano.|Sie kann Klavier spielen.
+go hiking|We go hiking in the mountains.|Wir gehen in den Bergen wandern.
+go fishing|My uncle goes fishing every Sunday.|Mein Onkel geht jeden Sonntag angeln.
+collect stamps|My grandmother collects stamps.|Meine Großmutter sammelt Briefmarken.
+build|They are building a new school.|Sie bauen eine neue Schule.
+help|Can you help me?|Kannst du mir helfen?
+learn|It is never too late to learn.|Es ist nie zu spät zum Lernen.
+practise|You should practise more for the race.|Du solltest mehr für das Rennen üben.
+win|Our team wants to win the match.|Unsere Mannschaft will das Spiel gewinnen.
+lose|Don’t lose your keys again!|Verlier deine Schlüssel nicht schon wieder!
+throw|Throw the ball to me!|Wirf mir den Ball zu!
+catch|Can you catch the ball?|Kannst du den Ball fangen?
+kick|Don’t kick the door!|Tritt nicht gegen die Tür!
+team|Our team wins the game.|Unsere Mannschaft gewinnt das Spiel.
+match|The match starts at three.|Das Spiel beginnt um drei.
+player|He is a good player.|Er ist ein guter Spieler.
+coach|The coach was angry with the players.|Der Trainer war wütend auf die Spieler.
+goal|She scored a goal in the last minute.|Sie hat in der letzten Minute ein Tor geschossen.
+race|Who won the race?|Wer hat das Wettrennen gewonnen?
+hobby|Photography is my favourite hobby.|Fotografie ist mein Lieblingshobby.
+mother|My mother works in a hospital.|Meine Mutter arbeitet in einem Krankenhaus.
+father|His father drives a bus.|Sein Vater fährt einen Bus.
+sister|My sister likes music.|Meine Schwester mag Musik.
+brother|I have one brother.|Ich habe einen Bruder.
+grandmother|My grandmother bakes the best cake.|Meine Großmutter backt den besten Kuchen.
+grandfather|My grandfather told us an old story.|Mein Großvater erzählte uns eine alte Geschichte.
+aunt|We are visiting my aunt this Sunday.|Wir besuchen meine Tante diesen Sonntag.
+uncle|My uncle lives near the sea.|Mein Onkel wohnt am Meer.
+cousin|My cousin is coming to visit us.|Mein Cousin kommt uns besuchen.
+friend|He is my best friend.|Er ist mein bester Freund.
+neighbour|Our neighbour has a dog.|Unser Nachbar hat einen Hund.
+daughter|Their daughter goes to school.|Ihre Tochter geht zur Schule.
+son|Their son plays the guitar.|Ihr Sohn spielt Gitarre.
+niece|My niece lives in London.|Meine Nichte wohnt in London.
+nephew|My nephew plays football.|Mein Neffe spielt Fußball.
+classmate|My classmate sits next to me.|Mein Mitschüler sitzt neben mir.
+best friend|Tom is my best friend.|Tom ist mein bester Freund.
+granddaughter|My granddaughter is five years old.|Meine Enkelin ist fünf Jahre alt.
+grandson|Her grandson is five.|Ihr Enkel ist fünf.
+brother-in-law|My brother-in-law is a teacher.|Mein Schwager ist Lehrer.
+parents|Her parents are very nice.|Ihre Eltern sind sehr nett.
+children|The children play in the park.|Die Kinder spielen im Park.
+child|Every child needs time to play.|Jedes Kind braucht Zeit zum Spielen.
+baby|The baby is sleeping quietly.|Das Baby schläft ruhig.
+twins|The twins look the same.|Die Zwillinge sehen gleich aus.
+family|My family lives in Munich.|Meine Familie wohnt in München.
+people|Many people speak English.|Viele Leute sprechen Englisch.
+woman|The woman at the desk was very helpful.|Die Frau am Schalter war sehr hilfsbereit.
+man|The man is reading a book on the bench.|Der Mann liest ein Buch auf der Bank.
+girl|The girl is riding her new bike.|Das Mädchen fährt mit seinem neuen Fahrrad.
+boy|The boy kicked the ball over the fence.|Der Junge schoss den Ball über den Zaun.
+birthday|When is your birthday?|Wann hast du Geburtstag?
+present|This present is for you.|Dieses Geschenk ist für dich.
+party|There is a party at my house on Friday.|Am Freitag ist bei mir zu Hause eine Feier.
+invitation|Thank you for the invitation.|Danke für die Einladung.
+kind|Our neighbour is very kind.|Unsere Nachbarin ist sehr freundlich.
+funny|The film is very funny.|Der Film ist sehr lustig.
+helpful|The staff are very helpful.|Das Personal ist sehr hilfsbereit.
+shy|She is shy at school.|In der Schule ist sie schüchtern.
+brave|The little boy is brave.|Der kleine Junge ist mutig.
+clever|That was a clever idea.|Das war eine kluge Idee.
+polite|Please be polite.|Sei bitte höflich.
+honest|Please be honest with me.|Sei bitte ehrlich zu mir.
+quiet|The library is very quiet.|In der Bibliothek ist es sehr ruhig.
+noisy|The flat is nice but noisy.|Die Wohnung ist schön, aber laut.
+happy|I am very happy.|Ich bin sehr glücklich.
+Monday|The new course starts on Monday.|Der neue Kurs beginnt am Montag.
+Tuesday|I have English on Tuesday.|Am Dienstag habe ich Englisch.
+Wednesday|The shop is closed on Wednesday.|Am Mittwoch ist der Laden geschlossen.
+Thursday|We meet on Thursday.|Wir treffen uns am Donnerstag.
+Friday|Let’s meet on Friday evening.|Treffen wir uns am Freitagabend.
+Saturday|The market is open every Saturday.|Der Markt ist jeden Samstag geöffnet.
+Sunday|On Sunday we usually sleep late.|Am Sonntag schlafen wir normalerweise aus.
+Christmas|We celebrate Christmas with the family.|Wir feiern Weihnachten mit der Familie.
+Easter|We visit my parents at Easter.|An Ostern besuchen wir meine Eltern.
+Halloween|At Halloween we wear funny costumes.|An Halloween tragen wir lustige Kostüme.
+January|It is very cold in January.|Im Januar ist es sehr kalt.
+February|February is a short month.|Der Februar ist ein kurzer Monat.
+March|Spring starts in March.|Im März beginnt der Frühling.
+April|My birthday is in April.|Mein Geburtstag ist im April.
+May|We go on holiday in May.|Im Mai fahren wir in den Urlaub.
+June|The days are long in June.|Im Juni sind die Tage lang.
+July|July is a hot month.|Der Juli ist ein heißer Monat.
+August|Many people travel in August.|Im August verreisen viele Leute.
+September|School starts in September.|Im September beginnt die Schule.
+October|The leaves are red in October.|Im Oktober sind die Blätter rot.
+November|November is often grey.|Der November ist oft grau.
+December|Christmas is in December.|Weihnachten ist im Dezember.
+spring|Flowers start to bloom in spring.|Im Frühling beginnen die Blumen zu blühen.
+summer|We love long summer evenings.|Wir lieben lange Sommerabende.
+autumn|The leaves fall in autumn.|Im Herbst fallen die Blätter.
+winter|It often snows here in winter.|Im Winter schneit es hier oft.
+today|I am at home today.|Ich bin heute zu Hause.
+tomorrow|We meet tomorrow.|Wir treffen uns morgen.
+yesterday|I was tired yesterday.|Ich war gestern müde.
+morning|It is cold in the morning.|Am Morgen ist es kalt.
+evening|What are you doing this evening?|Was machst du heute Abend?
+night|I sleep eight hours a night.|Ich schlafe acht Stunden pro Nacht.
+week|A week has seven days.|Eine Woche hat sieben Tage.
+month|We are moving next month.|Wir ziehen nächsten Monat um.
+year|This year went by so fast.|Dieses Jahr verging so schnell.
+season|Summer is my favourite season.|Der Sommer ist meine Lieblingsjahreszeit.
+weather|The weather is nice today.|Das Wetter ist heute schön.
+sunny|It’s a sunny day. Let’s go to the park!|Es ist ein sonniger Tag. Lass uns in den Park gehen!
+rainy|It is a rainy day.|Es ist ein regnerischer Tag.
+cloudy|The sky is cloudy today.|Der Himmel ist heute bewölkt.
+windy|It is very windy by the sea.|Am Meer ist es sehr windig.
+foggy|It was too foggy to see the mountains.|Es war zu neblig, um die Berge zu sehen.
+snow|The snow is white.|Der Schnee ist weiß.
+storm|The storm knocked down several trees.|Der Sturm hat mehrere Bäume umgeworfen.
+hot|Be careful, the tea is very hot.|Vorsicht, der Tee ist sehr heiß.
+cold|Take a scarf, it is freezing cold.|Nimm einen Schal mit, es ist eisig kalt.
+warm|It is warm enough to sit outside.|Es ist warm genug, um draußen zu sitzen.
+red|I have a red bike.|Ich habe ein rotes Fahrrad.
+blue|The sea is blue.|Das Meer ist blau.
+yellow|She has a yellow bike.|Sie hat ein gelbes Fahrrad.
+green|The leaves are green.|Die Blätter sind grün.
+black|My cat is black.|Meine Katze ist schwarz.
+white|Our kitchen is white.|Unsere Küche ist weiß.
+grey|The sky is grey today.|Der Himmel ist heute grau.
+brown|He has brown eyes.|Er hat braune Augen.
+pink|The baby has a pink hat.|Das Baby hat eine rosa Mütze.
+purple|She loves purple flowers.|Sie liebt lila Blumen.
+orange|She has an orange bag.|Sie hat eine orange Tasche.
+gold|This ring is made of gold.|Dieser Ring ist aus Gold.
+silver|These old spoons are made of silver.|Diese alten Löffel sind aus Silber.
+colour|What colour is your car?|Welche Farbe hat dein Auto?
+bright|I like bright colours.|Ich mag leuchtende Farben.
+dark|It gets dark at six.|Um sechs wird es dunkel.
+pale|Her face is very pale today.|Ihr Gesicht ist heute sehr blass.
+colourful|The market is very colourful.|Der Markt ist sehr bunt.
+shape|What shape is it?|Welche Form hat es?
+circle|Draw a circle.|Zeichne einen Kreis.
+triangle|A triangle has three sides.|Ein Dreieck hat drei Seiten.
+rectangle|A football pitch is a large rectangle.|Ein Fußballplatz ist ein großes Rechteck.
+star|I can see a star.|Ich kann einen Stern sehen.
+heart|Your heart beats fast.|Dein Herz schlägt schnell.
+line|Draw a line under the word.|Zieh eine Linie unter das Wort.
+dot|Put a dot at the end.|Setz am Ende einen Punkt.
+stripe|My scarf has one blue stripe.|Mein Schal hat einen blauen Streifen.
+round|The table is round.|Der Tisch ist rund.
+straight|Draw a straight line with a ruler.|Zeichne mit einem Lineal eine gerade Linie.
+curved|The banana is curved.|Die Banane ist gebogen.
+big|They have a big garden.|Sie haben einen großen Garten.
+small|The room is very small.|Das Zimmer ist sehr klein.
+tall|My brother is very tall.|Mein Bruder ist sehr groß gewachsen.
+short|My hair is short.|Meine Haare sind kurz.
+long|The film is very long.|Der Film ist sehr lang.
+wide|The river is wide.|Der Fluss ist breit.
+narrow|This street is very narrow.|Diese Straße ist sehr schmal.
+high|The mountain is very high.|Der Berg ist sehr hoch.
+low|The prices are low.|Die Preise sind niedrig.
+deep|The lake is very deep in the middle.|Der See ist in der Mitte sehr tief.
+shallow|The water is shallow here.|Das Wasser ist hier flach.
+heavy|My bag is heavy.|Meine Tasche ist schwer.
+thin|The book is very thin.|Das Buch ist sehr dünn.
+thick|The walls of the castle are very thick.|Die Mauern der Burg sind sehr dick.
+fast|He drives too fast.|Er fährt zu schnell.
+slow|The bus is very slow.|Der Bus ist sehr langsam.
+old|This church is very old.|Diese Kirche ist sehr alt.
+young|My parents are still young.|Meine Eltern sind noch jung.
+new|I have a new job.|Ich habe eine neue Arbeit.
+clean|The kitchen is clean now.|Die Küche ist jetzt sauber.
+dirty|I can’t wear this T-shirt because it’s dirty.|Ich kann dieses T-Shirt nicht tragen, weil es schmutzig ist.
+wet|My shoes are wet.|Meine Schuhe sind nass.
+dry|My clothes are dry now.|Meine Kleidung ist jetzt trocken.
+full|The bus is full.|Der Bus ist voll.
+empty|The fridge is empty.|Der Kühlschrank ist leer.
+soft|This pillow is soft.|Dieses Kissen ist weich.
+hard|The bed is too hard.|Das Bett ist zu hart.
+strong|My brother is very strong.|Mein Bruder ist sehr stark.
+weak|I feel weak today.|Ich fühle mich heute schwach.
+tiny|The flat is tiny.|Die Wohnung ist winzig.
+body|Sport is good for your body.|Sport ist gut für deinen Körper.
+head|My head hurts.|Mein Kopf tut weh.
+hair|She has long hair.|Sie hat lange Haare.
+face|Wash your face.|Wasch dein Gesicht.
+eye|Something is in my eye.|Ich habe etwas im Auge.
+ear|My left ear hurts.|Mein linkes Ohr tut weh.
+nose|My nose is cold.|Meine Nase ist kalt.
+mouth|Open your mouth, please.|Mach bitte den Mund auf.
+tooth|My tooth hurts.|Mein Zahn tut weh.
+teeth|I clean my teeth twice a day.|Ich putze mir zweimal am Tag die Zähne.
+tongue|Don’t burn your tongue!|Verbrenn dir nicht die Zunge!
+lip|My lips are dry because of the cold wind.|Meine Lippen sind wegen des kalten Windes trocken.
+cheek|The grandmother kissed the baby on the cheek.|Die Großmutter küsste das Baby auf die Wange.
+chin|He rested his chin on his hand.|Er stützte sein Kinn auf die Hand.
+neck|She wears a scarf around her neck.|Sie trägt einen Schal um den Hals.
+shoulder|He puts his bag on his shoulder.|Er nimmt die Tasche auf die Schulter.
+arm|She broke her arm.|Sie hat sich den Arm gebrochen.
+elbow|I hurt my elbow yesterday.|Ich habe mir gestern den Ellenbogen verletzt.
+hand|Give me your hand.|Gib mir deine Hand.
+finger|I cut my finger.|Ich habe mich in den Finger geschnitten.
+thumb|I cut my thumb while I was chopping onions.|Ich habe mir beim Zwiebelschneiden in den Daumen geschnitten.
+back|My back hurts.|Mein Rücken tut weh.
+stomach|My stomach is full.|Mein Bauch ist voll.
+leg|My leg is tired.|Mein Bein ist müde.
+knee|He hurt his knee.|Er hat sich am Knie verletzt.
+foot|My left foot hurts.|Mein linker Fuß tut weh.
+feet|My feet are cold.|Meine Füße sind kalt.
+toe|I stubbed my toe on the door.|Ich habe mir den Zeh an der Tür gestoßen.
+skin|Use sun cream on your skin.|Benutz Sonnencreme für deine Haut.
+bone|The X-ray shows that the bone is not broken.|Das Röntgenbild zeigt, dass der Knochen nicht gebrochen ist.
+sad|Why are you sad?|Warum bist du traurig?
+angry|She is angry with him.|Sie ist wütend auf ihn.
+afraid|The dog is afraid during the storm.|Der Hund ist während des Sturms ängstlich.
+excited|I am excited about the trip.|Ich bin wegen des Ausflugs aufgeregt.
+bored|He is bored because it is raining.|Er ist gelangweilt, weil es regnet.
+tired|He is tired after work.|Er ist nach der Arbeit müde.
+surprised|She is surprised.|Sie ist überrascht.
+worried|My mum is worried about me.|Meine Mama ist um mich besorgt.
+proud|You can be very proud of yourself.|Du kannst sehr stolz auf dich sein.
+lonely|She felt lonely in the big city.|Sie fühlte sich in der großen Stadt einsam.
+nervous|She felt nervous before her presentation.|Sie war vor ihrem Vortrag nervös.
+calm|Please stay calm.|Bitte bleib ruhig.
+upset|She was upset after the bad news.|Nach der schlechten Nachricht war sie aufgewühlt.
+relaxed|I feel relaxed at the weekend.|Am Wochenende fühle ich mich entspannt.
+ill|I am ill today.|Ich bin heute krank.
+healthy|Fresh vegetables keep you healthy.|Frisches Gemüse hält dich gesund.
+pain|I have a pain in my back.|Ich habe Schmerzen im Rücken.
+headache|I have a headache.|Ich habe Kopfschmerzen.
+toothache|I’ve had toothache since yesterday.|Ich habe seit gestern Zahnschmerzen.
+stomach ache|My son has stomach ache.|Mein Sohn hat Bauchschmerzen.
+fever|The child has a fever.|Das Kind hat Fieber.
+cough|I have a bad cough.|Ich habe starken Husten.
+sore throat|I have a sore throat and a cough.|Ich habe Halsschmerzen und Husten.
+medicine|Take this medicine twice a day.|Nimm diese Medizin zweimal täglich.
+plaster|Put a plaster on your finger.|Kleb dir ein Pflaster auf den Finger.
+bandage|The nurse put a bandage on my arm.|Die Pflegerin hat mir einen Verband um den Arm gelegt.
+accident|There was an accident on the road.|Auf der Straße gab es einen Unfall.
+health|Health is very important.|Gesundheit ist sehr wichtig.
+rest|You need a rest after the race.|Nach dem Rennen brauchst du eine Ruhepause.
+appointment|I have an appointment today.|Ich habe heute einen Termin.
+tree|A bird sits in the tree.|Ein Vogel sitzt im Baum.
+leaf|A leaf fell on my head.|Ein Blatt ist mir auf den Kopf gefallen.
+branch|A bird sits on the branch.|Ein Vogel sitzt auf dem Ast.
+root|The tree has very deep roots.|Der Baum hat sehr tiefe Wurzeln.
+flower|This flower smells wonderful.|Diese Blume duftet wunderbar.
+grass|The grass is green.|Das Gras ist grün.
+bush|The cat is behind the bush.|Die Katze ist hinter dem Busch.
+forest|We walk in the forest.|Wir gehen im Wald spazieren.
+field|The cows are in the field.|Die Kühe sind auf dem Feld.
+meadow|Cows are grazing in the meadow.|Auf der Wiese grasen Kühe.
+farm|There are cows and pigs on the farm.|Auf dem Bauernhof gibt es Kühe und Schweine.
+barn|The horses sleep in the barn.|Die Pferde schlafen in der Scheune.
+fence|Our dog jumped over the fence.|Unser Hund ist über den Zaun gesprungen.
+gate|Please close the garden gate behind you.|Bitte schließen Sie das Gartentor hinter sich.
+path|This path goes to the lake.|Dieser Pfad führt zum See.
+hill|The house is on a hill.|Das Haus steht auf einem Hügel.
+valley|The village is in a valley.|Das Dorf liegt in einem Tal.
+pond|There are fish and frogs in the pond.|Im Teich gibt es Fische und Frösche.
+stream|The children built a dam in the stream.|Die Kinder haben im Bach einen Damm gebaut.
+waterfall|The waterfall is over a hundred metres high.|Der Wasserfall ist über hundert Meter hoch.
+rock|We sit on a big rock.|Wir sitzen auf einem großen Felsen.
+stone|The house is made of stone.|Das Haus ist aus Stein.
+soil|The soil is dark and wet.|Der Erdboden ist dunkel und nass.
+mud|My boots are covered in mud.|Meine Stiefel sind voller Schlamm.
+seed|Plant the seeds in small pots.|Säe die Samen in kleine Töpfe.
+wood|The chair is made of wood.|Der Stuhl ist aus Holz.
+rose|He gave her a red rose.|Er schenkte ihr eine rote Rose.
+oak|This oak is over three hundred years old.|Diese Eiche ist über dreihundert Jahre alt.
+mushroom|I want a pizza with mushrooms.|Ich möchte eine Pizza mit Pilzen.
+nature|I love nature.|Ich liebe die Natur.
+world|She wants to travel around the world.|Sie möchte um die Welt reisen.
+earth|The earth goes around the sun.|Die Erde kreist um die Sonne.
+sky|The sky is blue.|Der Himmel ist blau.
+sun|The sun is shining.|Die Sonne scheint.
+moon|The moon is very bright tonight.|Der Mond ist heute Nacht sehr hell.
+planet|Mars is a red planet.|Der Mars ist ein roter Planet.
+space|A rocket flies into space.|Eine Rakete fliegt in den Weltraum.
+air|The air is fresh in the mountains.|Die Luft in den Bergen ist frisch.
+cloud|There isn’t a single cloud in the sky.|Am Himmel ist keine einzige Wolke.
+rain|I do not like rain.|Ich mag keinen Regen.
+wind|The wind is really strong today.|Der Wind ist heute richtig stark.
+fog|There is thick fog today.|Heute ist dichter Nebel.
+ice|There is ice on the lake.|Auf dem See ist Eis.
+rainbow|After the rain, we saw a beautiful rainbow.|Nach dem Regen sahen wir einen wunderschönen Regenbogen.
+thunder|The dog hides under the bed when it hears thunder.|Der Hund versteckt sich unter dem Bett, wenn er Donner hört.
+lightning|The tree was struck by lightning.|Der Baum wurde vom Blitz getroffen.
+sunrise|We got up early to see the sunrise.|Wir sind früh aufgestanden, um den Sonnenaufgang zu sehen.
+sunset|The sunset is beautiful tonight.|Der Sonnenuntergang ist heute Abend wunderschön.
+temperature|The temperature today is 30 degrees.|Die Temperatur heute beträgt 30 Grad.
+desert|There isn’t much water in the desert.|In der Wüste gibt es nicht viel Wasser.
+ocean|The ocean is very deep.|Der Ozean ist sehr tief.
+wave|The waves are high today.|Die Wellen sind heute hoch.
+sand|The children play in the sand.|Die Kinder spielen im Sand.
+coast|We drive along the coast.|Wir fahren an der Küste entlang.
+cave|There is a dark cave under the rocks.|Unter den Felsen ist eine dunkle Höhle.
+cliff|The house stands on top of a cliff.|Das Haus steht oben auf einer Klippe.
+environment|We must protect the environment.|Wir müssen die Umwelt schützen.
+rubbish|Put the rubbish in the bin.|Wirf den Müll in die Tonne.
+plastic|Don’t use plastic bags.|Benutz keine Plastiktüten.
+recycle|We recycle paper and glass.|Wir recyceln Papier und Glas.
+wake up|I wake up at half past six.|Ich wache um halb sieben auf.
+get up|I don’t like to get up early.|Ich mag es nicht, früh aufzustehen.
+get dressed|I get dressed after my shower.|Nach dem Duschen ziehe ich mich an.
+wash|I wash before breakfast.|Ich wasche mich vor dem Frühstück.
+brush my teeth|I brush my teeth before I go to bed.|Bevor ich ins Bett gehe, putze ich meine Zähne.
+have breakfast|We have breakfast at seven.|Wir frühstücken um sieben.
+leave home|I leave home at half past seven.|Um halb acht verlasse ich das Haus.
+catch the bus|We must run to catch the bus.|Wir müssen rennen, um den Bus zu erwischen.
+arrive|We arrive at ten o’clock.|Wir kommen um zehn Uhr an.
+begin|The lesson begins at nine.|Die Stunde beginnt um neun.
+finish|I finish work at five.|Ich beende die Arbeit um fünf.
+come home|My parents come home at five.|Meine Eltern kommen um fünf nach Hause.
+have lunch|We have lunch at one o’clock.|Um ein Uhr essen wir zu Mittag.
+do my homework|I do my homework in the afternoon.|Am Nachmittag mache ich meine Hausaufgaben.
+tidy up|I have to tidy up my room.|Ich muss mein Zimmer aufräumen.
+set the table|Can you set the table for four people?|Kannst du für vier Personen den Tisch decken?
+feed|Please don’t feed the animals.|Bitte füttern Sie die Tiere nicht.
+water the plants|Can you water the plants, please?|Kannst du bitte die Pflanzen gießen?
+do the washing-up|I cooked, so you can do the washing-up.|Ich habe gekocht, also kannst du abwaschen.
+take a shower|I take a shower after sport.|Nach dem Sport dusche ich.
+go to bed|I usually go to bed at eleven.|Ich gehe normalerweise um elf ins Bett.
+fall asleep|I often fall asleep on the sofa.|Ich schlafe oft auf dem Sofa ein.
+early|I get up early.|Ich stehe früh auf.
+late|Sorry, I am late.|Entschuldigung, ich bin spät dran.
+noon|We eat lunch at noon.|Wir essen um zwölf Uhr mittags.
+afternoon|We play football in the afternoon.|Am Nachmittag spielen wir Fußball.
+midnight|The party ends at midnight.|Die Party endet um Mitternacht.
+weekend|What do you do at the weekend?|Was machst du am Wochenende?
+weekday|Monday is a weekday.|Montag ist ein Wochentag.
+daily|He reads daily.|Er liest täglich.
+time|Do you have time for a coffee?|Hast du Zeit für einen Kaffee?
+hour|The film lasts one hour.|Der Film dauert eine Stunde.
+minute|Wait a minute, I’ll be right back.|Warte eine Minute, ich bin gleich zurück.
+second|A minute has sixty seconds.|Eine Minute hat sechzig Sekunden.
+half|Half of the cake is for you.|Die Hälfte des Kuchens ist für dich.
+quarter|I wait a quarter of an hour.|Ich warte eine Viertelstunde.
+now|I have to go now.|Ich muss jetzt gehen.
+then|First we eat, then we go.|Zuerst essen wir, dann gehen wir.
+soon|The film starts soon.|Der Film beginnt bald.
+later|Can I call you back later?|Kann ich dich später zurückrufen?
+before|Have you been here before?|Warst du vorher schon einmal hier?
+afterwards|We had dinner and afterwards went for a walk.|Wir haben zu Abend gegessen und sind danach spazieren gegangen.
+always|She always drinks tea.|Sie trinkt immer Tee.
+usually|I usually take the bus.|Normalerweise nehme ich den Bus.
+often|We often go swimming.|Wir gehen oft schwimmen.
+sometimes|He sometimes works late.|Er arbeitet manchmal lange.
+rarely|I rarely eat meat.|Ich esse selten Fleisch.
+never|I never smoke.|Ich rauche nie.
+again|It is raining again.|Es regnet wieder.
+already|I have already eaten.|Ich habe schon gegessen.
+still|It is still raining.|Es regnet immer noch.
+once|Listen to the dialogue once.|Hör dir den Dialog einmal an.
+twice|I swim twice a week.|Ich schwimme zweimal pro Woche.
+tonight|Are you free tonight?|Hast du heute Abend Zeit?
+last week|I was in Paris last week.|Letzte Woche war ich in Paris.
+next week|The exam is next week.|Die Prüfung ist nächste Woche.
+on time|The bus is on time.|Der Bus ist pünktlich.
+at once|Come here at once!|Komm sofort her!
+forever|I want to stay here forever.|Ich möchte für immer hierbleiben.
+at the moment|I am very busy at the moment.|Ich bin im Moment sehr beschäftigt.
+buy|I want to buy a present.|Ich möchte ein Geschenk kaufen.
+sell|They sell fresh fruit.|Sie verkaufen frisches Obst.
+pay|Can I pay in cash?|Kann ich bar bezahlen?
+cost|How much does it cost?|Wie viel kostet das?
+price|The price is too high.|Der Preis ist zu hoch.
+money|I do not have much money.|Ich habe nicht viel Geld.
+coin|I need a coin for the trolley.|Ich brauche eine Münze für den Wagen.
+note|I only have a ten-pound note.|Ich habe nur einen Geldschein über zehn Pfund.
+cash|You can only pay with cash here.|Hier kann man nur mit Bargeld bezahlen.
+change|Here is your change.|Hier ist Ihr Wechselgeld.
+pound|The coffee costs two pounds.|Der Kaffee kostet zwei Pfund.
+penny|I found a penny in the street.|Ich habe auf der Straße einen Penny gefunden.
+pence|The pencil costs fifty pence.|Der Bleistift kostet fünfzig Pence.
+cheap|The ticket is cheap.|Die Fahrkarte ist billig.
+expensive|This watch is expensive.|Diese Uhr ist teuer.
+free|Admission to the park is free.|Der Eintritt in den Park ist kostenlos.
+customer|The customer wants a coffee.|Der Kunde möchte einen Kaffee.
+shop assistant|The shop assistant helps me.|Die Verkäuferin hilft mir.
+till|Please pay at the till.|Bitte zahlen Sie an der Kasse.
+receipt|Can I have the receipt, please?|Kann ich bitte den Kassenbon haben?
+queue|There is a long queue at the till.|An der Kasse ist eine lange Warteschlange.
+trolley|The trolley is full.|Der Einkaufswagen ist voll.
+bag|My keys are in my bag.|Meine Schlüssel sind in meiner Tasche.
+packet|I need a packet of rice.|Ich brauche eine Packung Reis.
+bottle|A bottle of water, please.|Eine Flasche Wasser, bitte.
+jar|There is honey in the jar.|In dem Schraubglas ist Honig.
+size|What size are you?|Welche Größe hast du?
+try on|Can I try on this jacket?|Kann ich diese Jacke anprobieren?
+choose|You can choose a colour.|Du kannst eine Farbe auswählen.
+save money|I save money for a new bike.|Ich spare Geld für ein neues Fahrrad.
+menu|Could I see the menu?|Könnte ich die Speisekarte sehen?
+waiter|The waiter brings the menu.|Der Kellner bringt die Speisekarte.
+waitress|The waitress brings our drinks.|Die Kellnerin bringt unsere Getränke.
+bill|Can we have the bill?|Können wir die Rechnung haben?
+tip|We leave a tip for the waiter.|Wir geben dem Kellner Trinkgeld.
+order|I would like to order now.|Ich möchte jetzt bestellen.
+starter|As a starter, I’d like soup.|Als Vorspeise hätte ich gern eine Suppe.
+main course|For the main course I want fish.|Als Hauptgericht möchte ich Fisch.
+dessert|We had ice cream for dessert.|Zum Nachtisch gab es Eis.
+drink|The cold drinks are in the fridge.|Die kalten Getränke sind im Kühlschrank.
+snack|I eat a small snack at ten.|Um zehn esse ich einen kleinen Imbiss.
+toast|I have toast with butter for breakfast.|Zum Frühstück esse ich Toastbrot mit Butter.
+cereal|I eat cereal with cold milk.|Ich esse Frühstücksflocken mit kalter Milch.
+pancake|We have pancakes for breakfast.|Zum Frühstück gibt es Pfannkuchen.
+roll|Can I have a roll with cheese?|Kann ich ein Brötchen mit Käse haben?
+ham|I want a sandwich with ham.|Ich möchte ein Sandwich mit Schinken.
+beef|I don’t eat beef.|Ich esse kein Rindfleisch.
+pork|Is there pork in it?|Ist da Schweinefleisch drin?
+dumpling|This dumpling is filled with vegetables.|Diese Teigtasche ist mit Gemüse gefüllt.
+sauce|The sauce is too hot.|Die Soße ist zu scharf.
+oil|Fry the onions in oil.|Brat die Zwiebeln in Öl an.
+vinegar|Put oil and vinegar on the salad.|Gib Öl und Essig auf den Salat.
+flour|We need flour for the cake.|Wir brauchen Mehl für den Kuchen.
+pie|The pie is hot from the oven.|Die Pastete kommt heiß aus dem Ofen.
+spicy|This curry is very spicy.|Dieses Curry ist sehr scharf gewürzt.
+salty|The soup is too salty.|Die Suppe ist zu salzig.
+bitter|The coffee tastes bitter.|Der Kaffee schmeckt bitter.
+vegetarian|Do you have a vegetarian pizza?|Haben Sie eine vegetarische Pizza?
+taste|These biscuits taste good.|Diese Kekse schmecken gut.
+smell|The flowers smell nice.|Die Blumen riechen gut.
+road|The road is very busy.|Die Straße ist sehr befahren.
+traffic|There is a lot of traffic in the morning.|Am Morgen ist viel Verkehr.
+motorway|The motorway was closed because of an accident.|Die Autobahn war wegen eines Unfalls gesperrt.
+roundabout|Take the second exit at the roundabout.|Nehmen Sie im Kreisverkehr die zweite Ausfahrt.
+tunnel|The train goes through a long tunnel.|Der Zug fährt durch einen langen Tunnel.
+railway|The old railway goes along the coast.|Die alte Eisenbahn fährt an der Küste entlang.
+platform|We wait on the platform.|Wir warten auf dem Bahnsteig.
+underground|The underground is faster than driving.|Die U-Bahn ist schneller als Autofahren.
+tram|I go to work by tram.|Ich fahre mit der Straßenbahn zur Arbeit.
+taxi|We took a taxi to the station.|Wir nahmen ein Taxi zum Bahnhof.
+lorry|A lorry was blocking the road.|Ein Lastwagen blockierte die Straße.
+van|We rented a van to move our furniture.|Wir haben einen Lieferwagen gemietet, um unsere Möbel zu transportieren.
+motorbike|My uncle has a fast motorbike.|Mein Onkel hat ein schnelles Motorrad.
+scooter|She goes to school by scooter.|Sie fährt mit dem Roller zur Schule.
+boat|We go on a boat trip.|Wir machen eine Bootsfahrt.
+ship|The ship goes to Dover.|Das Schiff fährt nach Dover.
+ferry|We take the ferry to the island.|Wir nehmen die Fähre zur Insel.
+plane|The plane lands at six.|Das Flugzeug landet um sechs.
+helicopter|A helicopter lands next to the hospital.|Ein Hubschrauber landet neben dem Krankenhaus.
+wheel|One wheel of my bike is bent.|Ein Rad an meinem Fahrrad ist verbogen.
+seat|Is this seat free?|Ist dieser Sitzplatz frei?
+helmet|Always wear a helmet when you go cycling.|Trag immer einen Helm, wenn du Rad fährst.
+passenger|The bus has thirty passengers.|Der Bus hat dreißig Fahrgäste.
+driver|The bus driver is friendly.|Der Busfahrer ist freundlich.
+drive|My sister can drive now.|Meine Schwester kann jetzt Auto fahren.
+fly|Birds fly south in autumn.|Vögel fliegen im Herbst nach Süden.
+sail|We sail on the lake in summer.|Im Sommer segeln wir auf dem See.
+get on|You can get on the bus here.|Hier kannst du in den Bus einsteigen.
+get off|We have to get off at the next stop.|An der nächsten Haltestelle müssen wir aussteigen.
+wait|Please wait here.|Bitte warte hier.
+country|Which country would you like to visit?|Welches Land möchtest du gern besuchen?
+capital|London is the capital of England.|London ist die Hauptstadt von England.
+city|Manchester is a big city.|Manchester ist eine Großstadt.
+continent|Africa is the second largest continent.|Afrika ist der zweitgrößte Kontinent.
+border|We cross the border to France.|Wir fahren über die Grenze nach Frankreich.
+flag|The flag is red and white.|Die Flagge ist rot und weiß.
+language|English is a useful language.|Englisch ist eine nützliche Sprache.
+north|Hamburg is in the north of Germany.|Hamburg liegt im Norden Deutschlands.
+south|Munich is in the south.|München liegt im Süden.
+east|The sun rises in the east.|Die Sonne geht im Osten auf.
+west|The sun sets in the west.|Die Sonne geht im Westen unter.
+England|London is in England.|London liegt in England.
+Scotland|Scotland is beautiful.|Schottland ist wunderschön.
+Wales|Wales has beautiful beaches.|Wales hat schöne Strände.
+Northern Ireland|Belfast is in Northern Ireland.|Belfast liegt in Nordirland.
+Great Britain|Great Britain is an island.|Großbritannien ist eine Insel.
+the United Kingdom|The United Kingdom has four parts.|Das Vereinigte Königreich besteht aus vier Teilen.
+Germany|I live in Germany.|Ich wohne in Deutschland.
+France|Paris is the capital of France.|Paris ist die Hauptstadt von Frankreich.
+Spain|My friend lives in Spain.|Mein Freund wohnt in Spanien.
+Italy|We go to Italy in summer.|Im Sommer fahren wir nach Italien.
+Turkey|Istanbul is a big city in Turkey.|Istanbul ist eine große Stadt in der Türkei.
+Greece|We spend our holiday in Greece.|Wir verbringen unseren Urlaub in Griechenland.
+Austria|Vienna is in Austria.|Wien liegt in Österreich.
+Switzerland|Switzerland has many mountains.|Die Schweiz hat viele Berge.
+Europe|Germany is in Europe.|Deutschland liegt in Europa.
+Asia|Asia is the biggest continent.|Asien ist der größte Kontinent.
+Africa|Africa has many countries.|Afrika hat viele Länder.
+Australia|Kangaroos live in Australia.|Kängurus leben in Australien.
+Canada|Canada is very big.|Kanada ist sehr groß.
+be|It is nice to be here.|Es ist schön, hier zu sein.
+have|Can I have a glass of water?|Kann ich ein Glas Wasser haben?
+do|What can I do for you?|Was kann ich für dich tun?
+make|We make a snowman in the garden.|Wir machen im Garten einen Schneemann.
+go|We go to school.|Wir gehen zur Schule.
+come|Can you come to my party?|Kannst du zu meiner Party kommen?
+get|I get a lot of emails.|Ich bekomme viele E-Mails.
+give|Can you give me the book, please?|Kannst du mir bitte das Buch geben?
+take|Take an apple with you.|Nimm einen Apfel mit.
+bring|Please bring a cake.|Bring bitte einen Kuchen mit.
+put|Put the milk in the fridge.|Stell die Milch in den Kühlschrank.
+keep|You can keep the change.|Sie können das Wechselgeld behalten.
+find|I cannot find my bag.|Ich kann meine Tasche nicht finden.
+look for|I often look for my keys.|Ich suche oft meine Schlüssel.
+see|I see a bird.|Ich sehe einen Vogel.
+hear|I can’t hear you.|Ich kann dich nicht hören.
+feel|I don’t feel well today.|Ich fühle mich heute nicht gut.
+know|I know the answer.|Ich weiß die Antwort.
+think|I think you are right.|Ich denke, du hast recht.
+understand|I don’t understand.|Ich verstehe das nicht.
+remember|I remember your name.|Ich erinnere mich an deinen Namen.
+forget|Don’t forget your homework!|Vergiss deine Hausaufgaben nicht!
+believe|I don’t believe you.|Ich glaube dir nicht.
+hope|I hope you feel better.|Ich hoffe, es geht dir besser.
+want|I want a dog for my birthday.|Ich will zum Geburtstag einen Hund.
+need|I need your help.|Ich brauche deine Hilfe.
+like|I like your new jacket.|Ich mag deine neue Jacke.
+love|I love my family.|Ich liebe meine Familie.
+hate|I hate cold water.|Ich hasse kaltes Wasser.
+prefer|I prefer tea to coffee.|Ich bevorzuge Tee gegenüber Kaffee.
+open|The shops open at nine.|Die Läden öffnen um neun.
+close|They close the office at six.|Sie schließen das Büro um sechs.
+sit|We sit in the garden.|Wir sitzen im Garten.
+stand|We stand at the bus stop.|Wir stehen an der Bushaltestelle.
+lie down|I want to lie down.|Ich möchte mich hinlegen.
+fall|Be careful, you might fall!|Vorsicht, du könntest fallen!
+move|The snake moves very slowly.|Die Schlange bewegt sich sehr langsam.
+carry|Can you carry this box?|Kannst du diese Kiste tragen?
+hold|Can you hold my bag for a moment?|Kannst du kurz meine Tasche halten?
+drop|Don’t drop the glass!|Lass das Glas nicht fallen!
+lift|Can you help me lift this box?|Kannst du mir helfen, diese Kiste zu heben?
+push|We have to push the car.|Wir müssen das Auto schieben.
+pull|You have to pull the door, not push it.|Du musst an der Tür ziehen, nicht drücken.
+turn|The dancer turns very fast.|Die Tänzerin dreht sich sehr schnell.
+hide|The cat hides under the bed.|Die Katze versteckt sich unter dem Bett.
+follow|Follow me, please.|Folgen Sie mir bitte.
+reach|I can’t reach the top shelf.|Ich kann das oberste Regalbrett nicht erreichen.
+touch|Please don’t touch the pictures.|Bitte berühr die Bilder nicht.
+point|It’s rude to point at people.|Es ist unhöflich, mit dem Finger auf Leute zu zeigen.
+show|Can you show me your photos?|Kannst du mir deine Fotos zeigen?
+send|I’ll send you a message.|Ich schicke dir eine Nachricht.
+receive|I receive a letter from my friend.|Ich erhalte einen Brief von meiner Freundin.
+borrow|Can I borrow your ruler?|Kann ich dein Lineal ausleihen?
+lend|The library lends books for three weeks.|Die Bibliothek verleiht Bücher für drei Wochen.
+share|Let’s share the last biscuit.|Lass uns den letzten Keks teilen.
+repair|He repairs my bike.|Er repariert mein Fahrrad.
+wear|I wear a jacket in winter.|Im Winter trage ich eine Jacke.
+pack|I pack a warm jumper.|Ich packe einen warmen Pullover ein.
+look after|Who will look after the cat while we’re away?|Wer kümmert sich um die Katze, während wir weg sind?
+stay|We stay at home today.|Wir bleiben heute zu Hause.
+who|Who is your teacher?|Wer ist dein Lehrer?
+what|What is your favourite food?|Was ist dein Lieblingsessen?
+where|Where is my phone?|Wo ist mein Handy?
+when|When does the film start?|Wann beginnt der Film?
+why|Why are you laughing?|Warum lachst du?
+how|How do you make this cake?|Wie machst du diesen Kuchen?
+which|Which colour do you like best?|Welche Farbe magst du am liebsten?
+whose|Whose jacket is this?|Wessen Jacke ist das?
+how many|How many eggs do we need?|Wie viele Eier brauchen wir?
+how much|How much does the ticket cost?|Wie viel kostet die Fahrkarte?
+how long|How long does the film last?|Wie lange dauert der Film?
+how often|How often do you go swimming?|Wie oft gehst du schwimmen?
+how far|How far is it to the station?|Wie weit ist es bis zum Bahnhof?
+how old|How old are you?|Wie alt bist du?
+and|I like tea and coffee.|Ich mag Tee und Kaffee.
+but|It is small but nice.|Es ist klein, aber schön.
+or|Tea or coffee?|Tee oder Kaffee?
+because|I stay at home because I am sick.|Ich bleibe zu Hause, weil ich krank bin.
+so|It is raining, so we stay at home.|Es regnet, deshalb bleiben wir zu Hause.
+if|If it rains, we stay at home.|Wenn es regnet, bleiben wir zu Hause.
+although|We went out although it was cold.|Wir gingen aus, obwohl es kalt war.
+while|I listen to music while I cook.|Ich höre Musik, während ich koche.
+until|The shop is open until eight.|Der Laden ist bis acht geöffnet.
+also|I also speak French.|Ich spreche auch Französisch.
+however|The plan is good; however, it is expensive.|Der Plan ist gut, jedoch ist er teuer.
+finally|We waited an hour, and finally the bus came.|Wir warteten eine Stunde, und schließlich kam der Bus.
+for example|I like fruit, for example apples.|Ich mag Obst, zum Beispiel Äpfel.
+perhaps|Perhaps he is ill.|Vielleicht ist er krank.
+of course|Of course you can come.|Natürlich kannst du kommen.
+together|We learn English together.|Wir lernen zusammen Englisch.
+in|The keys are in my bag.|Die Schlüssel sind in meiner Tasche.
+on|My phone is on the chair.|Mein Handy liegt auf dem Stuhl.
+under|The cat is under the bed.|Die Katze ist unter dem Bett.
+above|The lamp hangs above the table.|Die Lampe hängt oberhalb des Tisches.
+below|The village is below the castle.|Das Dorf liegt unterhalb der Burg.
+behind|The dog is behind the sofa.|Der Hund ist hinter dem Sofa.
+in front of|The bus stops in front of the school.|Der Bus hält vor der Schule.
+near|The hotel is near the station.|Das Hotel ist in der Nähe vom Bahnhof.
+far away|My grandma lives far away.|Meine Oma wohnt weit weg.
+inside|Let’s stay inside, it’s raining.|Lass uns drinnen bleiben, es regnet.
+outside|The children play outside.|Die Kinder spielen draußen.
+upstairs|The bedrooms are upstairs.|Die Schlafzimmer sind oben im Haus.
+downstairs|The kitchen is downstairs.|Die Küche ist unten im Haus.
+here|We are waiting here.|Wir warten hier.
+there|The bus stop is over there.|Die Bushaltestelle ist dort drüben.
+everywhere|I look everywhere for my keys.|Ich suche überall nach meinen Schlüsseln.
+somewhere|My phone is somewhere in the house.|Mein Handy ist irgendwo im Haus.
+nowhere|My key is nowhere in the house.|Mein Schlüssel ist nirgendwo im Haus.
+across|We walk across the field.|Wir gehen quer über das Feld.
+through|We walk through the park.|Wir gehen durch den Park.
+along|We walk along the river.|Wir gehen am Fluss entlang.
+around|We walk around the lake.|Wir gehen um den See herum.
+into|The frog jumps into the pond.|Der Frosch springt in den Teich hinein.
+out of|She takes the cake out of the oven.|Sie holt den Kuchen aus dem Ofen heraus.
+towards|This bus goes towards the city centre.|Dieser Bus fährt in Richtung Stadtzentrum.
+from|I get a letter from my aunt.|Ich bekomme einen Brief von meiner Tante.
+to|I go to work by bus.|Ich fahre mit dem Bus zur Arbeit.
+on the left|The museum is on the left.|Das Museum ist auf der linken Seite.
+on the right|You can see the river on the right.|Auf der rechten Seite siehst du den Fluss.
+in the middle|The table is in the middle of the room.|Der Tisch steht in der Mitte des Zimmers.
+hello|Hello, how are you today?|Hallo, wie geht es dir heute?
+good morning|Good morning, did you sleep well?|Guten Morgen, hast du gut geschlafen?
+good afternoon|Good afternoon, may I help you?|Guten Tag, kann ich Ihnen helfen?
+good evening|Good evening, welcome to our restaurant.|Guten Abend, willkommen in unserem Restaurant.
+good night|Good night, sleep tight!|Gute Nacht, schlaf gut!
+goodbye|Goodbye, have a safe trip home.|Auf Wiedersehen, komm gut nach Hause.
+see you later|See you later at the café!|Bis später im Café!
+please|A coffee, please.|Einen Kaffee, bitte.
+thank you|Thank you for your quick help.|Danke für deine schnelle Hilfe.
+you’re welcome|“Thank you for your help.” “You’re welcome.”|„Danke für deine Hilfe.“ „Gern geschehen.“
+sorry|Sorry, I’m late.|Entschuldigung, ich bin spät dran.
+excuse me|Excuse me, where is the station?|Entschuldigen Sie, wo ist der Bahnhof?
+yes|Yes, I like tea.|Ja, ich mag Tee.
+no|No, thank you.|Nein, danke.
+how are you?|Hi Anna, how are you?|Hallo Anna, wie geht es dir?
+I’m fine|I’m fine, thanks. And you?|Mir geht es gut, danke. Und dir?
+what’s your name?|Hello, what’s your name?|Hallo, wie heißt du?
+nice to meet you|Hi Tom, nice to meet you.|Hallo Tom, schön, dich kennenzulernen.
+where are you from?|You speak good English. Where are you from?|Du sprichst gut Englisch. Woher kommst du?
+can you help me?|I can’t find my shoes. Can you help me?|Ich finde meine Schuhe nicht. Kannst du mir helfen?
+I don’t know|I’m sorry, I don’t know.|Es tut mir leid, ich weiß es nicht.
+I agree|You are right, I agree.|Du hast recht, ich stimme zu.
+no problem|No problem, I can help.|Kein Problem, ich kann helfen.
+good luck|Good luck with your test.|Viel Glück bei deinem Test.
+well done|Well done! Your picture is great.|Gut gemacht! Dein Bild ist toll.
+happy birthday|Happy birthday, Anna!|Alles Gute zum Geburtstag, Anna!
+have fun|Have fun at the party!|Viel Spaß auf der Party!
+take care|Goodbye and take care!|Auf Wiedersehen und pass auf dich auf!
+let’s go|The sun is shining. Let’s go!|Die Sonne scheint. Los geht’s!
+see you tomorrow|I have to go now. See you tomorrow!|Ich muss jetzt gehen. Bis morgen!
+ask|You can ask me anything.|Du kannst mich alles fragen.
+say|How do you say that in English?|Wie sagt man das auf Englisch?
+tell|Tell me a story, please.|Erzähl mir bitte eine Geschichte.
+speak|She can speak three languages.|Sie kann drei Sprachen sprechen.
+talk|We talk about our holidays.|Wir unterhalten uns über unsere Ferien.
+listen|Please listen when I speak.|Bitte hör zu, wenn ich spreche.
+repeat|Could you repeat the number, please?|Könnten Sie die Nummer bitte wiederholen?
+spell|How do you spell your name?|Wie buchstabiert man deinen Namen?
+explain|Could you explain that once more?|Könntest du das noch einmal erklären?
+describe|Can you describe the man?|Kannst du den Mann beschreiben?
+compare|Compare the two prices.|Vergleich die beiden Preise.
+translate|Translate the text into German.|Übersetz den Text ins Deutsche.
+check|Please check your answers.|Bitte überprüfe deine Antworten.
+correct|Please correct the mistakes.|Bitte verbessere die Fehler.
+copy|Copy the words into your notebook, please.|Schreib bitte die Wörter in dein Heft ab.
+underline|Underline all the verbs.|Unterstreich alle Verben.
+fill in|Please fill in this form.|Bitte füll dieses Formular aus.
+count|Can you count to ten in English?|Kannst du auf Englisch bis zehn zählen?
+solve|Can you solve this problem?|Kannst du dieses Problem lösen?
+study|I have to study for the exam.|Ich muss für die Prüfung lernen.
+teach|She teaches English at a school.|Sie unterrichtet Englisch an einer Schule.
+example|Can you give me an example?|Kannst du mir ein Beispiel geben?
+task|This task is urgent.|Diese Aufgabe ist dringend.
+test|We have an English test tomorrow.|Wir schreiben morgen einen Test in Englisch.
+exam|The exam is difficult.|Die Prüfung ist schwierig.
+result|The result of the test is good.|Das Ergebnis des Tests ist gut.
+rule|This rule is easy to remember.|Diese Regel kann man sich leicht merken.
+meaning|What is the meaning of this word?|Was ist die Bedeutung dieses Wortes?
+vocabulary|Reading helps you build your vocabulary.|Lesen hilft dir, deinen Wortschatz aufzubauen.
+pronunciation|Her pronunciation is very good.|Ihre Aussprache ist sehr gut.
+story|My father tells us a story every night.|Mein Vater erzählt uns jeden Abend eine Geschichte.
+fairy tale|Snow White is a famous fairy tale.|Schneewittchen ist ein berühmtes Märchen.
+adventure|Our trip was a real adventure.|Unser Ausflug war ein echtes Abenteuer.
+novel|I am reading a good novel.|Ich lese gerade einen guten Roman.
+poem|The children learnt a poem by heart.|Die Kinder lernten ein Gedicht auswendig.
+comic|I read a comic on the train.|Ich lese im Zug einen Comic.
+title|What is the title of the book?|Wie ist der Titel des Buches?
+chapter|Please read the first chapter by Monday.|Bitte lest bis Montag das erste Kapitel.
+author|The author signed my copy of the book.|Der Autor signierte mein Exemplar des Buches.
+character|Who is your favourite character in the book?|Welche Figur im Buch magst du am liebsten?
+hero|The hero saves the village.|Der Held rettet das Dorf.
+heroine|The heroine of the story is only twelve.|Die Heldin der Geschichte ist erst zwölf.
+king|The king lived in a huge palace.|Der König lebte in einem riesigen Palast.
+queen|The queen waved to the crowd.|Die Königin winkte der Menge zu.
+prince|The prince married a woman from an ordinary family.|Der Prinz heiratete eine Frau aus einer bürgerlichen Familie.
+princess|My daughter wants to be a princess for carnival.|Meine Tochter will an Fasching Prinzessin sein.
+knight|The knight rode to the castle on a white horse.|Der Ritter ritt auf einem weißen Pferd zur Burg.
+dragon|The dragon lives in a cave.|Der Drache lebt in einer Höhle.
+ghost|There is a ghost in the old castle.|In der alten Burg gibt es einen Geist.
+witch|The witch has a black cat.|Die Hexe hat eine schwarze Katze.
+wizard|The wizard has a long white beard.|Der Zauberer hat einen langen weißen Bart.
+magic|I don’t believe in magic.|Ich glaube nicht an Magie.
+treasure|The pirates look for the treasure.|Die Piraten suchen den Schatz.
+secret|Can you keep a secret?|Kannst du ein Geheimnis für dich behalten?
+mystery|The missing key is a mystery.|Der verschwundene Schlüssel ist ein Rätsel.
+danger|Danger! Don’t go in there.|Gefahr! Geh da nicht hinein.
+beginning|The beginning of the story is very exciting.|Der Anfang der Geschichte ist sehr spannend.
+ending|The story has a happy ending.|Die Geschichte hat einen glücklichen Schluss.
+suddenly|Suddenly it started to rain.|Plötzlich fing es an zu regnen.
+once upon a time|Once upon a time there was a poor king.|Es war einmal ein armer König.
+phone|The phone is ringing.|Das Telefon klingelt.
+mobile phone|Switch off your mobile phone.|Schalte dein Handy aus.
+tablet|My son reads on his tablet.|Mein Sohn liest auf seinem Tablet.
+laptop|My laptop battery is almost empty.|Der Akku meines Laptops ist fast leer.
+screen|The screen is too dark.|Der Bildschirm ist zu dunkel.
+keyboard|My keyboard is new.|Meine Tastatur ist neu.
+printer|The printer is not working.|Der Drucker funktioniert nicht.
+headphones|I listen to music with headphones.|Ich höre Musik mit Kopfhörern.
+microphone|Speak into the microphone, please.|Sprich bitte ins Mikrofon.
+battery|The torch needs a new battery.|Die Taschenlampe braucht eine neue Batterie.
+cable|The cable is too short.|Das Kabel ist zu kurz.
+button|Press the green button.|Drück den grünen Knopf.
+message|She sends me a message.|Sie schickt mir eine Nachricht.
+email|I’ll send you an email with the details.|Ich schicke dir eine E-Mail mit den Details.
+website|Look at our website.|Schau dir unsere Webseite an.
+password|Do not forget your password.|Vergiss dein Passwort nicht.
+file|Save the file on your computer.|Speichere die Datei auf deinem Computer.
+photo|Can you take a photo of us?|Kannst du ein Foto von uns machen?
+video|We watch a funny video.|Wir schauen ein lustiges Video.
+game|This game is fun.|Dieses Spiel macht Spaß.
+app|This app helps me to learn English.|Diese App hilft mir beim Englischlernen.
+internet|I find the answer on the internet.|Ich finde die Antwort im Internet.
+download|You can download the form.|Du kannst das Formular herunterladen.
+upload|Can you upload the photos?|Kannst du die Fotos hochladen?
+click|Click the blue link.|Klick den blauen Link an.
+type|I type fast on my laptop.|Ich tippe schnell auf meinem Laptop.
+delete|Please delete the old photos.|Lösch bitte die alten Fotos.
+save|Save your work before you close the file.|Speichere deine Arbeit, bevor du die Datei schließt.
+switch on|Can you switch on the computer?|Kannst du den Computer einschalten?
+switch off|Switch off the TV before you go to bed.|Schalte den Fernseher aus, bevor du ins Bett gehst.
+zero|It is zero degrees outside.|Draußen sind es null Grad.
+one|I have one sister.|Ich habe eine Schwester.
+two|We have two cats.|Wir haben zwei Katzen.
+three|The shop has three floors.|Der Laden hat drei Stockwerke.
+four|A dog has four legs.|Ein Hund hat vier Beine.
+five|I have five fingers on each hand.|Ich habe fünf Finger an jeder Hand.
+six|I get up at six o’clock.|Ich stehe um sechs Uhr auf.
+seven|There are seven days in a week.|Eine Woche hat sieben Tage.
+eight|A spider has eight legs.|Eine Spinne hat acht Beine.
+nine|The film starts at nine.|Der Film beginnt um neun Uhr.
+ten|Count to ten.|Zähl bis zehn.
+eleven|There are eleven players in our team.|In unserer Mannschaft sind elf Spieler.
+twelve|A year has twelve months.|Ein Jahr hat zwölf Monate.
+thirteen|My cousin is thirteen years old.|Mein Cousin ist 13 Jahre alt.
+fourteen|Two weeks are fourteen days.|Zwei Wochen sind 14 Tage.
+fifteen|The lesson starts in fifteen minutes.|Die Stunde beginnt in 15 Minuten.
+sixteen|She is sixteen today.|Sie wird heute 16.
+seventeen|There are seventeen boys in the club.|Im Verein sind 17 Jungen.
+eighteen|You can vote when you are eighteen.|Man darf wählen, wenn man 18 ist.
+nineteen|Bus number nineteen goes to the station.|Der Bus Nummer 19 fährt zum Bahnhof.
+twenty|The ticket costs twenty pounds.|Die Fahrkarte kostet 20 Pfund.
+twenty-one|My sister is twenty-one years old.|Meine Schwester ist 21 Jahre alt.
+twenty-two|There are twenty-two players on the pitch.|Auf dem Spielfeld sind 22 Spieler.
+twenty-three|We need twenty-three chairs.|Wir brauchen 23 Stühle.
+twenty-four|A day has twenty-four hours.|Ein Tag hat 24 Stunden.
+twenty-five|There are twenty-five pupils in my class.|In meiner Klasse sind 25 Schüler.
+twenty-six|The English alphabet has twenty-six letters.|Das englische Alphabet hat 26 Buchstaben.
+twenty-seven|My aunt is twenty-seven.|Meine Tante ist 27.
+twenty-eight|February usually has twenty-eight days.|Der Februar hat normalerweise 28 Tage.
+twenty-nine|The bag costs twenty-nine pounds.|Die Tasche kostet 29 Pfund.
+thirty|June has thirty days.|Der Juni hat 30 Tage.
+thirty-one|July has thirty-one days.|Der Juli hat 31 Tage.
+thirty-two|Adults usually have thirty-two teeth.|Erwachsene haben normalerweise 32 Zähne.
+thirty-three|Please open your books at page thirty-three.|Bitte schlagt eure Bücher auf Seite 33 auf.
+thirty-four|It is thirty-four degrees today.|Heute sind es 34 Grad.
+thirty-five|The train leaves in thirty-five minutes.|Der Zug fährt in 35 Minuten ab.
+thirty-six|My shoe size is thirty-six.|Meine Schuhgröße ist 36.
+thirty-seven|There are thirty-seven steps to the top.|Bis nach oben sind es 37 Stufen.
+thirty-eight|She has a temperature of thirty-eight degrees.|Sie hat 38 Grad Fieber.
+thirty-nine|The jacket costs thirty-nine pounds.|Die Jacke kostet 39 Pfund.
+forty|My mother is forty today.|Meine Mutter wird heute 40.
+forty-one|We live at forty-one Garden Street.|Wir wohnen in der Garden Street 41.
+forty-two|I got forty-two points in the game.|Ich habe in dem Spiel 42 Punkte bekommen.
+forty-three|There are forty-three people on the bus.|Im Bus sind 43 Leute.
+forty-four|He lives at number forty-four.|Er wohnt in Nummer 44.
+forty-five|One half of a football match lasts forty-five minutes.|Eine Halbzeit im Fußball dauert 45 Minuten.
+forty-six|The story starts on page forty-six.|Die Geschichte beginnt auf Seite 46.
+forty-seven|I have forty-seven comics.|Ich habe 47 Comics.
+forty-eight|Two days are forty-eight hours.|Zwei Tage sind 48 Stunden.
+forty-nine|Seven weeks are forty-nine days.|Sieben Wochen sind 49 Tage.
+fifty|The museum is fifty years old.|Das Museum ist 50 Jahre alt.
+fifty-one|Look at the picture on page fifty-one.|Sieh dir das Bild auf Seite 51 an.
+fifty-two|A year has fifty-two weeks.|Ein Jahr hat 52 Wochen.
+fifty-three|My grandmother is fifty-three.|Meine Großmutter ist 53.
+fifty-four|The book has fifty-four pages.|Das Buch hat 54 Seiten.
+fifty-five|The bus number is fifty-five.|Die Busnummer ist 55.
+fifty-six|There are fifty-six rooms in the hotel.|Das Hotel hat 56 Zimmer.
+fifty-seven|It is fifty-seven kilometres to the coast.|Bis zur Küste sind es 57 Kilometer.
+fifty-eight|My teacher is fifty-eight years old.|Mein Lehrer ist 58 Jahre alt.
+fifty-nine|It is nine fifty-nine.|Es ist 9 Uhr 59.
+sixty|There is space for sixty people on the bus.|Im Bus ist Platz für 60 Leute.
+sixty-one|Turn to page sixty-one.|Blättere zu Seite 61.
+sixty-two|My grandfather is sixty-two.|Mein Großvater ist 62.
+sixty-three|There are sixty-three photos in the album.|Im Album sind 63 Fotos.
+sixty-four|A chess board has sixty-four squares.|Ein Schachbrett hat 64 Felder.
+sixty-five|She stopped working at sixty-five.|Sie hat mit 65 aufgehört zu arbeiten.
+sixty-six|Our house number is sixty-six.|Unsere Hausnummer ist 66.
+sixty-seven|There are sixty-seven steps in the tower.|Der Turm hat 67 Stufen.
+sixty-eight|The shoes cost sixty-eight pounds.|Die Schuhe kosten 68 Pfund.
+sixty-nine|There are sixty-nine books on the shelf.|Im Regal stehen 69 Bücher.
+seventy|My grandmother is seventy this year.|Meine Großmutter wird dieses Jahr 70.
+seventy-one|The answer is on page seventy-one.|Die Antwort steht auf Seite 71.
+seventy-two|Three days are seventy-two hours.|Drei Tage sind 72 Stunden.
+seventy-three|I weigh seventy-three kilos.|Ich wiege 73 Kilo.
+seventy-four|There are seventy-four houses in the village.|In dem Dorf gibt es 74 Häuser.
+seventy-five|My great-aunt is seventy-five.|Meine Großtante ist 75.
+seventy-six|Bus seventy-six stops here.|Der Bus 76 hält hier.
+seventy-seven|My lucky number is seventy-seven.|Meine Glückszahl ist 77.
+seventy-eight|The film lasts seventy-eight minutes.|Der Film dauert 78 Minuten.
+seventy-nine|He got seventy-nine points in the test.|Er hat im Test 79 Punkte bekommen.
+eighty|Eighty people came to the concert.|Zu dem Konzert kamen 80 Leute.
+eighty-one|Nine times nine is eighty-one.|Neun mal neun ist 81.
+eighty-two|The hotel has eighty-two beds.|Das Hotel hat 82 Betten.
+eighty-three|My neighbour is eighty-three.|Meine Nachbarin ist 83.
+eighty-four|Twelve weeks are eighty-four days.|Zwölf Wochen sind 84 Tage.
+eighty-five|The door is eighty-five centimetres wide.|Die Tür ist 85 Zentimeter breit.
+eighty-six|Read the poem on page eighty-six.|Lies das Gedicht auf Seite 86.
+eighty-seven|There are eighty-seven cars in the car park.|Auf dem Parkplatz stehen 87 Autos.
+eighty-eight|A piano has eighty-eight keys.|Ein Klavier hat 88 Tasten.
+eighty-nine|The radio costs eighty-nine pounds.|Das Radio kostet 89 Pfund.
+ninety|A football match lasts ninety minutes.|Ein Fußballspiel dauert 90 Minuten.
+ninety-one|My great-grandfather is ninety-one.|Mein Urgroßvater ist 91.
+ninety-two|She got ninety-two points.|Sie hat 92 Punkte bekommen.
+ninety-three|There are ninety-three seats in the cinema.|Das Kino hat 93 Plätze.
+ninety-four|The lake is ninety-four metres deep.|Der See ist 94 Meter tief.
+ninety-five|It is ninety-five kilometres to London.|Bis London sind es 95 Kilometer.
+ninety-six|Four days are ninety-six hours.|Vier Tage sind 96 Stunden.
+ninety-seven|The last chapter starts on page ninety-seven.|Das letzte Kapitel beginnt auf Seite 97.
+ninety-eight|My battery is at ninety-eight per cent.|Mein Akku ist bei 98 Prozent.
+ninety-nine|The game costs ninety-nine pence.|Das Spiel kostet 99 Pence.
+one hundred|A metre has one hundred centimetres.|Ein Meter hat 100 Zentimeter.
+one thousand|A kilometre has one thousand metres.|Ein Kilometer hat 1000 Meter.
+one million|More than one million people live in this city.|In dieser Stadt leben mehr als eine Million Menschen.
+one billion|More than one billion people live in India.|In Indien leben mehr als eine Milliarde Menschen.
+the first|Today is the first of May.|Heute ist der 1. Mai.
+the second|She lives on the second floor.|Sie wohnt im 2. Stock.
+the third|This is the third time I have called you.|Das ist das 3. Mal, dass ich dich anrufe.
+the fourth|The Americans celebrate on the fourth of July.|Die Amerikaner feiern am 4. Juli.
+the fifth|Our office is on the fifth floor.|Unser Büro ist im 5. Stock.
+the sixth|My birthday is on the sixth of March.|Ich habe am 6. März Geburtstag.
+the seventh|We leave on the seventh of August.|Wir fahren am 7. August los.
+the eighth|He was the eighth person in the queue.|Er war der 8. in der Schlange.
+the ninth|The exam is on the ninth of June.|Die Prüfung ist am 9. Juni.
+the tenth|This is the tenth match this season.|Das ist das 10. Spiel in dieser Saison.
+the eleventh|She was the eleventh to finish the race.|Sie kam im Rennen als 11. ins Ziel.
+the twelfth|The party is on the twelfth of April.|Die Party ist am 12. April.
+the thirteenth|The hotel has no thirteenth floor.|Das Hotel hat keinen 13. Stock.
+the fourteenth|Valentine’s Day is on the fourteenth of February.|Der Valentinstag ist am 14. Februar.
+the fifteenth|The course starts on the fifteenth of May.|Der Kurs beginnt am 15. Mai.
+the sixteenth|My sister’s birthday is on the sixteenth of July.|Meine Schwester hat am 16. Juli Geburtstag.
+the seventeenth|This church is from the seventeenth century.|Diese Kirche stammt aus dem 17. Jahrhundert.
+the eighteenth|We are celebrating his eighteenth birthday.|Wir feiern seinen 18. Geburtstag.
+the nineteenth|The writer lived in the nineteenth century.|Der Schriftsteller lebte im 19. Jahrhundert.
+the twentieth|The meeting is on the twentieth of May.|Das Treffen ist am 20. Mai.
+the twenty-first|We live in the twenty-first century.|Wir leben im 21. Jahrhundert.
+the twenty-second|The concert is on the twenty-second of June.|Das Konzert ist am 22. Juni.
+the twenty-third|Our holiday starts on the twenty-third of July.|Unser Urlaub beginnt am 23. Juli.
+the twenty-fourth|Christmas Eve is on the twenty-fourth of December.|Heiligabend ist am 24. Dezember.
+the twenty-fifth|Christmas Day is on the twenty-fifth of December.|Der erste Weihnachtstag ist am 25. Dezember.
+the twenty-sixth|Boxing Day is on the twenty-sixth of December.|Der zweite Weihnachtstag ist am 26. Dezember.
+the twenty-seventh|We come back on the twenty-seventh of August.|Wir kommen am 27. August zurück.
+the twenty-eighth|Her baby was born on the twenty-eighth of May.|Ihr Baby wurde am 28. Mai geboren.
+the twenty-ninth|This is the twenty-ninth chapter of the book.|Das ist das 29. Kapitel des Buches.
+the thirtieth|My parents celebrate their thirtieth wedding anniversary.|Meine Eltern feiern ihren 30. Hochzeitstag.
+the thirty-first|Halloween is on the thirty-first of October.|Halloween ist am 31. Oktober.
+</script><script>
 const raw=`At school|In der Schule|🎒|I put these things in my school bag
 book:Buch:bʊk,pen:Kugelschreiber:pen,pencil:Bleistift:ˈpensəl,ruler:Lineal:ˈruːlə,rubber:Radiergummi:ˈrʌbə,notebook:Heft:ˈnəʊtbʊk,folder:Mappe:ˈfəʊldə,glue:Kleber:ɡluː,scissors:Schere:ˈsɪzəz,calculator:Taschenrechner:ˈkælkjuleɪtə,pencil case:Federmäppchen:ˈpensəl keɪs,brush:Pinsel:brʌʃ,sharpener:Spitzer:ˈʃɑːpənə,worksheet:Arbeitsblatt:ˈwɜːkʃiːt,dictionary:Wörterbuch:ˈdɪkʃənəri,lunch box:Brotdose:ˈlʌntʃ bɒks,water bottle:Trinkflasche:ˈwɔːtə bɒtəl,crayon:Wachsmalstift:ˈkreɪɒn,map:Landkarte:mæp,homework:Hausaufgaben:ˈhəʊmwɜːk
 Fruit salad|Obstsalat|🍓|In my fruit salad I put
@@ -219,7 +1427,7 @@ try{let x=JSON.parse(localStorage.getItem(key));if(x&&x.users&&typeof x.users=='
 let p,unit=0,mode=0,dir=0,order=0,filter=0,section=0,rec,timer,round,backFn,token=0
 function save(){try{localStorage.setItem(key,JSON.stringify(db));saved=true}catch{saved=false;$('#msg')&&($('#msg').textContent='Speichern ist in diesem Browser gesperrt.')}}
 function user(i){db.id=i;p=db.users[i]??={points:0,cards:{},best:{},streak:0,stars:0};today();save()}
-function today(){if(p.date!==day()||!p.log){p.date=day();p.log={cards:0,writing:0,bonus:0,blitz:0};p.daily=0}p.medals??={};p.weekly??={};p.records??={};p.hat??='';p.gstat??={};p.lv??=0;p.results??={};p.criteria??={};p.drafts??={}}
+function today(){if(p.date!==day()||!p.log){p.date=day();p.log={cards:0,writing:0,bonus:0,blitz:0};p.daily=0}p.medals??={};p.weekly??={};p.records??={};p.hat??='';p.gstat??={};p.lv??=0;p.results??={};p.criteria??={};p.drafts??={};p.abz??={};p.sammel??={};p.tueten??=0}
 user(db.id)
 const card=w=>p.cards[w[0]]??={level:1},btn=(s,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+s+'</button>',bar=n=>'<div class="bar"><i style="width:'+n+'%"></i></div>',tile=(icon,title,sub,fn,color)=>btn('<span class="icon" style="--t:'+ (color||'#fff1c8')+'">'+icon+'</span><span><b>'+title+'</b><small>'+sub+'</small></span>',fn,'tile'),head=(s,fn='home()')=>'<div class="row">'+btn('←',fn,'mini')+'<h2 style="margin:8px 0">'+s+'</h2></div>',colors=['#ffedbc','#ffe0df','#e3efcc','#dfe9ff','#ebdfff','#ffe6cc','#d5f2ee','#f7deeb']
 let speechSerial=0
@@ -300,7 +1508,7 @@ const dlg=$('dialog'),num=i=>Math.floor(i/2)+1,code=i=>num(i)+(i%2?'B':'A'),name
 const line=(ic,t,sub,fn,cl='',add='')=>btn('<span class="'+(cl.includes('chapter')?'code':'icon')+'">'+ic+'</span><span><b>'+t+'</b><small>'+sub+'</small></span>'+add,fn,'tile '+cl)
 function closeSheet(){if(dlg.open)dlg.close()}
 function modal(s){dlg.innerHTML=s;dlg.showModal();dlg.scrollTop=0}
-function renderPage(html,sectionNo=section,scroll=true){clearInterval(timer);token++;rec?.abort();rec=null;stopAudio();closeSheet();today();section=sectionNo;$('#top').innerHTML=btn('‹',goBack,'plain back')+(!title&&webseite?btn('🎨 Auswahl','location.href=\'../\'','zurAuswahl'):'<span>'+title+'</span>')+'<div class="row">'+btn('<span aria-label="Lernstand sichern" title="Lernstand sichern">↻</span>','syncNow()','plain')+(title=='Profil'?'':btn(animals[db.id]+(p.hat?'<sup style="position:absolute;top:-15px;font-size:17px">'+p.hat+'</sup>':''),'profile()','portrait'))+'</div>';main.innerHTML=html+'<div role="status" id="msg"></div><details><summary>Über diese App</summary>English Club · Englisch von A1 bis C2. 5.104 Karten mit Wörtern, Wendungen und Kombinationen. Die Stufen sind eine didaktische Orientierung am Gemeinsamen Europäischen Referenzrahmen. Die Tests ergeben kein Sprachzertifikat. Eigene Übungen mit britischer Aussprache. Lernstände bleiben im aktuellen Browser und Tierprofil. Für die Spracherkennung kann dein Browser Audio online verarbeiten.</details>';if(scroll)window.scrollTo(0,0)}
+function renderPage(html,sectionNo=section,scroll=true){stelle=null;clearInterval(timer);token++;rec?.abort();rec=null;stopAudio();closeSheet();today();section=sectionNo;$('#top').innerHTML=btn('‹',goBack,'plain back')+(!title&&webseite?btn('🎨 Auswahl','location.href=\'../\'','zurAuswahl'):'<span>'+title+'</span>')+'<div class="row">'+btn('<span aria-label="Lernstand sichern" title="Lernstand sichern">↻</span>','syncNow()','plain')+(title=='Profil'?'':btn(animals[db.id]+(p.hat?'<sup style="position:absolute;top:-15px;font-size:17px">'+p.hat+'</sup>':''),'profile()','portrait'))+'</div>';main.innerHTML=html+'<div role="status" id="msg"></div>'+(title&&!['Profil','Aussehen','Schulhof','Bestenliste','Gemeldete Fehler'].includes(title)?btn('⚑ Fehler melden','melden()','plain melden'):'')+'<details><summary>Über diese App</summary>English Club · Englisch von A1 bis C2. 5.104 Karten mit Wörtern, Wendungen und Kombinationen. Die Stufen sind eine didaktische Orientierung am Gemeinsamen Europäischen Referenzrahmen. Die Tests ergeben kein Sprachzertifikat. Eigene Übungen mit britischer Aussprache. Lernstände bleiben im aktuellen Browser und Tierprofil. Für die Spracherkennung kann dein Browser Audio online verarbeiten.</details>';if(scroll)window.scrollTo(0,0)}
 function page(t,back,html,scroll=true){title=t;goBack=back;renderPage(html,0,scroll)}
 function syncNow(){
  save();modal('<h2>'+(saved?'Lernstand gespeichert':'Lokales Speichern blockiert')+'</h2><p>'+animals[db.id]+' · '+lvl()+' · '+p.points+' 🥐</p><p>Die Sicherung enthält deinen Lernstand und deine eigenen Texte aus diesem Tierprofil. Bewahre sie privat auf.</p>'+btn('Sicherung herunterladen','exportState()','wide primary')+'<label for="recovery">Sicherung vom Gerät öffnen</label><input id="recovery" type="file" accept=".json,application/json" onchange="restoreFrom(this)"><p id="restoreMsg" role="status"></p>'+btn('Schließen','closeSheet()','wide'))}
@@ -312,15 +1520,18 @@ function cleanProfile(data){
  if(data.format!=='EnglishClub-1'||!data.user||!data.user.cards||typeof data.user.cards!='object')throw Error()
  let src=data.user,out={cards:{},medals:{},drafts:{}}
  const num=(v,n=1e13)=>Number.isSafeInteger(v)&&v>=0&&v<=n?v:0
- for(let k of ['points','date','stars','streak','last','until','daily'])out[k]=num(src[k])
+ for(let k of ['points','date','stars','streak','last','until','daily','tueten'])out[k]=num(src[k])
  out.lv=num(src.lv,5);out.intro=2;out.daily=Math.min(out.daily,100)
  out.hat=['🎀','🧢','🎩','👑','🎓'].includes(src.hat)?src.hat:''
  for(let w of words){let c=src.cards[w[0]];if(!c)continue;let d={level:num(c.level,6)||1,fav:c.fav===true};if(num(c.due))d.due=c.due;out.cards[w[0]]=d}
  for(let k of ['best','weekly','records','gstat','criteria','results','log']){
  out[k]={}
- for(let [n,v] of Object.entries(src[k]||{}))if(/^(?:[0-9]{1,6}|speed[0-9]{1,6}|(?:r|h|self|test|mix|context)[0-9]{1,4}|cards|writing|bonus|blitz|challenge|quiz|record|jackpot)$/.test(n))out[k][n]=typeof v=='boolean'?v:num(v)
+ for(let [n,v] of Object.entries(src[k]||{}))if(/^(?:[0-9]{1,6}|speed[0-9]{1,6}|(?:r|h|self|test|mix|context)[0-9]{1,4}|cards|writing|bonus|blitz|challenge|quiz|record|jackpot|stunde)$/.test(n))out[k][n]=typeof v=='boolean'?v:num(v)
  }
  for(let k of ['cards','writing','bonus','blitz'])out.log[k]=num(out.log[k])
+ out.abz={};out.sammel={}
+ for(let [n,v] of Object.entries(src.abz||{}))if(/^[tszbg][0-9]{1,3}$/.test(n)&&num(v,3))out.abz[n]=v
+ for(let [n,v] of Object.entries(src.sammel||{}))if(/^[a-f](?:[1-9]|1[0-2])$/.test(n)&&num(v,9999))out.sammel[n]=v
  if(Array.isArray(src.results?.place)&&src.results.place.length==6)out.results.place=src.results.place.map(x=>num(x,4))
  for(let [id,str] of Object.entries(src.drafts||{}))if(/^(?:[0-9]|1[0-7])[23]$/.test(id)&&typeof str=='string')out.drafts[id]=str.slice(0,8000)
  for(let [id,str] of Object.entries(src.medals||{}))if(/^\d+-\d+$/.test(id)&&typeof str=='string'&&!/[<>&]/.test(str))out.medals[id]=str.slice(0,200)
@@ -351,12 +1562,12 @@ function goalCard(){
 }
 function home(t=tab){today();tab=t;let u=dailyUnit(),l=p.log,n=[!l.challenge,l.cards<20,!l.writing,!l.quiz].filter(Boolean).length
 let s='<div class="row"><h1>Vokabeltrainer</h1>'+btn('⌕ Suche','searchPage()','link end')+'</div><h1 class="red">English Club</h1><div class="stripe"></div>'+picker()+goalCard()+'<div class="three tabs">'+['◫ Vokabeln','💡 Grammatik','📖 Praxis'].map((a,i)=>btn(a,'home('+i+')',t==i?'on':'')).join('')+'</div>'
-if(t==0)s+=flame()+line('🗓️','Mein Tag','Heute '+p.daily+' von 100 🥐 · '+n+' Kernaufgaben offen'+bar(p.daily),'plan()')+line(l.challenge?'🔥':'🌫️','Tagesherausforderung',lvl()+' · '+units[u][0]+' · 20× Ankreuzen · 75 % nötig','daily()')+line('🏆','Bestenliste','Wo stehe ich, wo führe ich?','rank()')+line('✨','Der Jackpot',l.jackpot?'Heute geschafft · +30 🥐':'10 Fragen · 10 Richtige · +30 🥐','jackpot()',l.jackpot?'done':'')+line('🧳','I pack my suitcase','🎤 👆 · 11 Bildthemen · Grundlagen','game()')
+if(t==0)s+='<div id="stunde">'+stundeText()+'</div>'+flame()+line('🗓️','Mein Tag','Heute '+p.daily+' von 100 🥐 · '+n+' Kernaufgaben offen'+bar(p.daily),'plan()')+line(l.challenge?'🔥':'🌫️','Tagesherausforderung',lvl()+' · '+units[u][0]+' · 20× Ankreuzen · 75 % nötig','daily()')+line('🏆','Bestenliste','Wo stehe ich, wo führe ich?','rank()')+line('✨','Der Jackpot',l.jackpot?'Heute geschafft · +30 🥐':'10 Fragen · 10 Richtige · +30 🥐','jackpot()',l.jackpot?'done':'')+line('🎴','Sammelkarten',sammelZahl()+' von '+sammelAlle.length+' · '+(tuetenOffen()?'🎁 '+tuetenWort(tuetenOffen()):'nächste Tüte in '+(50-p.points%50)+' 🥐'),'sammeln()')+line('🧳','I pack my suitcase','🎤 👆 · 11 Bildthemen · Grundlagen','game()')
 if(!t){
  let a=scope(),b=current(),dueN=a.filter(due).length,favN=a.filter(w=>p.cards[w[0]]?.fav).length
  s+='<label>Smart-Listen · '+lvl()+'</label>'+line('🔄','Alles, was fällig ist',dueN+' Karten sind heute dran','setup(levelId,2)','due')+line('⭐','Gemerkte Wörter',favN+' Favoriten auf dieser Stufe','setup(levelId,3)','chapter')+line('📚',lvl()+' · Alle '+a.length+' Karten','Die ganze Stufe oder eine kurze Auswahl','setup(levelId)','package')+line('🧭','Lernweg & Stufentest','Deine nächsten Schritte · '+lvl(),'pathway()','chapter')
  s+='<label>Kapitel · '+lvl()+'</label>'
- const unitRow=i=>{let [en,de,,type]=units[i],a=all(i),k=a.filter(due).length;return line(code(i),en,(type&&i>=34?type+' · ':'')+de+' · '+a.length+' Karten'+(k?'<br><span class="badge">🔄 '+k+' wiederholen</span>':''),'setup('+i+')','chapter','<em>'+progress(i)+'%</em>')}
+ const unitRow=i=>{let [en,de,,type]=units[i],a=all(i),k=a.filter(due).length;return line(code(i),en,(type&&i>=34?type+' · ':'')+de+' · '+a.length+' Karten'+(medZeile(i)?' · '+medZeile(i):'')+(k?'<br><span class="badge">🔄 '+k+' wiederholen</span>':''),'setup('+i+')','chapter','<em>'+progress(i)+'%</em>')}
  if(level()<2)for(let i of b){s+=unitRow(i);if(i%2)s+=line('🥮','The big pack · Unit '+num(i),progress(-num(i)-1)+' % · '+all(-num(i)-1).length+' Karten · Beide Kapitel','setup('+(-num(i)-1)+')','package')}
  else {
   let idi=b.slice(-2)
@@ -370,7 +1581,7 @@ if(!t){
 }
 if(t==1){
  let a=gramIndices(level());s+='<label>'+lvl()+' · '+fmt(a.reduce((n,i)=>n+banks[i].length,0))+' Satzvarianten</label>'+line('🎯','Gemischte Grammatik','20 Fragen aus allen Themen der Stufe','beginCheck(2)','package')
- for(let i of a){let [en,de]=lessons[i];s+=line('G'+(i+1),en,de+' · '+banks[i].length+' Übungen','rule('+i+')','chapter','<em>'+(p.gstat[i]||0)+'%</em>')}
+ for(let i of a){let [en,de]=lessons[i];s+=line('G'+(i+1),en,de+' · '+banks[i].length+' Übungen','rule('+i+')','chapter','<em>'+MED[medaille('g',i)]+' '+(p.gstat[i]||0)+'%</em>')}
 }
 if(t==2)s+=practiceMenu()
 page('','profile()',s)}
@@ -384,7 +1595,7 @@ function pickSearch(i){findLevel=i;document.querySelectorAll('.searchOptions but
 function lookup(offset=0){
  let q=norm($('#query').value||''),list=(findLevel<0?words:levelWords[findLevel]).filter(w=>norm(w[0]).includes(q)||norm(w[1]).includes(q))
  if(q){let rank=w=>[w[0],w[1]].map(norm).reduce((a,s)=>Math.min(a,s==q?0:s.startsWith(q)?1:2),2);list.sort((a,b)=>rank(a)-rank(b))}
- $('#hits').innerHTML='<p>'+list.length+' Treffer'+(list.length?' · '+(offset+1)+'–'+Math.min(offset+20,list.length):'')+'</p>'+list.slice(offset,offset+20).map(w=>{let i=words.indexOf(w);return '<div class="row found"><button class="plain" aria-label="Vorlesen" onclick="speak(words['+i+'][0])">🔊</button>'+btn('<b>'+w[0]+'</b><small>'+w[1]+' · '+levels[levOf[w[3]]]+'<br>/'+w[2]+'/</small>','openUnit('+w[3]+')','link')+btn(p.cards[w[0]]?.fav?'★':'☆','bookmark('+i+',this)','star end')+'</div>'}).join('')+'<div class="two">'+(offset?btn('‹ Zurück','lookup('+(offset-20)+');window.scrollTo(0,0)'):'')+(offset+20<list.length?btn('Weitere ›','lookup('+(offset+20)+');window.scrollTo(0,0)','on'):'')+'</div>'
+ $('#hits').innerHTML='<p>'+list.length+' Treffer'+(list.length?' · '+(offset+1)+'–'+Math.min(offset+20,list.length):'')+'</p>'+list.slice(offset,offset+20).map(w=>{let i=words.indexOf(w);return '<div class="row found"><button class="plain" aria-label="Vorlesen" onclick="speak(words['+i+'][0])">🔊</button>'+btn('<b>'+w[0]+'</b><small>'+w[1]+' · '+levels[levOf[w[3]]]+'<br>/'+w[2]+'/'+(satz(w)?'<br><i lang="en">'+satz(w)[0]+'</i>':'')+'</small>','openUnit('+w[3]+')','link')+btn(p.cards[w[0]]?.fav?'★':'☆','bookmark('+i+',this)','star end')+'</div>'}).join('')+'<div class="two">'+(offset?btn('‹ Zurück','lookup('+(offset-20)+');window.scrollTo(0,0)'):'')+(offset+20<list.length?btn('Weitere ›','lookup('+(offset+20)+');window.scrollTo(0,0)','on'):'')+'</div>'
 }
 function openUnit(i){p.lv=levOf[i];save();tab=0;setup(i)}
 function bookmark(i,b){let c=card(words[i]);c.fav=!c.fav;b.textContent=c.fav?'★':'☆';save()}
@@ -751,14 +1962,14 @@ function verbStart(n){let a=n==0?mix(irregular.slice(0,68)).slice(0,10):n==1?mix
 function verbAsk(){
  let x=verbRound,v=x.a[x.i];x.done=false
  if(!v)return page('Ergebnis','verbHome()','<h1>'+ (x.a.length-x.wrong.length)+' / '+x.a.length+' Verben</h1>'+(x.wrong.length?btn('Fehler wiederholen','verbStart(3)','primary wide'):'')+btn('Zum Verbtrainer','verbHome()','wide'))
- page('Irregular verbs','verbHome()','<small>'+(x.i+1)+' / '+x.a.length+'</small>'+bar(100*x.i/x.a.length)+'<h1 class="red">'+v[0]+'</h1>'+v[3]+'<form onsubmit="verbGrade();return false"><label for="pastV">Simple past</label><input id="pastV" autocomplete="off" spellcheck="false"><label for="partV">Past participle</label><input id="partV" autocomplete="off" spellcheck="false"><button class="primary wide">Prüfen</button></form><div id="feedback"></div>')
+ page('Irregular verbs','verbHome()','<small>'+(x.i+1)+' / '+x.a.length+'</small>'+bar(100*x.i/x.a.length)+'<h1 class="red">'+v[0]+'</h1>'+v[3]+'<form onsubmit="verbGrade();return false"><label for="pastV">Simple past</label><input id="pastV" autocomplete="off" spellcheck="false"><label for="partV">Past participle</label><input id="partV" autocomplete="off" spellcheck="false"><button class="primary wide">Prüfen</button></form>'+WEISS.replace('passen()','verbGrade()')+'<div id="feedback"></div>');stelle={text:v.join(' · ')}
  $('#pastV').focus()
 }
 function verbGrade(){
- let x=verbRound;if(x.done)return;x.done=true;let v=x.a[x.i],ok=true
- for(let k=1;k<=2;k++){let el=$(k==1?'#pastV':'#partV'),f=norm(el.value).replace(/\s*\/\s*/g,'/'),right=v[k].split('/').includes(f)||f==v[k];el.disabled=true;el.className=right?'good':'bad';if(!right)ok=false}
+ let x=verbRound;if(x.done)return;x.done=true;let v=x.a[x.i],ok=true,verg='';$('#weiss')?.remove();$('form .primary')?.remove()
+ for(let k=1;k<=2;k++){let el=$(k==1?'#pastV':'#partV'),f=norm(el.value).replace(/\s*\/\s*/g,'/'),right=v[k].split('/').includes(f)||f==v[k];el.disabled=true;el.className=right?'good':'bad';if(!right){ok=false;if(f)verg+=vergleich(el.value,naechste(f,v[k].split('/')))}}
  if(!ok)x.wrong.push(v)
- $('#feedback').innerHTML='<div class="notice">'+(ok?'✓ Richtig!':'Lösung')+'<h3>'+v.slice(0,3).join(' · ')+'</h3>'+(v[0]=='read'?'Aussprache · /riːd/ → /red/ → /red/':'')+'</div>'+btn('Weiter','verbRound.i++;verbAsk()','primary wide');$('#feedback .primary').focus()
+ $('#feedback').innerHTML='<div class="notice">'+(ok?'✓ Richtig!':'Lösung')+'<h3>'+v.slice(0,3).join(' · ')+'</h3>'+verg+(v[0]=='read'?'Aussprache · /riːd/ → /red/ → /red/':'')+'</div>'+btn('Weiter','verbRound.i++;verbAsk()','primary wide');$('#feedback .primary').focus()
 }
 function contextTest(){
  let l=level();exam={a:mix(situations.filter(o=>o.l==l)),type:3,i:0,scores:Array(6).fill(0),errors:[],l};examAsk()
@@ -806,7 +2017,7 @@ function beginCheck(type){
 function examAsk(){let x=exam,t=x.type,b=t==0?'checkIntro()':t==1?'pathway()':t==3?'home(2)':'home(1)',item=x.a[x.i]
  if(!item)return examResult()
  x.done=false;x.opts=mix(item.o)
- page(['Stufencheck','Stufentest','Grammatikmix','Was passt hier?'][t],b,'<div class="row"><span class="badge">'+levels[item.l]+'</span><b>'+(x.i+1)+' / '+x.a.length+'</b></div>'+bar(100*x.i/x.a.length)+(item.passage?'<article lang="en">'+item.passage+'</article>':'')+'<h2>'+item.q+'</h2><div class="options examOptions">'+x.opts.map((s,i)=>btn(s,'examAnswer('+i+',this)')).join('')+'</div><div id="feedback"></div>')
+ page(['Stufencheck','Stufentest','Grammatikmix','Was passt hier?'][t],b,'<div class="row"><span class="badge">'+levels[item.l]+'</span><b>'+(x.i+1)+' / '+x.a.length+'</b></div>'+bar(100*x.i/x.a.length)+(item.passage?'<article lang="en">'+item.passage+'</article>':'')+'<h2>'+item.q+'</h2><div class="options examOptions">'+x.opts.map((s,i)=>btn(s,'examAnswer('+i+',this)')).join('')+'</div><div id="feedback"></div>');stelle={text:item.q+' → '+item.a}
 }
 function examAnswer(i,b){let x=exam;if(x.done)return;x.done=true;let item=x.a[x.i],ok=x.opts[i]==item.a
  if(ok)x.scores[item.l]++;else x.errors.push(item)
@@ -823,15 +2034,15 @@ function examResult(){
 
 function planLevel(i){setLevel(i);plan()}
 function plan(){today();let l=p.log,a=[['🔥','Tagesherausforderung',units[dailyUnit()][0]+' · 20× Ankreuzen, 75 % nötig. Hält deine 🔥 am Leben.','21','daily()',l.challenge],['🃏','Karteikarten','Je 10 Karten umdrehen, ansehen und ehrlich bewerten · heute '+Math.floor(l.cards/10)+' von 2 (noch '+(l.cards>=20?0:10-l.cards%10)+' Karten)','10 ×2','quick(0)',l.cards>=20],['✍️','Test mit Schreiben','Deutsch → Englisch, mindestens 20 Vokabeln, 80 % richtig · heute '+l.writing+' von 300 🥐, zählt extra.','20','quick(6)',l.writing>=300],['📝','Test zum Ankreuzen oder Hören','Ganzes Kapitel, 80 % richtig.','15','quick(1)',l.quiz],['🏅','Neuer Bestwert',current().filter(i=>p.records[i]<100).length+' deiner Kapiteltests sind noch unter 100 % – schlag dich selbst.','10','improve()',l.record],['⚡','Blitzrunde','Jede fertige Runde · neue Bestzeit +5 dazu. Heute '+l.blitz+' Runden.','5','quick(5)',false]]
-modal('<div class="center"><h2>🗓️ Mein Tag · '+lvl()+'</h2>'+picker().replaceAll('setLevel(', 'planLevel(')+'<b class="serif">Heute verdient: '+p.daily+' von 100 🥐</b>'+bar(p.daily)+'<small>Danach zählen noch ✍️ Schreibtests, 🧳 Kofferpacken und 🔄 Wochenaufgaben.</small></div><div class="cap">Jeden Tag</div>'+a.map(([ic,t,d,r,f,done])=>btn('<span>'+(done?'✅':ic)+'</span><span>'+t+'<small>'+d+'</small></span><strong>+'+r+' 🥐</strong>',f,'task')).join('')+'<div class="foot">'+btn("Los geht’s","closeSheet()","wide primary")+'</div>')}
-function reward(n,extra=false){today();if(!extra){n=Math.min(n,100-p.daily);p.daily+=n}p.points+=n;return n}
+modal('<div class="center"><h2>🗓️ Mein Tag · '+lvl()+'</h2>'+picker().replaceAll('setLevel(', 'planLevel(')+'<b class="serif">Heute verdient: '+p.daily+' von 100 🥐</b>'+bar(p.daily)+(p.log.stunde?'<small>Dazu '+p.log.stunde+' 🥐 aus der Croissant-Stunde.</small>':'')+'<small>'+(stunde()?'🥐 Jetzt ist Croissant-Stunde: Alles zählt doppelt.':'🥐 Croissant-Stunde: Von 19 bis 20 Uhr zählt alles doppelt.')+'</small><small>Danach zählen noch ✍️ Schreibtests, 🧳 Kofferpacken und 🔄 Wochenaufgaben.</small></div><div class="cap">Jeden Tag</div>'+a.map(([ic,t,d,r,f,done])=>btn('<span>'+(done?'✅':ic)+'</span><span>'+t+'<small>'+d+'</small></span><strong>+'+r+' 🥐</strong>',f,'task')).join('')+'<div class="foot">'+btn("Los geht’s","closeSheet()","wide primary")+'</div>')}
+function reward(n,extra=false){today();if(!extra){n=Math.min(n,100-p.daily);p.daily+=n}if(stunde()&&n>0){p.log.stunde=(p.log.stunde||0)+n;n*=2}p.points+=n;return n}
 function earn(){save()}
 function rank(){let rows=Object.entries(db.users).sort((a,b)=>b[1].points-a[1].points);page('Bestenliste','home()','<small>Auf diesem Gerät · 🔥 Tage in Folge · 🏆 Tests · 🥐 Gesamt</small>'+rows.map(([id,x],j)=>'<div class="rank row"><span class="portrait">'+animals[id]+'</span><b class="serif">'+(j+1)+'. '+(id==db.id?'Du':'Profil '+(+id+1))+'</b><span class="end">'+x.streak+'　'+x.stars+'　<b class="red">'+x.points+'</b></span></div>').join(''))}
-function profile(){if(friend==db.id)friend=-1;page('Profil','home()','<div class="center"><div class="portrait big">'+animals[db.id]+'</div><h2 class="red">'+p.hat+' '+('Fox Hamster Bear Panda Cat Dog Frog Koala Tiger Monkey Rabbit Mouse Lion Octopus Penguin Owl Wolf Horse Unicorn Dragon Chicken Chick Jellyfish Pufferfish Crab Ladybird Bee Snail Turtle Cow'.split(' ')[db.id])+'</h2><span class="badge">'+(saved?'✓ Lokal gespeichert':'Speichern gesperrt')+'</span></div><br><div class="three">'+btn('👗<br>Ankleidezimmer','closet()')+btn('🏫<br>Schulhof','yard()')+btn('📖<br>Album','album()')+'</div>'+(webseite?btn('🎨 Design wechseln','location.href=\'../\'','wide'):'')+btn('Lernstand sichern oder laden','syncNow()','wide')+flame()+['🔥','🥐'].map((x,i)=>'<div class="flash gold"><span class="icon">'+x+'</span><b>'+(i?p.points:p.streak)+'</b>'+(i?'Croissants':'Tage in Folge')+'</div>').join('')+line('🏆','Trophäenzimmer',p.stars+' bestandene Tests','album()','package')+line('📜','Mein Album','Deine Wochenurkunden','album()','package')+'<label>'+lvl()+' · Lernfortschritt</label><div class="three">'+current().map(i=>btn('<div class="ring" style="--pct:'+progress(i)+'%"><span>'+progress(i)+'%</span></div><br>Unit '+num(i)+'<small>Part '+code(i).slice(-1)+'</small>','setup('+i+')')).join('')+'</div><label>Tierprofil wechseln</label>'+choose(animals,db.id,'switchTo'))}
+function profile(){if(friend==db.id)friend=-1;page('Profil','home()','<div class="center"><div class="portrait big">'+animals[db.id]+'</div><h2 class="red">'+p.hat+' '+('Fox Hamster Bear Panda Cat Dog Frog Koala Tiger Monkey Rabbit Mouse Lion Octopus Penguin Owl Wolf Horse Unicorn Dragon Chicken Chick Jellyfish Pufferfish Crab Ladybird Bee Snail Turtle Cow'.split(' ')[db.id])+'</h2><span class="badge">'+(saved?'✓ Lokal gespeichert':'Speichern gesperrt')+'</span></div><br><div class="three">'+btn('👗<br>Ankleidezimmer','closet()')+btn('🏫<br>Schulhof','yard()')+btn('📖<br>Album','album()')+'</div>'+(webseite?btn('🎨 Design wechseln','location.href=\'../\'','wide'):'')+btn('Lernstand sichern oder laden','syncNow()','wide')+flame()+['🔥','🥐'].map((x,i)=>'<div class="flash gold"><span class="icon">'+x+'</span><b>'+(i?p.points:p.streak)+'</b>'+(i?'Croissants':'Tage in Folge')+'</div>').join('')+line('🏆','Trophäenzimmer',p.stars+' bestandene Tests','album()','package')+line('📜','Mein Album','Deine Wochenurkunden','album()','package')+line('🎴','Sammelkarten',sammelZahl()+' von '+sammelAlle.length+(tuetenOffen()?' · 🎁 '+tuetenWort(tuetenOffen()):''),'sammeln()','package')+line('⚑','Gemeldete Fehler',(meldungen().length||'Keine')+' auf diesem Gerät','meldeListe()','package')+'<label>'+lvl()+' · Lernfortschritt</label><div class="three">'+current().map(i=>btn('<div class="ring" style="--pct:'+progress(i)+'%"><span>'+progress(i)+'%</span></div><br>Unit '+num(i)+'<small>Part '+code(i).slice(-1)+'</small>','setup('+i+')')).join('')+'</div><label>Tierprofil wechseln</label>'+choose(animals,db.id,'switchTo'))}
 function switchTo(i){user(i);tab=0;profile()}
 function closet(){page('Aussehen','profile()','<div class="center"><div class="portrait big">'+animals[db.id]+'</div><h2>'+p.hat+' Ankleidezimmer</h2><p>'+p.points+' 🥐 · Zubehör schaltest du mit deinem Gesamtstand frei.</p><div class="two">'+['Ohne','🎀','🧢','🎩','👑','🎓'].map((x,i)=>i*20<=p.points?btn(x,'wear('+i+')',p.hat==(i?x:'')?'on':''): '<button disabled>🔒 '+x+' · '+i*20+' 🥐</button>').join('')+'</div></div>')}
 function wear(i){p.hat=['','🎀','🧢','🎩','👑','🎓'][i];save();closet()}
-function album(){page('Mein Album','profile()','<h2>🏆 Trophäenzimmer</h2><p>'+p.stars+' bestandene Tests · '+words.filter(w=>p.cards[w[0]]?.level==6).length+' Karten in Phase 6</p><label>Wochenurkunden</label>'+(Object.entries(p.medals).reverse().map(([k,v])=>'<div class="notice">🏅 '+v+'</div>').join('')||'Bestehe einen vollständigen Kapiteltest mit mindestens 80 %.')+'<label>Bestwerte</label>'+current().map(i=>line(code(i),units[i][0],(p.records[i]??'–')+' %','setup('+i+')','chapter')).join(''))}
+function album(){page('Mein Album','profile()','<h2>🏆 Trophäenzimmer</h2><p>'+p.stars+' bestandene Tests · '+words.filter(w=>p.cards[w[0]]?.level==6).length+' Karten in Phase 6</p>'+medSpiegel()+'<label>Wochenurkunden</label>'+(Object.entries(p.medals).reverse().map(([k,v])=>'<div class="notice">🏅 '+v+'</div>').join('')||'Bestehe einen vollständigen Kapiteltest mit mindestens 80 %.')+'<label>Bestwerte</label>'+current().map(i=>line(code(i),units[i][0],(p.records[i]??'–')+' %'+(medZeile(i)?' · '+medZeile(i):''),'setup('+i+')','chapter')).join(''))}
 function yard(){let open=p.until>Date.now();page('Schulhof','profile()','<div class="flash gold">🥐 <b>'+p.points+'</b> 🏅 '+Object.keys(p.medals).length+' Urkunden</div><div class="panel center"><h1>🎟️</h1><h2>Dein Ticket für die Pause</h2>'+(open?'<p>Noch '+Math.ceil((p.until-Date.now())/60000)+' Minuten gültig.</p>'+btn('🧳 Kofferpacken','game()','wide primary')+btn('⚡ Blitzrunde','quick(5)','wide'):'<p>10 Vokabeln ankreuzen und 5 auf Englisch schreiben. Fehler kommen wieder, bis du sie richtig hast.</p><p>Die fünf Schreibwörter kennst du aus dem ersten Teil. Schreibe jedes zweimal hintereinander richtig. Dein Ticket gilt 30 Minuten.</p>'+btn('🎟️ Los geht’s!','ticket()','primary wide'))+'</div>')}
 function choose(arr,num,fn){return '<div class="wrap">'+arr.map((t,i)=>btn(t,fn+'('+i+')',num==i?'on':'')).join('')+'</div>'}
 
@@ -840,7 +2051,7 @@ function setup(i,f=0){unit=i;filter=f;dir=order=mode=test=kind=size=0;settings(t
 function settings(scroll=false){let a=pool(),total=all(unit).length,s='<div class="row"><div class="code">'+(unit>=0?code(unit):'📚')+'</div><div class="serif" style="font-size:21px">'+nameOf(unit)+'<small>'+(units[unit]?.[0]||'Englisch')+' · '+total+' Karten</small></div></div><label>Modus</label>'+choose(modes,mode,'sm')
 if(mode==1)s+='<label>Abgefragt wird</label>'+choose(['文 Bedeutung','♧ Lautschrift','🔊 Hören'],kind,'sk')+'<label>Testart</label>'+choose(['✓ Ankreuzen','✎ Schreiben','⤨ Gemischt'],test,'st')
 if(mode!=3&&!(mode==1&&kind))s+='<label>Abfragerichtung</label>'+btn('<span>Englisch</span><span class="code" style="background:#ffc600;border-radius:50%">'+(dir?'←':'→')+'</span><span>Deutsch</span>','dir=1-dir;settings()','row wide serif')
-s+='<label>Reihenfolge</label>'+choose(['☷ Wie im Buch','⤨ Zufällig','↥ Rückwärts'],order,'so')+'<label>Welche Karten</label>'+choose(['◫ Alle','◎ Noch nicht gewusst','🔄 Wiederholen','⭐ Gemerkt'],filter,'sf')+'<p><b>'+a.length+'</b> von '+total+' Karten</p>'+(unit>=0?'<p>🥐 <b>50</b> einmal in der Woche: Test über alle <b>'+total+' Vokabeln</b> des Kapitels, 80 % richtig.</p>':'')+'<div class="wrap steps">'+[1,2,3,4,5,6].map(n=>'<span class="badge" style="background:'+['','#fcdcdc','#fbe4cb','#f9edb7','#e7efc9','#c9eee1','#d2e7fb'][n]+'">'+n+' · '+a.filter(w=>(p.cards[w[0]]?.level??1)==n).length+'</span>').join('')+'</div>'+btn('↶ Alle Wörter zurück in Phase 1','resetAsk()','wide')+'<label>Umfang</label>'+choose(['Alle','10','20','Endlos'],size,'sz')+(a.length?btn('Los geht’s　›','start()','primary wide'):btn('Alle Karten anzeigen','sf(0)','wide'))+btn('🎙️ Sprechen · Deutsch → Englisch','oral()','wide')
+s+='<label>Reihenfolge</label>'+choose(['☷ Wie im Buch','⤨ Zufällig','↥ Rückwärts'],order,'so')+'<label>Welche Karten</label>'+choose(['◫ Alle','◎ Noch nicht gewusst','🔄 Wiederholen','⭐ Gemerkt'],filter,'sf')+'<p><b>'+a.length+'</b> von '+total+' Karten</p>'+(unit>=0?'<p>🥐 <b>50</b> einmal in der Woche: Test über alle <b>'+total+' Vokabeln</b> des Kapitels, 80 % richtig.</p>'+medFeld(unit):'')+'<div class="wrap steps">'+[1,2,3,4,5,6].map(n=>'<span class="badge" style="background:'+['','#fcdcdc','#fbe4cb','#f9edb7','#e7efc9','#c9eee1','#d2e7fb'][n]+'">'+n+' · '+a.filter(w=>(p.cards[w[0]]?.level??1)==n).length+'</span>').join('')+'</div>'+btn('↶ Alle Wörter zurück in Phase 1','resetAsk()','wide')+'<label>Umfang</label>'+choose(['Alle','10','20','Endlos'],size,'sz')+(a.length?btn('Los geht’s　›','start()','primary wide'):btn('Alle Karten anzeigen','sf(0)','wide'))+btn('🎙️ Sprechen · Deutsch → Englisch','oral()','wide')
 page(nameOf(unit),'home()',s,scroll)}
 function sm(i){mode=i;settings()}function sk(i){kind=i;settings()}function st(i){test=i;settings()}function so(i){order=i;settings()}function sf(i){filter=i;settings()}function sz(i){size=i;settings()}
 function resetAsk(){modal('<h2>Alle Karten aus „'+nameOf(unit)+'“ zurücksetzen?</h2>Die Wiederholungsphasen gehen verloren. Gemerkte Wörter bleiben erhalten.'+btn('Abbrechen','closeSheet()','wide')+btn('Zurücksetzen','resetPhase()','primary wide'))}
@@ -855,28 +2066,29 @@ function oral(){if(!pool().length)return sf(0);mode=1;test=1;kind=0;dir=1;start(
 function start(tag='',n=[words.length,10,20,words.length][size],custom=null){let a=custom||pool();if(!a.length)return settings();if(!custom)a=(order==1?mix(a):order==2?a.slice().reverse():a).slice(0,n)
 round={a,i:0,correct:0,wrong:[],tag,bonus:0,stamp:Date.now(),twice:false,flip:false};backFn=tag=='ticket'?'yard()':tag&&tag!='oral'?'home()':'settings(true)';ask()}
 function fav(b){let c=card(round.a[round.i]);c.fav=!c.fav;b.textContent=c.fav?'★':'☆';save()}
-function ask(flip=false){let r=round,w=r.a[r.i];if(!w&&size===3&&(!r.tag||r.tag=='oral')){let more=pool();if(more.length){r.a=mix(more);r.i=r.correct=0;r.wrong=[];r.flip=false;w=r.a[0]}}if(!w)return finish();if(mode==4)return pairs();r.done=false;r.flip=r.flip||flip;let k=mode==3?1:mode==1?kind:0,writing=r.tag=='ticket'?r.i>=10:mode==1&&(test==1||test==2&&r.i%2);r.writing=writing
+function ask(flip=false){let r=round,w=r.a[r.i];if(!w&&size===3&&(!r.tag||r.tag=='oral')){let more=pool();if(more.length){r.a=mix(more);r.i=r.correct=0;r.wrong=[];r.flip=false;w=r.a[0]}}if(!w)return finish();if(mode==4)return pairs();r.done=r.weiss=false;r.eingabe=r.nah='';r.flip=r.flip||flip;let k=mode==3?1:mode==1?kind:0,writing=r.tag=='ticket'?r.i>=10:mode==1&&(test==1||test==2&&r.i%2);r.writing=writing
 let d=k?0:dir,ans=k==1||k==2&&writing?0:1-d;r.answer=w[ans];let q=k==2?'🎧':k==1?'/'+w[2]+'/':w[d]
-let opts=mix([w,...mix(all(w[3]).filter(v=>v!=w&&v[2]!=w[2]&&v[ans]!=w[ans])).slice(0,3)]);r.opts=opts.map(v=>v[ans]);let s='<div class="row"><div style="flex:1">'+bar((r.i+1)/r.a.length*100)+'</div><small>'+(r.i+1)+' / '+(size===3?'∞':r.a.length)+'</small><span id="time"></span>'+btn(card(w).fav?'★':'☆','fav(this)','star')+'</div>'
-if(!mode)s+='<div class="cardrow">'+btn('‹','ask('+!flip+')','plain')+btn('<small>'+((flip?1-d:d)?'Deutsch':'Englisch')+'</small><div class="word">'+w[flip?1-d:d]+'</div>'+((flip?1-d:d)==0?'/'+w[2]+'/':''),'ask('+!flip+')','card')+btn('›','ask('+!flip+')','plain')+'</div><div class="two">'+btn('⊗<br>Noch nicht<h2>'+r.wrong.length+'</h2>','answer(false)')+btn('✓<br>Gewusst<h2>'+r.correct+'</h2>','answer(true)','on')+'</div><div class="center">'+btn('🔊 Anhören','hear()','plain')+'<small>Antippen zum Umdrehen und für die Tagesaufgabe bewerten.</small></div>'
-else{s+='<div class="panel"><div class="cap" style="margin:0">'+(k==1?'Lautschrift':k==2?'Hören':d?'Deutsch':'Englisch')+'</div><div class="center"><div class="word">'+q+'</div>'+(!d&&k!=1?(k?'':'/'+w[2]+'/ ')+btn('🔊 Anhören','hear()','mini'):'')+'</div></div>';if(writing)s+=(r.tag=='ticket'?'<p>'+(r.twice?'Noch einmal richtig schreiben.':'Schreibe das Wort zweimal richtig.')+'</p>':'')+'<form onsubmit="typed();return false"><input id="entry" autocomplete="off" spellcheck="false" placeholder="'+(ans?'Deutsch':'Englisch')+' eingeben">'+(r.tag=='oral'?'<small>Die Spracheingabe kann Audio an den Browserdienst senden.</small><button type="button" class="wide" onclick="mic(dictate)">🎙️ Sprechen</button>':'')+'<button class="primary wide">Prüfen</button></form>'+btn('Auflösen','answer(false)','plain');else s+='<div class="options">'+r.opts.map((v,i)=>btn('<span class="number">'+(i+1)+'</span>'+v,'answer('+ (v==r.answer)+',this)')).join('')+'</div>'}
-page(nameOf(unit),backFn,s+'<section id="feedback" aria-live="polite"></section>');if(k==2)hear();if(writing)$('#entry').focus();if(mode==2||mode==5){let t=(mode==2?10:4)+(w[0].length>19?4:0);$('#time').textContent=t+' s';timer=setInterval(()=>{$('#time').textContent=--t+' s';if(!t)answer(false)},1000)}}
+let opts=mix([w,...mix(all(w[3]).filter(v=>v!=w&&v[2]!=w[2]&&v[ans]!=w[ans])).slice(0,3)]);r.opts=opts.map(v=>v[ans]);let s='<div class="row"><div style="flex:1">'+bar((r.i+1)/r.a.length*100)+'</div><small>'+(r.i+1)+' / '+(size===3?'∞':r.a.length)+'</small><span id="time"></span>'+btn(card(w).fav?'★':'☆','fav(this)','star')+'<button class="star flagge" aria-label="Fehler melden" title="Fehler melden" onclick="melden()">⚑</button></div>'
+if(!mode)s+='<div class="cardrow">'+btn('‹','ask('+!flip+')','plain')+btn('<small>'+((flip?1-d:d)?'Deutsch':'Englisch')+'</small><div class="word">'+w[flip?1-d:d]+'</div>'+((flip?1-d:d)==0?'/'+w[2]+'/':'')+(satz(w)?'<div class="seite">'+satz(w)[flip?1-d:d]+'</div>':''),'ask('+!flip+')','card')+btn('›','ask('+!flip+')','plain')+'</div><div class="two">'+btn('⊗<br>Noch nicht<h2>'+r.wrong.length+'</h2>','answer(false)')+btn('✓<br>Gewusst<h2>'+r.correct+'</h2>','answer(true)','on')+'</div><div class="center">'+btn('🔊 Anhören','hear()','plain')+(satz(w)?btn('🔊 Satz','satzHoeren()','plain'):'')+'<small>Antippen zum Umdrehen und für die Tagesaufgabe bewerten.</small></div>'
+else{s+='<div class="panel"><div class="cap" style="margin:0">'+(k==1?'Lautschrift':k==2?'Hören':d?'Deutsch':'Englisch')+'</div><div class="center"><div class="word">'+q+'</div>'+(!d&&k!=1?(k?'':'/'+w[2]+'/ ')+btn('🔊 Anhören','hear()','mini'):'')+'</div></div>';if(writing)s+=(r.tag=='ticket'?'<p>'+(r.twice?'Noch einmal richtig schreiben.':'Schreibe das Wort zweimal richtig.')+'</p>':'')+'<form onsubmit="typed();return false"><input id="entry" autocomplete="off" spellcheck="false" placeholder="'+(ans?'Deutsch':'Englisch')+' eingeben">'+(r.tag=='oral'?'<small>Die Spracheingabe kann Audio an den Browserdienst senden.</small><button type="button" class="wide" onclick="mic(dictate)">🎙️ Sprechen</button>':'')+'<button class="primary wide">Prüfen</button></form>'+WEISS;else s+='<div class="options">'+r.opts.map((v,i)=>btn('<span class="number">'+(i+1)+'</span>'+v,'answer('+ (v==r.answer)+',this)')).join('')+'</div>'+(mode==1||mode==3?WEISS:'')}
+page(nameOf(unit),backFn,s+'<section id="feedback" aria-live="polite"></section>');stelle={w,wo:modes[mode]};r.t0=Date.now();if(k==2)hear();if(writing)$('#entry').focus();if(mode==2||mode==5){let t=(mode==2?10:4)+(w[0].length>19?4:0);$('#time').textContent=t+' s';timer=setInterval(()=>{if(dlg.open)return;$('#time').textContent=--t+' s';if(!t)answer(false)},1000)}}
 function dictate(s){$('#entry').value=s}
-function typed(){let v=norm($('#entry').value);answer((round.answer.endsWith('(Ordnungszahl)')&&v==norm(round.answer.split(' ')[0]))||(round.answer.startsWith('the ')&&round.a[round.i][3]==33&&v==norm(round.answer.slice(4)))||[round.answer,...round.answer.split(' oder '),round.answer.split(' (')[0]].map(norm).includes(v)||(round.answer=='yoghurt'&&v=='yogurt'))}
+const WEISS='<button type="button" id="weiss" class="plain wide still" onclick="passen()">Weiß ich nicht</button>'
 function score(w,ok){today();let c=card(w);c.level=ok?Math.min(6,c.level+1):1;c.due=day()+[0,0,1,3,7,14,30][c.level];if(ok)round.correct++;else round.wrong.push(w);if(!mode&&round.flip&&p.log.cards<20&&++p.log.cards%10==0)round.bonus+=reward(10);save()}
-function answer(ok,b){let r=round;if(r.done)return;r.done=true;clearInterval(timer);if(rec){token++;rec.abort();rec=null}let w=r.a[r.i];r.hold=r.tag=='ticket'&&(!ok||r.i>=10&&!r.twice);r.twice=r.hold&&ok;if(!r.hold)score(w,ok);else if(!ok){card(w).level=1;card(w).due=day();save()}if(!mode)return next();document.querySelectorAll('.options button').forEach((el,i)=>{el.disabled=true;if(r.opts[i]==r.answer)el.className='good';else if(el==b)el.className='bad'});$('#feedback').innerHTML='<div class="notice"><b>'+(ok?'✓ Richtig!':'Noch einmal üben')+'</b><p>'+w[0]+' /'+w[2]+'/ · '+w[1]+'</p>'+btn('🔊','hear()')+'</div>'+btn(r.hold?'Noch einmal':'Weiter →','next()','wide primary');$('#feedback .primary').focus()}
+function answer(ok,b){let r=round;if(r.done)return;r.done=true;clearInterval(timer);r.zeit=(r.zeit||0)+Date.now()-r.t0;if(rec){token++;rec.abort();rec=null}let w=r.a[r.i];r.hold=r.tag=='ticket'&&(!ok||r.i>=10&&!r.twice);r.twice=r.hold&&ok;if(!r.hold)score(w,ok);else if(!ok){card(w).level=1;card(w).due=day();save()}if(!mode)return next();document.querySelectorAll('.options button').forEach((el,i)=>{el.disabled=true;if(r.opts[i]==r.answer)el.className='good';else if(el==b)el.className='bad'});$('#weiss')?.remove();$('form .primary')?.remove();if($('#entry')){$('#entry').disabled=true;$('#entry').className=r.eingabe?ok?'good':'bad':''}$('#feedback').innerHTML='<div class="notice"><b>'+(r.nah?'✓ Fast richtig, nur ein Tippfehler':ok?'✓ Richtig!':r.weiss?'Kein Problem. So heißt es:':'Noch einmal üben')+'</b>'+(r.nah||!ok&&r.eingabe?vergleich(r.eingabe,r.nah||naechste(r.eingabe,erlaubt(r.answer,w))):'')+'<p>'+w[0]+' /'+w[2]+'/ · '+w[1]+'</p>'+satzFeld(w)+btn('🔊','hear()')+'</div>'+(r.nah?btn('Das wusste ich nicht · als falsch zählen','alsFalsch()','plain wide still'):'')+btn(r.hold?'Noch einmal':'Weiter →','next()','wide primary');$('#feedback .primary').focus()}
 function next(){if(!round.hold)round.i++;round.flip=false;ask()}
-function pairs(){let r=round;r.batch=r.a.slice(r.i,r.i+5);r.hit=[];r.miss=new Set;r.left=null;let col=d=>'<div>'+mix(r.batch).map(w=>btn(w[d],'pick('+r.batch.indexOf(w)+','+d+',this)','wide')).join('')+'</div>';title='Zuordnen';goBack=backFn;renderPage('<div class="exercise">'+head('Zuordnen',backFn)+'<p>Finde die Paare · '+r.i+' / '+r.a.length+'</p><div class="two">'+col(dir)+col(1-dir)+'</div><div id="feedback"></div></div>')}
-function pick(i,d,b){let r=round,l=r.left;if(!l||l.d==d){if(l)l.b.classList.remove('on');r.left={i,d,b};b.classList.add('on');return}l.b.classList.remove('on');r.left=null;if(l.i!=i){r.miss.add(i);r.miss.add(l.i);$('#feedback').textContent='Versuch es noch einmal.';return}for(let e of [b,l.b]){e.disabled=true;e.classList.add('good')}score(r.batch[i],!r.miss.has(i));r.hit.push(i);$('#feedback').textContent='✓ Richtig!';if(r.hit.length==r.batch.length){r.i+=r.hit.length;ask()}}
+function pairs(){let r=round;r.t0=Date.now();r.batch=r.a.slice(r.i,r.i+5);r.hit=[];r.miss=new Set;r.left=null;let col=d=>'<div>'+mix(r.batch).map(w=>btn(w[d],'pick('+r.batch.indexOf(w)+','+d+',this)','wide')).join('')+'</div>';title='Zuordnen';goBack=backFn;renderPage('<div class="exercise">'+head('Zuordnen',backFn)+'<p>Finde die Paare · '+r.i+' / '+r.a.length+'</p><div class="two">'+col(dir)+col(1-dir)+'</div><div id="feedback"></div></div>');stelle={text:r.batch.map(w=>w[0]+' – '+w[1]).join('; ')}}
+function pick(i,d,b){let r=round,l=r.left;if(!l||l.d==d){if(l)l.b.classList.remove('on');r.left={i,d,b};b.classList.add('on');return}l.b.classList.remove('on');r.left=null;if(l.i!=i){r.miss.add(i);r.miss.add(l.i);$('#feedback').textContent='Versuch es noch einmal.';return}for(let e of [b,l.b]){e.disabled=true;e.classList.add('good')}score(r.batch[i],!r.miss.has(i));r.hit.push(i);$('#feedback').textContent='✓ Richtig!';if(r.hit.length==r.batch.length){r.zeit=(r.zeit||0)+Date.now()-r.t0;r.i+=r.hit.length;ask()}}
 
-function finish(){today();let r=round,l=p.log,n=Math.round(100*r.correct/r.a.length),full=r.a.length==all(unit).length&&unit>=0&&mode==1,passed=r.correct>=r.a.length*.8,add=(v,x)=>r.bonus+=reward(v,x),note=''
+function finish(){today();let r=round,l=p.log,n=Math.round(100*r.correct/r.a.length),full=r.a.length==all(unit).length&&unit>=0&&mode==1,passed=r.correct>=r.a.length*.8,add=(v,x)=>r.bonus+=reward(v,x),note='',ganz=r.a.length==all(unit).length&&unit>=0,neueMed=[],medal=(k,m,name)=>{let [text,plus]=vergeben(k,unit,m,name);if(text){neueMed.push(text);r.bonus+=plus}},s=(r.zeit||0)/1000/r.a.length
 if(r.tag=='ticket'){p.until=Date.now()+1800000;save();return yard()}
 if(r.tag=='daily'&&n>=75&&!l.challenge){l.challenge=true;p.streak=p.last==day()-1?p.streak+1:1;p.last=day();add(21)}
 if(r.tag=='jackpot'&&n==100&&!l.jackpot){l.jackpot=true;add(30)}
 if(mode==1&&test==1&&dir&&kind==0&&r.a.length>=20&&passed&&l.writing<300&&r.tag!='oral'){l.writing+=20;add(20,true)}
+if(ganz){let m=stufe(r.correct==r.a.length?100:Math.min(n,99));if(mode==1){medal('t',m,'Test');if(test==1&&(kind||dir)&&r.tag!='oral')medal('s',m,'Schreiben')}if(mode==4)medal('z',Math.min(m,s<=3?3:s<=5?2:1),'Zuordnen');if(mode==5)medal('b',Math.min(m,s<=2?3:s<=3?2:1),'Blitz')}
 if(full){let old=p.records[unit];if(old!=null&&n>old&&!l.record){add(10);l.record=true}p.records[unit]=Math.max(old||0,n);if(passed){if(!test&&kind!=1&&!l.quiz){l.quiz=true;add(15)}if(p.weekly[unit]!=week()){p.weekly[unit]=week();add(50,true);p.medals[week()+'-'+unit]=nameOf(unit)+' · '+n+' % · '+new Date().toLocaleDateString('de-DE')}}}
 if(mode==5){l.blitz++;add(5);let ms=Date.now()-r.stamp,idx='speed'+r.a.length;if(n==100&&(!p.best[idx]||ms<p.best[idx])){if(p.best[idx])add(5);p.best[idx]=ms;note='Bestzeit · '+(ms/1000).toFixed(1)+' s'}}
-if(mode&&passed)p.stars++;save();page('Ergebnis',backFn,'<div class="panel center"><h1>'+(n>=(r.tag=='daily'?75:80)?'Well done!':'Runde beendet')+'</h1><div class="word">'+n+' %</div>'+r.correct+' von '+r.a.length+' richtig<p>'+note+'　+'+r.bonus+' 🥐</p>'+(r.tag=='daily'?'Ziel: 15 von 20 · '+(n>=75?'🔥 Geschafft!':'Versuch es noch einmal.'):'')+(r.wrong.length?btn('Fehler wiederholen · '+r.wrong.length,'start(\'retry\',999,round.wrong)','wide'):'')+btn(size==3?'Endlos weiter →':'Neue Runde',r.tag=='dictation'?'dictation()':r.tag=='daily'?'daily()':r.tag=='jackpot'?'jackpot()':r.tag=='oral'?'oral()':r.tag=='quick'?'start(\'quick\',round.a.length)':'start()','wide primary')+btn('Zur Übersicht','home()','wide')+'</div>'+r.wrong.map(w=>'<p>'+w[0]+' · '+w[1]+'</p>').join(''))}
+if(mode&&passed)p.stars++;save();page('Ergebnis',backFn,'<div class="panel center"><h1>'+(n>=(r.tag=='daily'?75:80)?'Well done!':'Runde beendet')+'</h1><div class="word">'+n+' %</div>'+r.correct+' von '+r.a.length+' richtig<p>'+note+'　+'+r.bonus+' 🥐'+(r.bonus&&stunde()?' · doppelt in der Croissant-Stunde':'')+'</p>'+neueMed.map(x=>'<div class="notice"><b class="serif">'+x+'</b></div>').join('')+(mode==4||mode==5?'<small>Im Schnitt '+s.toFixed(1).replace('.',',')+' Sekunden je '+(mode==4?'Paar':'Frage')+'</small>':'')+(unit>=0&&[1,4,5].includes(mode)&&!ganz&&!r.tag.match(/retry|daily/)?'<small>Medaillen gibt es, wenn du alle '+all(unit).length+' Karten des Kapitels in einer Runde übst.</small>':'')+(r.tag=='daily'?'Ziel: 15 von 20 · '+(n>=75?'🔥 Geschafft!':'Versuch es noch einmal.'):'')+(r.wrong.length?btn('Fehler wiederholen · '+r.wrong.length,'start(\'retry\',999,round.wrong)','wide'):'')+btn(size==3?'Endlos weiter →':'Neue Runde',r.tag=='dictation'?'dictation()':r.tag=='daily'?'daily()':r.tag=='jackpot'?'jackpot()':r.tag=='oral'?'oral()':r.tag=='quick'?'start(\'quick\',round.a.length)':'start()','wide primary')+(tuetenOffen()?btn('🎁 Sammelkarten · '+tuetenWort(tuetenOffen()),'sammeln()','wide'):'')+btn('Zur Übersicht','home()','wide')+'</div>'+r.wrong.map(w=>'<p>'+w[0]+' · '+w[1]+'</p>').join(''))}
 
 lessons.push(['Some or any?','Mengenangaben','In bejahenden Aussagen steht meist some. In Verneinungen und neutralen Fragen steht meist any. Bei Angeboten und Bitten ist some üblich.','some,any',[['There is _ milk left.','some','Es ist noch Milch da.'],['We haven’t got _ bread.','any','Wir haben kein Brot.'],['Would you like _ tea?','some','Möchtest du Tee?']]],['Comparatives','Steigerung','Kurze Adjektive bekommen meistens -er. Endet das Wort auf e, kommt nur r dazu. Bei big wird das g verdoppelt, bei happy wird y zu i. Bei längeren Adjektiven steht oft more davor.','',[['This dog is _ than that one.','bigger','Dieser Hund ist größer als jener.'],['The film is _ than the book.','more exciting','Der Film ist spannender als das Buch.'],['I am _ than before.','happier','Ich bin glücklicher als vorher.']]])
 lessons.push(
@@ -1005,12 +2217,13 @@ function example(a){return '<div class="box"><b class="red serif">'+a[0].replace
 function rule(i){g=i;let [t,d,r,o,a]=lessons[i];page('G'+(i+1)+' · '+t,'home(1)','<div class="row"><span class="code">G'+(i+1)+'</span><div><h2 style="margin:5px 0">'+t+'</h2><small>'+d+'</small></div></div><div class="notice">'+r+'</div><div style="border-left:4px solid #ffc400;padding-left:13px"><b>Merke:</b> '+a[0][0].replace('_','<mark>'+(g==6?'that':a[0][1])+'</mark>')+'<small>'+a[0][2]+'</small></div><label>Beispiele</label>'+a.slice(1,4).map(example).join('')+'<label>Übungsumfang · '+banks[i].length+' Sätze</label>'+choose(['10','20','50','100','Alle','Endlos'],[10,20,50,100,9999,0].indexOf(gsize),'gsz')+btn('Lückentest starten','gstart(0)','primary wide')+btn('Karteikarten üben','gstart(1)','wide')+btn('✍️ Schreiben','gstart(2)','wide'),false);window.scrollTo(0,0)}
 function gsz(i){let y=window.scrollY;gsize=[10,20,50,100,9999,0][i];rule(g);window.scrollTo(0,y)}
 function gstart(type,custom){gtype=type;gdeck=custom||mix(banks[g]).slice(0,gsize||9999);gpos=gcorrect=0;errors=[];gask()}
-function gask(f=false){if(gpos==gdeck.length){if(!gsize&&!f){gdeck=mix(banks[g]);gpos=0;gcorrect=0;errors=[]}else{let n=Math.round(100*gcorrect/gpos);p.gstat[g]=Math.max(n,p.gstat[g]||0);save();return page('Ergebnis','rule(g)','<div class="panel center"><h1>'+gcorrect+' / '+gpos+'</h1>'+n+' % richtig'+(errors.length?btn('Fehler wiederholen','gstart(gtype,errors)','wide'):'')+btn('Weitere Runde','gstart(gtype)','primary wide')+btn('Zur Regel','rule(g)','wide')+'</div>')}}ga=gdeck[gpos];gflip=false;let q=ga[0].replace('_',g==6?'<mark>that</mark>':'___')+(g==6?' · Darf that wegfallen?':''),s='<small>'+(gpos+1)+' / '+(gsize?gdeck.length:'∞')+' · '+gcorrect+' richtig</small>'+bar((gpos+1)/gdeck.length*100)
+function gask(f=false){if(gpos==gdeck.length){if(!gsize&&!f){gdeck=mix(banks[g]);gpos=0;gcorrect=0;errors=[]}else{let n=Math.round(100*gcorrect/gpos);p.gstat[g]=Math.max(n,p.gstat[g]||0);let [med,plus]=gtype!=1&&gpos>=10?vergeben('g',g,stufe(gcorrect==gpos?100:Math.min(n,99)),lessons[g][0]):['',0];save();return page('Ergebnis','rule(g)','<div class="panel center"><h1>'+gcorrect+' / '+gpos+'</h1>'+n+' % richtig'+(med?'<div class="notice"><b class="serif">'+med+'</b><br>+'+plus+' 🥐</div>':'')+(errors.length?btn('Fehler wiederholen','gstart(gtype,errors)','wide'):'')+btn('Weitere Runde','gstart(gtype)','primary wide')+btn('Zur Regel','rule(g)','wide')+'</div>')}}ga=gdeck[gpos];gflip=false;let q=ga[0].replace('_',g==6?'<mark>that</mark>':'___')+(g==6?' · Darf that wegfallen?':''),s='<small>'+(gpos+1)+' / '+(gsize?gdeck.length:'∞')+' · '+gcorrect+' richtig</small>'+bar((gpos+1)/gdeck.length*100)
 if(gtype==1)s+='<div class="cardrow">'+btn(f?example(ga)+(g==6?ga[1]:''):q+'<small>Antippen zum Umdrehen</small>','gask('+!f+')','card')+'</div><div class="two">'+btn('Noch nicht','gcheck(false)')+btn('Gewusst','gcheck(true)','on')+'</div>'
-else s+='<div class="panel"><h2>'+q+'</h2></div>'+(gtype==2?'<details><summary>Wortauswahl als Hilfe</summary>'+mix(ga[3]).join(' · ')+'</details>':'')+(gtype==2?'<form onsubmit="gcheck(gradeGrammar());return false"><input id="entry" autocomplete="off" placeholder="'+(g==6?'bleibt / kann weg':'Deine Antwort')+'"><button class="primary wide">Prüfen</button></form>':'<div class="wrap optionsG">'+mix(ga[3]).map(x=>btn(x,'gcheck('+(x==ga[1])+',this)')).join('')+'</div>')
-page(lessons[g][0],'rule(g)',s+'<div id="feedback"></div><details class="notice"><summary>Regel anzeigen</summary>'+lessons[g][2]+lessons[g][4].slice(0,3).map(example).join('')+'</details>');if(gtype==2)$('#entry').focus()}
+else s+='<div class="panel"><h2>'+q+'</h2></div>'+(gtype==2?'<details><summary>Wortauswahl als Hilfe</summary>'+mix(ga[3]).join(' · ')+'</details>':'')+(gtype==2?'<form onsubmit="gtippen();return false"><input id="entry" autocomplete="off" placeholder="'+(g==6?'bleibt / kann weg':'Deine Antwort')+'"><button class="primary wide">Prüfen</button></form>':'<div class="wrap optionsG">'+mix(ga[3]).map(x=>btn(x,'gcheck('+(x==ga[1])+',this)')).join('')+'</div>')+WEISS.replace('passen()','gcheck(false)')
+page(lessons[g][0],'rule(g)',s+'<div id="feedback"></div><details class="notice"><summary>Regel anzeigen</summary>'+lessons[g][2]+lessons[g][4].slice(0,3).map(example).join('')+'</details>');stelle={text:ga[0].replace('_','___')+' → '+ga[1]};if(gtype==2)$('#entry').focus()}
+function gtippen(){if(gflip)return;if(!norm($('#entry').value)){$('#feedback').innerHTML='<p>Schreib zuerst deine Antwort. Wenn du sie nicht weißt, tippe auf „Weiß ich nicht“.</p>';return}gcheck(gradeGrammar())}
 function gradeGrammar(){let ans=norm($('#entry').value);if(ans=='cannot have')ans="can't have";if(ans=='cannot')ans="can't";return ans==norm(ga[1])||g==5&&ga[1]!='whose'&&ans=='that'||g==44&&((ans=='though'&&ga[1]=='as'&&!ga[0].startsWith('Try '))||(ans=='as'&&ga[1]=='though'))||g==40&&ga[1]=='when'&&ans=='before'}
-function gcheck(ok,b){if(gflip)return;gflip=true;if(ok)gcorrect++;else errors.push(ga);if(gtype==1){gpos++;return gask()}document.querySelectorAll('.optionsG button').forEach(e=>{e.disabled=true;if(e.textContent==ga[1])e.className='good';else if(e==b)e.className='bad'});$('#feedback').innerHTML='<div class="notice">'+(ok?'✓ Richtig!':'Lösung · '+ga[1])+example(ga)+'</div>'+btn('Weiter','gpos++;gask()','primary wide');$('#feedback .primary').focus()}
+function gcheck(ok,b){if(gflip)return;gflip=true;if(ok)gcorrect++;else errors.push(ga);if(gtype==1){gpos++;return gask()}document.querySelectorAll('.optionsG button').forEach(e=>{e.disabled=true;if(e.textContent==ga[1])e.className='good';else if(e==b)e.className='bad'});$('#weiss')?.remove();$('form .primary')?.remove();let v=gtype==2?$('#entry').value:'';if(gtype==2){$('#entry').disabled=true;$('#entry').className=norm(v)?ok?'good':'bad':''}$('#feedback').innerHTML='<div class="notice">'+(ok?'✓ Richtig!':'Lösung · '+ga[1])+(!ok&&norm(v)?vergleich(v,ga[1]):'')+example(ga)+'</div>'+btn('Weiter','gpos++;gask()','primary wide');$('#feedback .primary').focus()}
 let topic=1,diff=0,talk=0,friend=-1,bag,player=1
 const pics={},paintIcons=(start,icons)=>icons.split(' ').forEach((x,i)=>pics[words[start+i][0]]=x)
 paintIcons(0,'📕 🖊️ ✏️ 📏 ◽ 📓 📁 🧴 ✂️ 🧮 👝 🖌️ 🔪 📑 📖 🍱 🍼 🖍️ 🗺️ 📝 👩‍🏫 🧑‍🎓 🏫 📒 📅 ⏸️ 📚 ➗ 🧪 📜 🌍 🎨 🎶 ❓ 💬 📋 ❌ 💯 🔤 🔠 📄 🟩 🎒 🧑 🧑‍🤝‍🧑 👨‍🏫')
@@ -1050,6 +2263,217 @@ let strip='<div class="strip">'+b.choices.map((w,i)=>{let ix=b.seq.indexOf(w),sh
 renderPage('<div class="bag center">'+score+'<div class="stem">'+themes[topic][2]+' <b>'+b.seq.slice(0,done?b.n:b.pos).map(phrase).join(', ')+'</b>'+(done?'.':' …')+'</div>'+strip+(done?'<h1>'+(b.ok?'Bravo !':'Versuch es noch einmal')+'</h1>'+btn('🔊 Anhören','sayBag()')+btn(b.ok?b.n==b.deck.length?'Zum Spielmenü':'Weiter →':'Wiederholen',!b.ok?'showBag()':b.n==b.deck.length?'game()':'bag.n++;if(friend>=0)bag.turn=1-bag.turn;showBag()','dark launch'):'<div class="turn">'+animals[b.turn?friend:player]+' Your turn!</div><small>'+(talk?'Sprich jedes Wort einzeln oder tippe die Karten an.':'Tippe die Karten in der richtigen Reihenfolge an.')+'</small>'+(talk?btn('🎙️ Sprechen','mic(spoken)','primary'):'')+btn('🔊 Anhören','sayBag()','mini'))+'</div>',3)}
 function spoken(t){bagAnswer(bag.choices.findIndex(w=>[w[0],phrase(w)].map(norm).includes(norm(t))))}
 function bagAnswer(i){let b=bag,w=b.seq[b.pos];b.ok=b.choices[i]==w;if(b.ok&&++b.pos<b.n){playBag();speak(w[0]);return}if(b.ok){b.scores[b.turn]++;if(!b.turn)reward(1,true)}earn(-1);playBag(true);if(b.ok)speak(w[0])}
+
+/* --- Schreiben: Lösungen, kleine Tippfehler und Vergleich Buchstabe für Buchstabe --- */
+/* Echte Wörter, die nur einen Buchstaben neben einer Lösung liegen. Sie zählen nie als Tippfehler. */
+const keinTipp=new Set((`addiction allusion alter analogise analysis apolitical apposite arbour arise articular artisan audition autistic barbour barents bashing beading bellow bequest biter blaster booking boost bother britten bullion burnish buttery capping caption cary casual cattery certain cervices changer chanter charily charmer charter chasity chatter chopping chose clarity cloture commuter compere compete confidant confider congest contact content contingent convention corning county cramping dashing daunting deceive deduction delirious designation despise deviance diner dragoon duality earnings elastic entirety entourage equality evacuate exorcise expansive farther feather feeding fingering finnish footfall forgone forrest fountain gantlet germinate hallow heading hearing heather hereby hopping hunting hypotheses impalement lashing latter laughter leading leaning leather lighten mantoes massage mastery mellon mensurable millage minuet miscount misreading mission mistrust mourning mousse mullion occident outsize overbook overcook overtook painted painter panning particle patent peeling perpetrate pillage pillion pinion pinter planking planter planting platte platter pointer poplar pottage practice precious precise predication preposition preset pressed prevent primacy prioritise processional prof promise protect qualify quite rapture readership redaction relieve remonstrate requite resent rigger sallow sandbag seduction sentience serous servile shipping shooter skimming slimming sliver slopping smoulder spilt sprinter starer stopping summarise summery swallow taunting thicken thorough tillage tittle toady tourney tried trough underlie underling valance ventral vila viscount vocative wealthy whereby whopping wording workings yogurt abenteurer aberkennen abfordern abgeschlagen abschreiten absprechen abwischen amoralisch anblicken anderenfalls andichten andrerseits anfeuchten angel anrichten anschreiben asche atomsphäre aufarbeiten aufbäumen aufdrucken auffüllen aufgelegt aufgezeichnet auflachen aufmachen aufprobieren aufschießen aufschließen aufsehen aufsparen aufsteigen aufwecken aufzudrücken aufzäumen ausbrechen ausdrucke ausdrücken ausfallen aushecken auslachen ausräumen aussprüche ausstehen auszudrucken auszählen beinhalten beistellen beitreiben beleibt beschieden beschneiden beschreiten beschrieben beschweren besprochen bestallen bestehlen bestreiken betrieben bewachsen bewies briet deinerseits dekodieren dergleichen durchfahren durchgehen durchschauern durchstehen einfüllen einlaufen einparken einschlagen einweisen einzeller empfohlen entscheiden entwerten entworfen erkaufen erlangen erlassen ermitteln erstehen erweichen festliegen forsch fortführen fortschreiten gegnerisch genua geschaffen gleichseitig hasen hausse heraufbeschworen herausgekommen herschieben hinfallen hinhalten hinreisen hinrichten hüte inferieren interessent kontingent langwellig meinerseits miene nachgeben nachsehen nachsicht nageln ofen potentiell pries raufschieben rednerisch reichen reinfallen reinhalten riese riesen robe rötlich scheiben scheiden scheuen schiebe schießen schlecken schleißen schmierig schmücken schneidern schneien schrecken schreien schreiten schwemmen schwielig schwächeln seinerseits separieren unterstrichen veralten verblassen verbogen verbreitern verbürgen vereidigen verfangen verfassen verfertigen verflechten verfochten verführen vergangen verglichen vergossen verhalten verhangen verhehlen verhetzen verlaufen verleiben verleiden verleimen verleiten verlieben verliehen vermessen vernetzen verpassen verpetzen verrauchen verschieden verschlagen verschrieben versehen versessen versetzen versorgen verstocken verwischen verzeihen verzieren vordringen vorfahren vorhergehen vorlassen vorschieben vorstehen weise wesen widersprach widerspräche wüsste zeige zerlassen ziegen zielen zurückgehen überdachen überdecken übergehen überheben überleben überliegend übermachen übernähmen übertrieben überwunden`).split(' '))
+let appWoerter=null
+const teile=s=>norm(s).split(/[^a-zäöüßé'’]+/).filter(Boolean)
+const falten=s=>norm(s).replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss')
+/* alle Schreibweisen, die als richtig gelten */
+function erlaubt(a,w){return [...new Set([a.split(' (')[0],a,...a.split(' oder '),...(a.startsWith('the ')&&w[3]==33?[a.slice(4)]:[]),...(a=='yoghurt'?['yogurt']:[])])]}
+/* kleinste Zahl von Änderungen von s nach t (auch vertauschte Nachbarn) und der Weg dorthin */
+function schritte(s,t){
+ let n=s.length,m=t.length,d=Array.from({length:n+1},(_,i)=>Array.from({length:m+1},(_,j)=>i?j?0:i:j)),dreh=(i,j)=>i>1&&j>1&&s[i-1]==t[j-2]&&s[i-2]==t[j-1]&&s[i-1]!=t[j-1]
+ for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(s[i-1]!=t[j-1]));if(dreh(i,j))d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}
+ let weg=[],i=n,j=m
+ while(i||j){
+  if(i&&j&&s[i-1]==t[j-1]&&d[i][j]==d[i-1][j-1]){weg.push([--i,--j,1]);continue}
+  if(dreh(i,j)&&d[i][j]==d[i-2][j-2]+1){weg.push([i-1,j-1,0],[i-2,j-2,0]);i-=2;j-=2;continue}
+  if(i&&j&&d[i][j]==d[i-1][j-1]+1){weg.push([--i,--j,0]);continue}
+  if(i&&d[i][j]==d[i-1][j]+1){weg.push([--i,-1,0]);continue}
+  weg.push([-1,--j,0])
+ }
+ return {n:d[n][m],weg:weg.reverse()}
+}
+/* Zählt v noch als a? Genau ein Buchstabe in einem längeren Wort, und es darf kein anderes echtes Wort sein. */
+function tippfehler(v,a,deutsch){
+ if(v.replace(/ /g,'')==a.replace(/ /g,''))return true
+ let x=v.split(' '),y=a.split(' ');if(x.length!=y.length)return false
+ let anders=y.flatMap((t,i)=>t==x[i]?[]:[[x[i],t]]);if(anders.length!=1)return false
+ let [s,t]=anders[0]
+ if(t.length<5||s.length<4||/\d/.test(s)||s.slice(0,-1)==t.slice(0,-1)||s.slice(0,-1)==t||s==t.slice(0,-1)||schritte(s,t).n!=1)return false
+ appWoerter??=new Set(words.flatMap(w=>[...teile(w[0]),...teile(w[1])]))
+ if(keinTipp.has(s)||appWoerter.has(s))return false
+ let [k,g]=s.length<t.length?[s,t]:[t,s],doppelt=g.length==k.length+1&&[...g].some((c,i)=>i&&g[i-1]==c&&g.slice(0,i)+g.slice(i+1)==k),vertauscht=s.length==t.length&&[...s].sort().join('')==[...t].sort().join('')
+ return doppelt||vertauscht||t.length>=(deutsch?9:7)
+}
+const naechste=(v,a)=>a.map(x=>[schritte(norm(v),norm(x)).n,x]).sort((m,n)=>m[0]-n[0])[0][1]
+/* zeigt die Eingabe und darunter die Lösung: grün = richtig, rot = falsch, _ = fehlt */
+function vergleich(v,a){
+ let roh=s=>[...s.trim().replace(/[.?!,]/g,'').replace(/\s+/g,' ')],klein=x=>x.map(c=>c.toLowerCase().replace(/[-‐‑]/,' ').replace('’',"'")),s=roh(v).slice(0,80),t=roh(a),{n,weg}=schritte(klein(s),klein(t)),fremd=n>.6*Math.max(s.length,t.length)
+ let zeile=(teil,tag)=>{let out='',alt='';for(let [c,ok] of teil){let z=ok?'b':tag;if(z!=alt)out+=(alt&&'</'+alt+'>')+'<'+z+'>';alt=z;out+=c==' '&&!ok?'␣':esc(c)}return out+'</'+alt+'>'}
+ return '<div class="verg"><small>Deine Eingabe</small><p>'+zeile(weg.map(([i,j,ok])=>[i<0?'_':s[i],ok&&!fremd]).filter(([c])=>!fremd||c!='_'),'u')+'</p><small>Richtig</small><p>'+zeile(weg.filter(x=>x[1]>=0).map(([i,j,ok])=>[t[j],ok||fremd]),'i')+'</p><small>Grün ist richtig, Rot ist falsch, _ fehlt.</small></div>'
+}
+function typed(){
+ let r=round,v=$('#entry').value;if(r.done)return
+ if(!norm(v)){$('#feedback').innerHTML='<p>Schreib zuerst deine Antwort. Wenn du sie nicht weißt, tippe auf „Weiß ich nicht“.</p>';$('#entry').focus();return}
+ let w=r.a[r.i],a=erlaubt(r.answer,w),ok=a.some(x=>falten(x)==falten(v))
+ r.eingabe=v;r.nah=ok||r.tag=='ticket'?'':a.find(x=>tippfehler(norm(v),norm(x),r.answer==w[1]))||'';answer(ok||!!r.nah)
+}
+function passen(){if(!round.done){round.weiss=true;answer(false)}}
+/* Tippfehler doch als falsch zählen, wenn das Wort nur geraten war */
+function alsFalsch(){let r=round;if(!r.nah)return;r.nah='';r.correct--;score(r.a[r.i],false);next()}
+
+/* --- Beispielsätze: je Zeile „Karte|englischer Satz|deutscher Satz“ im Block #saetze --- */
+let satzListe=null
+function satz(w){if(!satzListe){satzListe=new Map;for(let z of ($('#saetze')?.textContent||'').split('\n')){let [k,en,de]=z.split('|');if(de)satzListe.set(k.trim(),[en,de])}}return satzListe.get(w[0])}
+function satzFeld(w){let s=satz(w);return s?'<div class="satz"><p lang="en">'+s[0]+'</p><small>'+s[1]+'</small>'+btn('🔊 Satz anhören','satzHoeren()','link')+'</div>':''}
+function satzHoeren(){let s=satz(round.a[round.i]);if(s)speak(s[0])}
+
+/* --- Medaillen: jede Medaille bleibt, sie kann nur besser werden --- */
+const MED=['','🥉','🥈','🥇'],MEDN=['offen','Bronze','Silber','Gold'],ART=[['t','◎','Test'],['s','✎','Schreiben'],['z','⤨','Zuordnen'],['b','ϟ','Blitz']],MEDC=[0,5,10,20]
+const stufe=n=>n>=100?3:n>=90?2:n>=80?1:0,medaille=(k,i)=>Math.max(p.abz[k+i]||0,k=='t'?stufe(p.records[i]||0):0),medZeile=i=>ART.map(([k])=>MED[medaille(k,i)]).join('')
+function medRegeln(){return '<details class="regeln notice"><summary>So bekommst du Medaillen</summary><p>Übe <b>alle Karten eines Kapitels in einer Runde</b>.</p><p>🥇 Gold: alles richtig<br>🥈 Silber: ab 90 %<br>🥉 Bronze: ab 80 %</p><p><b>Schreiben</b> zählt auf Englisch.<br><b>Zuordnen</b>: für Gold höchstens 3 Sekunden je Paar, für Silber 5.<br><b>Blitz</b>: für Gold höchstens 2 Sekunden je Frage, für Silber 3.<br><b>Grammatik</b>: Lückentest oder Schreiben mit mindestens 10 Sätzen.</p><p>Eine neue Medaille bringt 5, 10 oder 20 🥐. Du behältst jede Medaille, auch wenn eine spätere Runde schlechter läuft.</p></details>'}
+function medFeld(i){return '<label>Medaillen</label><div class="medaillen">'+ART.map(([k,ic,t],j)=>{let m=medaille(k,i);return btn('<b>'+(MED[m]||'<i>'+ic+'</i>')+'</b>'+t+'<small>'+MEDN[m]+'</small>','medWahl('+j+')',m?'hat':'')}).join('')+'</div>'+medRegeln()}
+function medWahl(j){mode=[1,1,4,5][j];kind=size=filter=0;test=dir=+(j==1);settings(true)}
+/* vergibt eine Medaille und schreibt die Croissants gut; gibt den Text für die Ergebnisseite zurück */
+function vergeben(k,i,m,name){let alt=medaille(k,i);if(m<=alt)return ['',0];p.abz[k+i]=m;return [MED[m]+' '+MEDN[m]+'medaille · '+name,reward(MEDC[m]-MEDC[alt],true)]}
+function medZahl(l){let z=[0,0,0,0],alle=l<0?unitKeys:levelUnits[l];for(let i of alle)for(let [k] of ART)z[medaille(k,i)]++;for(let i=0;i<lessons.length;i++)if(l<0||gl[i]==l)z[medaille('g',i)]++;return z}
+function medSpiegel(){let [z,l]=[medZahl(-1),medZahl(level())];return '<label>Medaillen</label><div class="three spiegel">'+[3,2,1].map(m=>'<div class="panel">'+MED[m]+'<b>'+z[m]+'</b><small>davon '+l[m]+' auf '+lvl()+'</small></div>').join('')+'</div>'+medRegeln()}
+
+/* --- Croissant-Stunde: von 19 bis 20 Uhr zählen alle Croissants doppelt --- */
+const stunde=()=>new Date().getHours()==19
+function stundeText(){return stunde()?'<div class="stunde"><span>🥐</span><div><b class="serif">Croissant-Stunde!</b><small>Alles zählt doppelt · noch '+(60-new Date().getMinutes())+' Minuten</small></div></div>':''}
+setInterval(()=>{let f=$('#stunde');if(f)f.innerHTML=stundeText()},20000)
+
+/* --- Fehler melden: bleibt auf dem Gerät, bis du die Meldung selbst auf GitHub absendest --- */
+const MELDE_URL='https://github.com/muri61m/vokabeltrainer/issues/new',meldeKey='englishclub_meldungen_v1',ARTEN=['Übersetzung falsch','Rechtschreibung oder Tippfehler','Beispielsatz falsch oder unpassend','Meine Antwort war richtig, wurde aber als falsch gewertet','Aussprache oder Ton','Sonstiges']
+let stelle=null,meldung=null,meldeStart=0
+function meldungen(){try{let a=JSON.parse(localStorage.getItem(meldeKey)||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x=='object'):[]}catch{return []}}
+function meldungenSichern(a){try{localStorage.setItem(meldeKey,JSON.stringify(a));return true}catch{return false}}
+function melden(){
+ let s=stelle||{},w=s.w,e=$('#entry')?.value||''
+ meldung={wo:(title||'English Club')+(s.wo?' · '+s.wo:'')+' · '+lvl(),karte:w?w[0]+' – '+w[1]:'',laut:w?w[2]:'',satz:w&&satz(w)?satz(w).join(' – '):'',text:w?'':(s.text||[...main.children].filter(x=>!x.matches('details,#msg,.melden')).map(x=>x.innerText).join(' ')).replace(/\s+/g,' ').trim().slice(0,300),eingabe:e.slice(0,120)}
+ meldeStart=Date.now()
+ modal('<h2>⚑ Fehler melden</h2><div class="box"><b>'+esc(meldung.karte||meldung.text)+'</b><small>'+esc(meldung.wo)+(meldung.satz?'<br>'+esc(meldung.satz):'')+'</small></div><b>Was stimmt nicht?</b>'+ARTEN.map((t,i)=>'<label class="criteria"><input type="checkbox" name="art" value="'+i+'"><span>'+t+'</span></label>').join('')+'<label for="mNotiz">Notiz (freiwillig)</label><textarea id="mNotiz" rows="3" maxlength="500"></textarea>'+(MELDE_URL?btn('🌐 Speichern und auf GitHub melden','meldeFertig(true)','wide primary'):'')+btn('Auf diesem Gerät speichern','meldeFertig(false)','wide')+btn('Abbrechen','closeSheet()','wide')+'<small>'+(MELDE_URL?'Auf GitHub öffnet sich eine fertige Meldung. Sie ist öffentlich und wird erst verschickt, wenn du sie dort mit deinem GitHub-Konto absendest.':'Die Meldung bleibt auf diesem Gerät. Du findest sie im Profil unter „Gemeldete Fehler“.')+'</small><p id="mMsg" role="status"></p>')
+}
+function meldeFertig(netz){
+ let art=[...dlg.querySelectorAll('[name=art]:checked')].map(x=>ARTEN[+x.value]),notiz=$('#mNotiz').value.trim()
+ if(!art.length&&!notiz){$('#mMsg').textContent='Kreuze an, was nicht stimmt, oder schreib eine kurze Notiz.';return}
+ let m={...meldung,t:Date.now(),art,notiz},gesichert=meldungenSichern([m,...meldungen()].slice(0,200))
+ if(netz)meldeNetz(m)
+ modalText('<h2>'+(gesichert?'Danke, gespeichert':'Speichern nicht möglich')+'</h2><p>'+(gesichert?'Du findest die Meldung im Profil unter „Gemeldete Fehler“.':'Der Speicher dieses Browsers ist voll oder gesperrt.')+(netz?' Auf GitHub fehlt nur noch dein Absenden.':'')+'</p>'+btn('Weiter üben','closeSheet()','wide primary'))
+}
+function modalText(s){dlg.innerHTML=s;dlg.scrollTop=0}
+function meldeText(m){let z=(k,v)=>v?'- '+k+': '+v+'\n':'';return z('Stelle',m.wo)+z('Karte',m.karte)+z('Lautschrift',m.laut&&'/'+m.laut+'/')+z('Beispiel',m.satz)+z('Aufgabe',m.text)+z('Problem',(m.art||[]).join('; '))+z('Meine Eingabe',m.eingabe&&'„'+m.eingabe+'“')+z('Notiz',m.notiz)}
+function meldeNetz(m){
+ if(!MELDE_URL)return
+ let a=document.createElement('a');a.target='_blank';a.rel='noopener noreferrer'
+ a.href=MELDE_URL+'?title='+encodeURIComponent(('Meldung (English Club): '+(m.karte||m.text)+(m.art?.length?' ('+m.art[0]+')':'')).slice(0,110))+'&body='+encodeURIComponent('Gemeldet mit „⚑ Melden“ im English Club (gelb/index.html).\n\n'+meldeText(m)+'\n_Vor dem Absenden bitte prüfen: Die Meldung ist öffentlich sichtbar._\n')+'&labels=meldung'
+ document.body.appendChild(a);a.click();a.remove()
+}
+function meldeListe(){
+ let a=meldungen()
+ page('Gemeldete Fehler','profile()','<h1 class="red">⚑ Gemeldete Fehler</h1><p>'+(a.length?a.length+(a.length==1?' Meldung':' Meldungen')+' auf diesem Gerät. Sie bleiben gespeichert, bis du sie löschst.':'Noch keine Meldungen. Kommt dir beim Üben etwas falsch vor, tippe auf „⚑“.')+'</p>'+a.map((m,i)=>'<div class="box"><b>'+esc(m.karte||m.text||'')+'</b><small>'+new Date(m.t).toLocaleDateString('de-DE')+' · '+esc(m.wo||'')+'<br>'+esc((m.art||[]).join('; '))+(m.notiz?'<br>'+esc(m.notiz):'')+'</small><div class="wrap" style="margin-top:10px">'+(MELDE_URL?btn('🌐 Auf GitHub melden','meldeNetz(meldungen()['+i+'])'):'')+btn('Löschen','meldeWeg('+i+')')+'</div></div>').join('')+(a.length?btn('Alle kopieren','meldeKopie()','wide'):''))
+}
+function meldeWeg(i){let a=meldungen();a.splice(i,1);meldungenSichern(a);meldeListe()}
+function meldeKopie(){let t='English Club · gemeldete Fehler\n\n'+meldungen().map(m=>new Date(m.t).toLocaleString('de-DE')+'\n'+meldeText(m)).join('\n'),f=ok=>{let e=$('#msg');if(e)e.textContent=ok?'Kopiert.':'Kopieren ist in diesem Browser nicht möglich.'};navigator.clipboard?.writeText?navigator.clipboard.writeText(t).then(()=>f(1),()=>f(0)):f(0)}
+
+/* --- Sammelkarten: eine Tüte zum Start und eine für je 50 Croissants, immer kostenlos --- */
+/* je Serie eine Kopfzeile „Name|Symbol“, dann 12 Karten: 9 normale, 2 seltene, 1 legendäre */
+const sammelText=`London|🎡
+Big Ben|Big Ben|🕰️|Big Ben is the name of the bell, not of the tower.|Big Ben heißt die Glocke, nicht der Turm.
+Red bus|Roter Bus|🚌|Many buses in London are red and have two floors.|Viele Busse in London sind rot und haben zwei Stockwerke.
+The Tube|Londoner U-Bahn|🚇|The first line of the London Underground opened in 1863.|Die erste Linie der Londoner U-Bahn wurde 1863 eröffnet.
+Tower Bridge|Tower Bridge|🌉|This bridge can open in the middle for tall ships.|Diese Brücke lässt sich für hohe Schiffe in der Mitte öffnen.
+The big wheel|Riesenrad|🎡|A trip on the London Eye takes about thirty minutes.|Eine Fahrt mit dem London Eye dauert etwa dreißig Minuten.
+Black cab|Schwarzes Taxi|🚕|Taxi drivers in London learn thousands of streets by heart.|Taxifahrer in London lernen Tausende von Straßen auswendig.
+Phone box|Telefonzelle|☎️|Some old phone boxes are tiny libraries today.|Manche alten Telefonzellen sind heute winzige Büchereien.
+City park|Stadtpark|🌳|In summer, people swim in the lake in Hyde Park.|Im Sommer schwimmt man im See im Hyde Park.
+River Thames|Themse|⛴️|The River Thames flows through London to the North Sea.|Die Themse fließt durch London bis zur Nordsee.
+Royal guard|Königliche Wache|💂|The guards at the palace wear tall hats made of fur.|Die Wachen am Palast tragen hohe Mützen aus Fell.
+The Tower|Tower von London|🏰|Ravens live at this old castle, and people take good care of them.|In dieser alten Burg leben Raben, und man kümmert sich gut um sie.
+The crown|Die Krone|👑|The Crown Jewels are kept in the Tower of London.|Die Kronjuwelen werden im Tower von London aufbewahrt.
+British food|🍰
+Fish and chips|Fisch und Pommes|🐟|Many people eat their fish and chips with salt and vinegar.|Viele Leute essen Fisch und Pommes mit Salz und Essig.
+Cup of tea|Tasse Tee|☕|Many British people put milk in their tea.|Viele Briten geben Milch in ihren Tee.
+Full breakfast|Englisches Frühstück|🍳|Eggs, bacon, beans and toast are a big start to the day.|Eier, Speck, Bohnen und Toast sind ein kräftiger Start in den Tag.
+Sandwich|Sandwich|🥪|The sandwich is named after an English earl.|Das Sandwich ist nach einem englischen Grafen benannt.
+Scone|Scone|🧁|People eat scones with jam and thick cream.|Scones isst man mit Marmelade und dicker Sahne.
+Shepherd’s pie|Hackauflauf|🥧|This dish has meat below and mashed potato on top.|Dieses Gericht hat unten Fleisch und oben Kartoffelbrei.
+Porridge|Haferbrei|🥣|Porridge is a warm breakfast made from oats.|Porridge ist ein warmes Frühstück aus Haferflocken.
+Apple crumble|Apfel mit Streuseln|🍏|Apple crumble comes hot out of the oven.|Apple Crumble kommt heiß aus dem Ofen.
+Crisps|Kartoffelchips|🥔|In Britain, chips are hot and crisps come in a bag.|In Großbritannien sind „chips“ warm, und „crisps“ kommen aus der Tüte.
+Christmas pudding|Weihnachtspudding|🎄|Some families hide a coin in the Christmas pudding.|Manche Familien verstecken eine Münze im Weihnachtspudding.
+Afternoon tea|Nachmittagstee|🍰|Afternoon tea comes with small sandwiches and cakes.|Zum Nachmittagstee gibt es kleine Sandwiches und Kuchen.
+Royal cake|Königliche Torte|🎂|The royal wedding cake of 1947 was more than two metres tall.|Die königliche Hochzeitstorte von 1947 war über zwei Meter hoch.
+Animals|🦁
+Blue whale|Blauwal|🐋|The blue whale is the largest animal on Earth.|Der Blauwal ist das größte Tier der Erde.
+Leopard|Leopard|🐆|A leopard can carry its food up a tree.|Ein Leopard kann seine Beute auf einen Baum tragen.
+Octopus|Krake|🐙|An octopus has three hearts.|Ein Krake hat drei Herzen.
+Owl|Eule|🦉|An owl can turn its head very far to the side.|Eine Eule kann ihren Kopf sehr weit zur Seite drehen.
+Giraffe|Giraffe|🦒|A giraffe’s tongue is almost half a metre long.|Die Zunge einer Giraffe ist fast einen halben Meter lang.
+Penguin|Pinguin|🐧|Penguins cannot fly, but they swim very well.|Pinguine können nicht fliegen, aber sie schwimmen sehr gut.
+Elephant|Elefant|🐘|Elephants use their trunks to drink and to smell.|Elefanten benutzen ihren Rüssel zum Trinken und zum Riechen.
+Hedgehog|Igel|🦔|A hedgehog rolls into a ball when it is afraid.|Ein Igel rollt sich zusammen, wenn er Angst hat.
+Honeybee|Honigbiene|🐝|Honeybees dance to show other bees the way to food.|Honigbienen tanzen, um anderen Bienen den Weg zum Futter zu zeigen.
+Sloth|Faultier|🦥|A sloth spends most of its life in the trees.|Ein Faultier verbringt den größten Teil seines Lebens auf Bäumen.
+Dolphin|Delfin|🐬|When a dolphin sleeps, half of its brain stays awake.|Wenn ein Delfin schläft, bleibt die Hälfte seines Gehirns wach.
+Unicorn|Einhorn|🦄|The unicorn is the national animal of Scotland.|Das Einhorn ist das Nationaltier Schottlands.
+Space|🚀
+The Sun|Die Sonne|☀️|Light from the Sun needs about eight minutes to reach us.|Das Licht der Sonne braucht etwa acht Minuten bis zu uns.
+The Moon|Der Mond|🌕|The first people walked on the Moon in 1969.|Die ersten Menschen liefen 1969 auf dem Mond.
+The Earth|Die Erde|🌍|Water covers most of the Earth.|Wasser bedeckt den größten Teil der Erde.
+Mars|Mars|🔴|Mars looks red because there is rust in its dust.|Der Mars sieht rot aus, weil in seinem Staub Rost ist.
+Saturn|Saturn|🪐|The rings of Saturn are made mostly of ice.|Die Ringe des Saturn bestehen größtenteils aus Eis.
+Comet|Komet|☄️|A comet is a ball of ice and dust with a long tail.|Ein Komet ist ein Ball aus Eis und Staub mit einem langen Schweif.
+Rocket|Rakete|🚀|A rocket must be very fast to leave the Earth.|Eine Rakete muss sehr schnell sein, um die Erde zu verlassen.
+Astronaut|Astronautin|👩‍🚀|Astronauts become a little taller in space.|Astronauten werden im Weltall ein wenig größer.
+Telescope|Teleskop|🔭|With a telescope you can see mountains on the Moon.|Mit einem Teleskop kannst du Berge auf dem Mond sehen.
+Space station|Raumstation|🛰️|A space station can travel around the Earth in about ninety minutes.|Eine Raumstation kann die Erde in etwa neunzig Minuten umrunden.
+Shooting star|Sternschnuppe|🌠|A shooting star is a small piece of rock that burns up in the air.|Eine Sternschnuppe ist ein kleines Stück Gestein, das in der Luft verglüht.
+Milky Way|Milchstraße|🌌|Our Sun is only one of billions of stars in the Milky Way.|Unsere Sonne ist nur einer von Milliarden Sternen in der Milchstraße.
+Sports|⚽
+Football|Fußball|⚽|A football match has two halves of forty-five minutes.|Ein Fußballspiel hat zwei Halbzeiten von je fünfundvierzig Minuten.
+Tennis|Tennis|🎾|In tennis, the word “love” means zero.|Im Tennis bedeutet das Wort „love“ null.
+Cricket|Cricket|🏏|Some cricket matches last five days.|Manche Cricketspiele dauern fünf Tage.
+Rugby|Rugby|🏉|Rugby is named after a school in England.|Rugby ist nach einer Schule in England benannt.
+Marathon|Marathon|🏃|A marathon is a little longer than forty-two kilometres.|Ein Marathon ist etwas länger als zweiundvierzig Kilometer.
+Swimming|Schwimmen|🏊|Front crawl is the fastest way to swim.|Kraulen ist die schnellste Art zu schwimmen.
+Cycling|Radfahren|🚴|The Tour de France takes about three weeks.|Die Tour de France dauert etwa drei Wochen.
+Chess|Schach|♟️|A game of chess starts with thirty-two pieces.|Eine Schachpartie beginnt mit zweiunddreißig Figuren.
+Table tennis|Tischtennis|🏓|Table tennis began in England as a game after dinner.|Tischtennis entstand in England als Spiel nach dem Abendessen.
+Climbing|Klettern|🧗|Climbing was at the Olympic Games for the first time in 2021.|Klettern war 2021 zum ersten Mal bei den Olympischen Spielen dabei.
+Wimbledon|Wimbledon|🍓|Visitors at Wimbledon love strawberries and cream.|Die Besucher von Wimbledon lieben Erdbeeren mit Sahne.
+Gold medal|Goldmedaille|🥇|Olympic gold medals are made mostly of silver.|Olympische Goldmedaillen bestehen größtenteils aus Silber.
+Around the world|🌍
+Loch Ness|Loch Ness|🦕|People tell stories about a monster in this Scottish lake.|Man erzählt sich Geschichten über ein Ungeheuer in diesem schottischen See.
+Kangaroo|Känguru|🦘|A baby kangaroo is called a joey.|Ein Känguru-Baby heißt auf Englisch „joey“.
+Statue of Liberty|Freiheitsstatue|🗽|This statue was a present from France to the USA.|Diese Statue war ein Geschenk Frankreichs an die USA.
+Maple leaf|Ahornblatt|🍁|There is a red maple leaf on the flag of Canada.|Auf der Flagge Kanadas ist ein rotes Ahornblatt.
+Sheep|Schaf|🐑|There are more sheep than people in New Zealand.|In Neuseeland gibt es mehr Schafe als Menschen.
+Shamrock|Kleeblatt|☘️|The shamrock is a symbol of Ireland.|Das Kleeblatt ist ein Symbol Irlands.
+Niagara Falls|Niagarafälle|🌈|The Niagara Falls lie between Canada and the USA.|Die Niagarafälle liegen zwischen Kanada und den USA.
+Coral reef|Korallenriff|🐠|The largest coral reef in the world is in Australia.|Das größte Korallenriff der Welt liegt in Australien.
+Zebra|Zebra|🦓|No two zebras have the same stripes.|Keine zwei Zebras haben die gleichen Streifen.
+Table Mountain|Tafelberg|⛰️|Table Mountain in South Africa is flat on top.|Der Tafelberg in Südafrika ist oben flach.
+Grand Canyon|Grand Canyon|🏜️|A river made the Grand Canyon over millions of years.|Ein Fluss hat den Grand Canyon über Millionen von Jahren geformt.
+Red dragon|Roter Drache|🐉|There is a red dragon on the flag of Wales.|Auf der Flagge von Wales ist ein roter Drache.`
+const serien=[];for(let z of sammelText.split('\n')){let a=z.split('|');if(a.length==2)serien.push({name:a[0],bild:a[1],k:[]});else serien.at(-1).k.push(a)}
+const SELTEN=['Normal','Selten','Legendär'],sid=(s,i)=>'abcdef'[s]+(i+1),rang=i=>i>10?2:i>8?1:0,sammelAlle=serien.flatMap((s,j)=>s.k.map((_,i)=>[j,i])),habe=(s,i)=>p.sammel[sid(s,i)]||0
+const sammelZahl=()=>sammelAlle.filter(([s,i])=>habe(s,i)).length,doppelte=()=>sammelAlle.reduce((n,[s,i])=>n+Math.max(0,habe(s,i)-1),0),tuetenOffen=()=>Math.max(0,1+Math.floor(p.points/50)-p.tueten),tuetenWort=n=>n==1?'1 Tüte wartet':n+' Tüten warten'
+let serie=0
+function sKarte(s,i,cl='',fn=''){let k=serien[s].k[i],n=habe(s,i);return btn('<sup>'+(i+1)+(rang(i)?' '+'★'.repeat(rang(i)):'')+'</sup>'+(n?(n>1?'<sub>×'+n+'</sub>':'')+'<span>'+k[2]+'</span>'+k[0]:'<span>❔</span><small>'+SELTEN[rang(i)]+'</small>'),fn||'sZeigen('+s+','+i+')','skarte '+(n?'s'+rang(i)+' ':'fehlt ')+cl)}
+function sammeln(s=serie,oben=true){
+ serie=s;let n=tuetenOffen(),d=doppelte()
+ page('Sammelkarten','home()','<div class="row"><h1 class="red">'+sammelZahl()+' von '+sammelAlle.length+'</h1><span class="badge end">Doppelte: '+d+'</span></div>'+bar(100*sammelZahl()/sammelAlle.length)+(n?btn('🎁 Tüte öffnen · '+n,'tuete()','wide primary'):'<p>Nächste Tüte in <b>'+(50-p.points%50)+' 🥐</b></p>')+'<div class="serien">'+serien.map((x,i)=>btn(x.bild+'<small>'+x.k.filter((_,j)=>habe(i,j)).length+'/12</small>','sammeln('+i+',false)',i==s?'on':'')).join('')+'</div><h2>'+serien[s].name+'</h2><div class="sammel">'+serien[s].k.map((_,i)=>sKarte(s,i)).join('')+'</div><details class="regeln notice"><summary>So funktioniert das Sammeln</summary><p>Zum Start bekommst du eine Tüte, danach für je 50 🥐 eine weitere. In jeder Tüte sind 3 Karten. Croissants gibst du dabei keine aus.</p><p>Von 100 Karten sind etwa 70 normal, 22 selten (★) und 8 legendär (★★).</p><p>Drei Doppelte kannst du gegen eine fehlende Karte tauschen. Tippe dafür auf die Karte, die dir fehlt.</p></details>',oben)
+}
+function sZeigen(s,i){
+ let k=serien[s].k[i],n=habe(s,i),d=doppelte()
+ if(n)return modal('<div class="center"><div class="skarte gross s'+rang(i)+'"><sup>'+(i+1)+' · '+SELTEN[rang(i)]+'</sup><span>'+k[2]+'</span>'+k[0]+'</div><h2 class="red">'+k[0]+'</h2><p>'+k[1]+'</p></div><div class="satz"><p lang="en">'+k[3]+'</p><small>'+k[4]+'</small></div>'+btn('🔊 Anhören','sHoeren('+s+','+i+')','wide')+btn('Schließen','closeSheet()','wide primary'))
+ modal('<h2>Diese Karte fehlt dir noch</h2><p>'+serien[s].name+' · Karte '+(i+1)+' · '+SELTEN[rang(i)]+'</p><p>Du hast '+d+' Doppelte.'+'</p>'+(d>=3?btn('3 Doppelte gegen diese Karte tauschen','tauschen('+s+','+i+')','wide primary'):'<p>Ab 3 Doppelten kannst du sie eintauschen.</p>')+btn('Schließen','closeSheet()','wide'))
+}
+function sHoeren(s,i){let k=serien[s].k[i];speak(k[0]+'. '+k[3])}
+function tauschen(s,i){if(habe(s,i)||doppelte()<3)return;for(let n=3;n--;){let [a,b]=sammelAlle.slice().sort((x,y)=>habe(...y)-habe(...x))[0];p.sammel[sid(a,b)]--}p.sammel[sid(s,i)]=1;save();sammeln(s,false);sZeigen(s,i)}
+function ziehen(){let z=Math.random(),r=z<.08?2:z<.3?1:0;return rand(sammelAlle.filter(([s,i])=>rang(i)==r))}
+function tuete(){
+ if(!tuetenOffen())return sammeln()
+ let neu=[];p.tueten++;for(let j=3;j--;){let [s,i]=ziehen(),erste=!habe(s,i);p.sammel[sid(s,i)]=habe(s,i)+1;neu.push([s,i,erste])}save()
+ let n=tuetenOffen(),erste=neu.filter(x=>x[2]).length;serie=neu[0][0]
+ page('Neue Karten','sammeln()','<h1 class="red">🎁 Deine Karten</h1><p>'+(erste?erste+(erste==1?' neue Karte':' neue Karten')+' für dein Album':'Diesmal nur Doppelte. Drei davon kannst du tauschen.')+'</p><div class="sammel">'+neu.map(([s,i,e])=>'<div class="center">'+sKarte(s,i,'neu wide')+'<small>'+(e?'✨ Neu':'Doppelt')+'</small></div>').join('')+'</div><p>Tippe auf eine Karte, um sie zu lesen und anzuhören.</p>'+(n?btn('🎁 Nächste Tüte · '+n,'tuete()','wide primary'):'')+btn('Zum Album','sammeln()','wide'+(n?'':' primary')))
+}
+dlg.addEventListener('close',()=>{if(meldeStart&&round)round.t0+=Date.now()-meldeStart;meldeStart=0})
 
 /* Auf der gemeinsamen Webseite liegt diese App im Ordner gelb/ neben dem bisherigen VokabelTrainer */
 const webseite=/^https?:$/.test(location.protocol)&&/\/gelb\/(index\.html)?$/.test(location.pathname)

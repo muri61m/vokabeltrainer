@@ -1,0 +1,4 @@
+{
+ "hinweis": "Geprüfte Fehlalarme für die Beispielsätze des English Club (node tests/sprachpruefung.mjs --club). Abgeschaltete Regeln stehen in tests/sprachpruefung_bekannt.json.",
+ "bekannt": []
+}

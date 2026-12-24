@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Baut aus dem Online-Paket die neutrale Fassung ohne persönlichen Namen:
-# neutrales Startbild, neutrale Fußzeile, Profilname „Standard“, kein Link zum GitHub-Konto.
+# neutrales Startbild, neutrale Fußzeile, Profilname „Standard“, kein Link zum GitHub-Konto (auch nicht im English Club).
 # Aufruf: python3 -I tools/ohne_namen.py <Ordner mit index.html, sw.js, …> <Zielordner>
 # Läuft auf GitHub nach jeder geprüften Änderung (Job „Pakete zum Herunterladen“).
 import base64, os, re, shutil, sys
@@ -55,5 +55,15 @@ for f in FILES:
 for d in ("gelb", "auswahl"):
     shutil.copytree(os.path.join(SRC, d), os.path.join(OUT, d), dirs_exist_ok=True)
 with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
+    f.write(s)
+# English Club: Meldungen bleiben auf dem Gerät, kein Link zum GitHub-Konto
+CLUB = os.path.join(OUT, "gelb", "index.html")
+with open(CLUB, encoding="utf-8") as f:
+    s = f.read()
+rep("const MELDE_URL='https://github.com/muri61m/vokabeltrainer/issues/new'", "const MELDE_URL=''")
+for bad in ("Demircan", "muri61m"):
+    if bad in s:
+        sys.exit("Noch im English Club vorhanden: " + bad)
+with open(CLUB, "w", encoding="utf-8") as f:
     f.write(s)
 print("ohne Namen:", os.path.join(OUT, "index.html"), len(s.encode("utf-8")), "Bytes")
