@@ -105,6 +105,55 @@
    "text": "„Eigene Listen“ gelten jetzt in beiden Designs: Einmal geladen, übst du sie hier und im VokabelTrainer. Der Lernstand bleibt je Design getrennt.",
    "stelle": "VokabelTrainer",
    "grund": "Name der App, so geschrieben (geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Ein Känguru-Baby heißt auf Englisch „joey“.",
+   "stelle": "joey",
+   "grund": "englisches Wort, im Satz erklärt (Sammelkarte, geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Im Tennis bedeutet das Wort „love“ null.",
+   "stelle": "love",
+   "grund": "englisches Wort, im Satz erklärt (Sammelkarte, geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "In Großbritannien sind „chips“ warm, und „crisps“ kommen aus der Tüte.",
+   "stelle": "chips",
+   "grund": "englisches Wort in Anführungszeichen (Sammelkarte, geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "In Großbritannien sind „chips“ warm, und „crisps“ kommen aus der Tüte.",
+   "stelle": "crisps",
+   "grund": "englisches Wort in Anführungszeichen (Sammelkarte, geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Manche Cricketspiele dauern fünf Tage.",
+   "stelle": "Cricketspiele",
+   "grund": "Zusammensetzung mit „Cricket“, richtig geschrieben (Sammelkarte, geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Scone",
+   "stelle": "Scone",
+   "grund": "britisches Gebäck, auch im Deutschen so genannt (Sammelkarte, geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Scones isst man mit Marmelade und dicker Sahne.",
+   "stelle": "Scones",
+   "grund": "britisches Gebäck, auch im Deutschen so genannt (Sammelkarte, geprüft am 24.12.2026)"
   }
  ]
 }
