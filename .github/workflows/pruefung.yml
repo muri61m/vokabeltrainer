@@ -45,7 +45,7 @@ jobs:
       - name: Prüfwerkzeug laden
         run: npm install --no-save --no-audit --no-fund playwright@1.63.0
       - name: Browser installieren
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+        run: bash tools/browser_installieren.sh ${{ matrix.browser }}
       - name: App prüfen
         run: node tests/pruefung.mjs ${{ matrix.browser }} ${{ matrix.profil }}
       - name: Lektorat-Liste erzeugen (Probe für die tägliche Korrektur)
@@ -73,7 +73,7 @@ jobs:
       - name: Prüfwerkzeug laden
         run: npm install --no-save --no-audit --no-fund playwright@1.63.0
       - name: Browser installieren
-        run: npx playwright install --with-deps chromium
+        run: bash tools/browser_installieren.sh chromium
       - name: Störfälle durchspielen
         run: node tests/robust.mjs chromium
       - name: Fehlerliste aufheben
@@ -110,7 +110,7 @@ jobs:
       - name: Prüfwerkzeug laden
         run: npm install --no-save --no-audit --no-fund playwright@1.63.0
       - name: Browser installieren
-        run: npx playwright install --with-deps chromium
+        run: bash tools/browser_installieren.sh chromium
       - name: Prüfen
         run: node tests/${{ matrix.datei }}.mjs
       - name: Fehlerliste aufheben
@@ -135,7 +135,7 @@ jobs:
       - name: Prüfwerkzeug laden
         run: npm install --no-save --no-audit --no-fund playwright@1.63.0
       - name: Browser installieren
-        run: npx playwright install --with-deps chromium
+        run: bash tools/browser_installieren.sh chromium
       - name: Live-Seite prüfen
         env:
           BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
@@ -171,7 +171,7 @@ jobs:
       - name: Prüfwerkzeug laden
         run: npm install --no-save --no-audit --no-fund playwright@1.63.0
       - name: Browser installieren
-        run: npx playwright install --with-deps chromium
+        run: bash tools/browser_installieren.sh chromium
       - name: Fassung ohne Namen prüfen
         run: node tests/inhalt.mjs paket/ohne_namen/index.html
       - uses: actions/upload-artifact@v7

@@ -59,7 +59,7 @@ jobs:
       - name: Prüfwerkzeug laden
         run: npm install --no-save --no-audit --no-fund playwright@1.63.0
       - name: Browser installieren
-        run: npx playwright install --with-deps chromium
+        run: bash tools/browser_installieren.sh chromium
       - name: Lerntexte prüfen
         id: pruefen
         run: |
