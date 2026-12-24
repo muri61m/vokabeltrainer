@@ -6,7 +6,7 @@
 //   themen    [{nr, stufe, titel, untertitel, regel}]
 //   banken    [[{frage, loesung, hinweis, falsch}]]  alle Grammatikaufgaben, je Thema eine Liste
 //   aufgaben  [{quelle, frage, loesung, falsch, de}]  Lesefragen, Situationen, Einstufung, Fragen der Kapitel
-//   texte     [{quelle, lang: "en"|"de"|"mix", text}]  Lesetexte, Musterantworten, Regeln und Erklärungen
+//   texte     [{quelle, lang: "en"|"de"|"mix", text}]  Lesetexte, Musterantworten, Regeln, Erklärungen und die Lautpaare des Pronunciation studio
 //   verben    [{grund, past, pp, de}]
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -35,6 +35,7 @@ export async function clubTexte(browser, datei = CLUB_DATEI) {
     for (const [name, liste] of [["Situation", situations], ["Einstufung", placement]]) for (const x of liste) { const q = name + " (" + levels[x.l] + ")"; aufgaben.push({ quelle: q, frage: T(x.q), loesung: T(x.a), falsch: x.o.map(T).filter((o) => o !== T(x.a)), de: T(x.h) }); texte.push({ quelle: q + " „" + T(x.q) + "“", lang: "mix", text: T(x.h) }); }
     themen.forEach((t) => texte.push({ quelle: "Grammatik " + t.nr + " „" + t.titel + "“, Regel", lang: "mix", text: t.regel }));
     units.forEach((u, i) => { if (T(u[1])) texte.push({ quelle: "Kapitel „" + T(u[0]) + "“, Titel", lang: "de", text: T(u[1]) }); });
+    lautPaare.forEach(({ w: [a, b], tipp }) => { const q = "Pronunciation studio „" + a[0] + " / " + b[0] + "“"; texte.push({ quelle: q, lang: "en", text: T(a[0]) }, { quelle: q, lang: "en", text: T(b[0]) }, { quelle: q, lang: "de", text: T(a[2]) }, { quelle: q, lang: "de", text: T(b[2]) }, { quelle: q + ", Tipp", lang: "mix", text: T(tipp) }); });
     const hinweise = new Map(); // gleiche Hinweise nur einmal
     banken.forEach((b, i) => b.forEach((x) => { if (x.hinweis && !hinweise.has(x.hinweis)) hinweise.set(x.hinweis, { quelle: "Grammatik " + (i + 1) + " „" + themen[i].titel + "“, Hinweis", lang: "mix", text: x.hinweis }); }));
     texte.push(...hinweise.values());

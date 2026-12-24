@@ -113,7 +113,7 @@ node tests/inhalt.mjs --json     # dieselben Daten als JSON
 
 - Für `pruefung` mit Titel „Automatische Prüfung …“: Ist die Liste leer, die Meldung aber offen, war der Fehler technisch (Schritt T).
   - Abschnitt „Gegenprobe“ (der Selbsttest findet eingebaute Fehler schlechter als verlangt) und „Darstellung“ (etwas ragt heraus oder ist schlecht lesbar): immer technisch (Schritt T; „Gegenprobe“ nur melden, dort geht es um Prüfregeln).
-  - Abschnitt „English Club Inhalt“: Funde in den Texten des English Club; weiter im Abschnitt „English Club“. Abschnitte „English Club“ und „Auswahl und English Club“ ohne „Inhalt“: technisch.
+  - Abschnitt „English Club Inhalt“: Funde in den Texten des English Club; weiter im Abschnitt „English Club“. Abschnitte „English Club“, „English Club Aufbau“ und „Auswahl und English Club“ ohne „Inhalt“: technisch.
   - Abschnitt „Lernverlauf“: technisch, außer es nennt einzelne Karten, die ihre richtige Antwort ablehnen; dann wie einen Fund an dieser Karte prüfen.
 - Für `pruefung` mit Titel „Echte Browser …“: technisch (Schritt T), außer eine rote Selbsttest-Zeile nennt einen Text; dann steht er auch in `tests/inhalt.mjs`.
 - Liste „Übersetzung gehört zum Satz“: Die Regel vergleicht die Wörter beider Sprachen. Eine freie, aber richtige Übersetzung ist ein Fehlalarm: nicht ändern, in der Meldung nennen (die Ausnahmeliste `VT_LEX.OK` gehört zu den Prüfregeln). Liste „Satzform“: doppelte Wörter, Großschreibung am Satzanfang, Satzzeichen, Leerzeichen.
@@ -425,6 +425,7 @@ node tests/club_inhalt.mjs            # alle Funde in den Texten des English Clu
 | Grammatikregel, Beispiele | `lessons` und die Aufrufe von `course(…)` |
 | Grammatikaufgaben | Baupläne `add(…)` und `ax[…](…)` mit den Listen `names`, `things`, `places`, `actions` und ähnlichen |
 | Lesetexte, Situationen, Einstufung, Verben | `stories`, `situations`, `placement`, `irregular` |
+| Pronunciation studio | `lautPaare`, je Zeile `Wort\|Lautschrift\|Bedeutung\|Wort\|Lautschrift\|Bedeutung\|Tipp` |
 
 - **Das englische Wort einer Karte nie ändern:** Daran hängen Lernfortschritt und Beispielsatz, eine Umbenennungsliste gibt es hier nicht. Ist es falsch, nur melden. Die deutsche Seite darf geändert werden.
 - Das Kartenwort muss im Satz bleiben (auch gebeugt), und zwar genau einmal: Die Übung „Lückensätze“ sucht es dort und macht daraus die Lücke. Bei mehreren Wörtern dürfen höchstens sechs andere dazwischenstehen. Die Liste „Lückensatz“ meldet Sätze, in denen das nicht klappt.
@@ -445,7 +446,7 @@ node tests/club_inhalt.mjs            # alle Funde in den Texten des English Clu
 
 **Kontrolle 1 (Schritt 3), alle mit Rückgabe 0:**
 ```bash
-node tests/club_inhalt.mjs & node tests/club.mjs > /tmp/club.txt & node tests/auswahl.mjs > /tmp/auswahl.txt & wait   # einzeln wiederholen, um die Rückgabe zu sehen
+node tests/club_inhalt.mjs & node tests/club.mjs > /tmp/club.txt & node tests/club_aufbau.mjs > /tmp/aufbau.txt & node tests/auswahl.mjs > /tmp/auswahl.txt & wait   # einzeln wiederholen, um die Rückgabe zu sehen
 node tests/inhalt.mjs                      # wegen der Neuigkeiten-Zeile
 node tests/pruefung.mjs chromium pc
 git diff --stat                            # nur gelb/index.html, index.html (Neuigkeiten-Zeile) und die beiden Listen
@@ -465,7 +466,7 @@ node tools/lektorat.mjs --club     # 120 Karten mit Beispielsatz, 80 Aufgaben un
 - Maßstab, Meldung (`lektorat`) und Ablauf wie in L2 bis L4. Funde beider Apps kommen in dieselbe Meldung, die des English Club mit „English Club“ davor.
 - Aufgaben: Steht das Thema fest (zum Beispiel „Simple present“), muss trotzdem jede falsche Antwort in genau diesem Satz falsch sein.
 
-**Technische Fehler im English Club:** Schritt T gilt auch hier, mit `gelb/index.html` statt `index.html` und mit `tests/club.mjs` und `tests/auswahl.mjs` in Kontrolle 1. Den Lernstand (Profile, `p.cards`, `p.gstat`, `p.gf`, Speicherschlüssel) nie ändern. Die gemerkten Grammatikfehler (`p.gf`) hängen am Wortlaut der Aufgabe: Wird eine Aufgabe umformuliert, steht nur ein dazu gemerkter Fehler nicht mehr in der Liste. Das ist in Ordnung.
+**Technische Fehler im English Club:** Schritt T gilt auch hier, mit `gelb/index.html` statt `index.html` und mit `tests/club.mjs`, `tests/club_aufbau.mjs` und `tests/auswahl.mjs` in Kontrolle 1. Den Lernstand (Profile, `p.cards`, `p.gstat`, `p.gf`, Speicherschlüssel) nie ändern. Die gemerkten Grammatikfehler (`p.gf`) hängen am Wortlaut der Aufgabe: Wird eine Aufgabe umformuliert, steht nur ein dazu gemerkter Fehler nicht mehr in der Liste. Das ist in Ordnung.
 
 ## Bericht
 
