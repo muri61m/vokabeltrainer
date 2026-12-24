@@ -26,7 +26,7 @@ Beauftragt von Murat am 22.12.2026. Jede Etappe wird einzeln gebaut, doppelt gep
 | 9 | Fokus auf Lernen (beauftragt am 23.12.2026): beim Öffnen eine Aufgabe und ein Knopf, beim Lernen eine Sache je Bildschirm, der Uni-Stoff als ein Weg mit 5 Schritten, drei Bereiche unten | höchstens 4 Knöpfe auf der Startseite, beim Lernen kein Menü, klares Ende „Für heute geschafft“ | fertig |
 | 10 | Zurück zur gewohnten Ansicht (beauftragt am 23.12.2026): Die App startet immer in der normalen Ansicht wie vor Etappe 1, die einfache gibt es nur über den Knopf „☀️ Einfache Ansicht“ | Startseite wie Version 14, dazu genau ein neuer Knopf; „← Normale Ansicht“ und Zurück-Taste führen zurück | fertig |
 | 11 | Verstehen-Training (beauftragt am 23.12.2026): dieselbe Frage in acht statt zwei Formulierungen je Thema, Tempo steigt mit dem Können, Nachfragen als richtige Antwort, schwere Sätze, die danach einfacher gesagt werden | 96 Hörsätze, 10 schwere; ein Knopf im Schnellkurs, keiner auf der Startseite | fertig |
-| 12 | English Club ausbauen (beauftragt am 24.12.2026): Buchstabenvergleich beim Schreiben, Medaillen, Croissant-Stunde, „⚑ Melden“, Sammelkarten, ein Beispielsatz je Karte. Nur eigene Texte und Bilder | `tests/club.mjs` grün, Sätze zu allen 5.104 Karten (A1 bis C2), LanguageTool ohne neue Hinweise | fertig bis auf die Durchsicht der LanguageTool-Hinweise |
+| 12 | English Club ausbauen (beauftragt am 24.12.2026): Buchstabenvergleich beim Schreiben, Medaillen, Croissant-Stunde, „⚑ Melden“, Sammelkarten, ein Beispielsatz je Karte. Nur eigene Texte und Bilder | `tests/club.mjs` grün, Sätze zu allen 5.104 Karten (A1 bis C2), LanguageTool ohne neue Hinweise | fertig (24.12.2026) |
 
 ### Quellen zu Etappe 8
 
