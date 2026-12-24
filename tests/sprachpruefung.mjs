@@ -41,7 +41,7 @@ if (CLUB) try {
   const d = await clubTexte(browser, datei), q = (s) => "English Club, " + s, ganz = (s) => /[.!?…][”“’"]?$/.test(s);
   texte = d.karten.flatMap((k) => [[q("Karte „" + k.wort + "“"), "en", k.wort, false], [q("Karte „" + k.wort + "“"), "de", k.de, false], [q("Karte „" + k.wort + "“"), "en", k.satzEn, true], [q("Karte „" + k.wort + "“"), "de", k.satzDe, true]]);
   for (const x of aufgabenAuswahl(d)) if (x.thema !== 7) { const s = satzMitLoesung(x); texte.push([q("Grammatik " + x.thema + " „" + x.titel + "“"), "en", s, ganz(s)]); } // Thema 7: Lösung ist „bleibt“ oder „kann weg“
-  for (const x of d.texte) if (x.lang !== "mix") texte.push([q(x.quelle), x.lang, x.text, x.lang === "en"]);
+  for (const x of d.texte) if (x.lang !== "mix") texte.push([q(x.quelle), x.lang, x.text, x.lang === "en" && !x.wort]); // Einzelwörter (Lautpaare) sind keine Sätze
   for (const v of d.verben) texte.push([q("Verb „" + v.grund + "“"), "de", v.de, false]);
   version = "English Club";
 } catch (e) {

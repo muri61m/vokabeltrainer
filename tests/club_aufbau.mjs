@@ -11,9 +11,9 @@ const URL_CLUB = `http://127.0.0.1:${server.address().port}/gelb/index.html`, br
 // Gleich nach dem Laden nichts vorlesen und keine echten Töne: Beides wird nur mitgeschrieben
 const vorab = () => {
   window.gesagt = []; window.klaenge = 0;
-  if (!window.speechSynthesis) Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { cancel() {}, resume() {}, pause() {}, getVoices: () => [], addEventListener() {} } });
-  window.SpeechSynthesisUtterance ||= class { constructor(t) { this.text = t; } };
-  speechSynthesis.speak = (u) => gesagt.push(u.text);
+  // Das ganze Objekt ersetzen: WebKit verwirft eine einzelne am echten Objekt überschriebene Funktion wieder
+  Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak: (u) => gesagt.push(u.text), cancel() {}, resume() {}, pause() {}, getVoices: () => [], addEventListener() {}, removeEventListener() {} } });
+  window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
   const teil = () => ({ connect: (x) => x, frequency: {}, start() { klaenge++; }, stop() {}, gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} } });
   window.AudioContext = class { state = "running"; currentTime = 0; destination = {}; createOscillator() { return teil(); } createGain() { return teil(); } };
 };
