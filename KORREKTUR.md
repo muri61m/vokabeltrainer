@@ -3,7 +3,7 @@
 Diese Datei ist die feste Arbeitsanweisung für die automatische Korrektur, eine geplante Claude-Aufgabe von Murat Demircan.
 Sie läuft zweimal am Tag (früh und abends), jeweils nach der geplanten GitHub-Prüfung. Sie korrigiert Fehler im **Lerninhalt** und, in engen Grenzen, technische Fehler (**Schritt T**, seit 22.12.2026) und veröffentlicht direkt, aber nur nach **doppelter Kontrolle**.
 Danach greifen zwei Sicherheitsnetze:
-- Wird die Prüfung auf GitHub rot, nimmt die Korrektur ihre Änderung sofort selbst zurück.
+- Wird die Prüfung auf GitHub rot, nimmt die Korrektur ihre Änderung sofort selbst zurück und sieht auf GitHub nach, ob die Rücknahme wirklich angekommen ist (Schritt 6d).
 - Ist sie grün, prüft die Korrektur zusätzlich die Live-Seite.
 
 Murat hat diesen Ablauf am 21.12.2026 so beauftragt („direkt veröffentlichen, aber doppelt kontrolliert“).
@@ -91,6 +91,7 @@ gh api "repos/muri61m/vokabeltrainer/issues?labels=lektorat&state=open" --jq '.[
   gh api "repos/muri61m/vokabeltrainer/actions/runs?branch=main&per_page=8" --jq '.workflow_runs[] | select(.name=="Prüfung" or (.name|startswith("Sprachprüfung"))) | {id, name, event, status, conclusion, created_at}'
   ```
 - Keine offene Meldung mit der Kennzeichnung `pruefung`, `meldung` oder `lektorat` (von den richtigen Absendern): Schritte 1–6 und T entfallen, weiter mit **Schritt L**.
+- **Offene Rücknahme zuerst:** Beginnt der letzte Kommentar einer offenen Meldung mit „Rücknahme NICHT angekommen“ (nur von `muri61m`), diese Rücknahme vor allem anderen nach 6d nachholen. Vorher prüfen, dass die genannte Commit-Nummer eine eigene Korrektur ist (Titel beginnt mit „Automatische Korrektur“ oder „Technische Korrektur“).
 - Offene `lektorat`-Meldung: Darin stehen Funde aus einem früheren Lektorat, die noch nicht geändert wurden (mehr als 20 an einem Tag). Sie wie eine `meldung` bearbeiten, die Begründungen stehen schon darin; jede Stelle trotzdem neu prüfen.
 - Meldung und Kommentare lesen:
   ```bash
@@ -238,11 +239,11 @@ gh api "repos/muri61m/vokabeltrainer/actions/runs?head_sha=SHA" --jq '.workflow_
 ```
 
 - **Rot:**
-  - Die eigene Änderung sofort zurücknehmen: `git revert --no-edit SHA && git push origin main`.
+  - Die eigene Änderung sofort zurücknehmen und die Rücknahme nachprüfen, beides nach **6d**.
   - In der Meldung beschreiben, was passiert ist. Die Meldung bleibt offen.
 - **Keine Antwort nach 40 Minuten:** In der Meldung vermerken, dass das Ergebnis offen ist. Nicht zurücknehmen.
 - **Grün:** weiter mit b).
-- **Sprachprüfung:** Nach einer Änderung an `index.html` läuft auf GitHub auch „Sprachprüfung (LanguageTool)“. Ebenfalls abwarten (höchstens 40 Minuten). Meldet sie einen neuen Hinweis in einem Text, den diese Korrektur gerade geändert hat, gilt das wie Rot: zurücknehmen. Hinweise zu anderen, älteren Texten sind kein Grund zum Zurücknehmen; sie bearbeitet der nächste Lauf.
+- **Sprachprüfung:** Nach einer Änderung an `index.html` läuft auf GitHub auch „Sprachprüfung (LanguageTool)“. Ebenfalls abwarten (höchstens 40 Minuten). Meldet sie einen neuen Hinweis in einem Text, den diese Korrektur gerade geändert hat, gilt das wie Rot: zurücknehmen (6d). Hinweise zu anderen, älteren Texten sind kein Grund zum Zurücknehmen; sie bearbeitet der nächste Lauf.
 
 **b) Live-Seite abgleichen.** GitHub Pages braucht nach dem Push einige Minuten. Bis zu 15 Minuten lang jede Minute vergleichen, ob die Live-Seite genau den neuen Stand hat:
 
@@ -279,6 +280,28 @@ gh api -X POST repos/muri61m/vokabeltrainer/issues/NR/comments -F body=@kommenta
 - `meldung`, bei der unklar ist, was gemeint ist: im Kommentar konkret nachfragen und offen lassen.
 - `lektorat`: nach dem Kommentar mit `state_reason=completed` schließen. Sind noch Stellen übrig (mehr als 20), die übrigen im Kommentar nennen und offen lassen.
 
+**d) Rücknahme nachprüfen (bei jeder Rücknahme, auch in Schritt T).** Eine Rücknahme zählt erst, wenn sie auf GitHub steht. Beim echten Test am 22.12.2026 schlug der erste Rücknahme-Befehl fehl, erst der zweite kam an. Von Murat am 24.12.2026 beauftragt.
+
+1. Zurücknehmen (`FALSCH` = Commit-Nummer der eigenen, fehlerhaften Änderung):
+   ```bash
+   FALSCH=$(git rev-parse SHA)
+   git revert --no-edit "$FALSCH" && git push origin main
+   ```
+2. Nachsehen, auch wenn der Befehl keinen Fehler gemeldet hat:
+   ```bash
+   # Fragt GitHub selbst, nicht die eigene Kopie. Zeigt die Commit-Nummer der Rücknahme; leer = nicht angekommen
+   gh api "repos/muri61m/vokabeltrainer/commits?sha=main&per_page=50" --jq ".[] | select(.commit.message | contains(\"This reverts commit $FALSCH\")) | .sha[0:7]"
+   # Vergleicht die betroffenen Dateien auf GitHub mit dem Stand vor der Änderung. Leer = genau der alte Stand
+   git fetch -q origin main && git diff "$FALSCH^" origin/main -- $(git diff --name-only "$FALSCH^" "$FALSCH")
+   ```
+   - **Angekommen:** Die erste Abfrage zeigt eine Nummer, und der Vergleich ist leer. Zeigt der Vergleich nur neuere Änderungen von jemand anderem, gilt das auch als angekommen. Steht die eigene fehlerhafte Änderung noch darin, ist sie nicht angekommen.
+   - **Nicht angekommen:** Die Fehlermeldung lesen und passend dazu handeln, dann wieder nachsehen. Höchstens drei Versuche, dazwischen je eine Minute warten.
+     - Die Rücknahme gibt es hier schon, nur das Hochladen schlug fehl: `git pull --rebase origin main && git push origin main`
+     - Die Rücknahme selbst stößt auf einen Konflikt: `git revert --abort`, nichts von Hand zusammenfügen, weiter mit Punkt 4.
+     - Sonst Punkt 1 wiederholen.
+3. **Angekommen:** Für die Rücknahme „Prüfung“ abwarten (wie 6a) und die Live-Seite abgleichen (wie 6b). Wird die Prüfung auch danach rot oder zeigt der Live-Test FEHL, nichts weiter zurücknehmen, sondern in der Meldung beschreiben. In die Meldung gehören: Commit-Nummer der Rücknahme, „auf GitHub bestätigt“, Ergebnis von Prüfung und Live-Seite.
+4. **Auch nach drei Versuchen nicht angekommen:** In diesem Lauf nichts mehr veröffentlichen. Die Meldung offen lassen oder wieder öffnen und den Kommentar mit „Rücknahme NICHT angekommen“ beginnen, dazu die Commit-Nummer der fehlerhaften Änderung und die Fehlermeldung. Der Bericht an Murat beginnt mit demselben Satz. Der nächste Lauf holt die Rücknahme als Erstes nach (Schritt 0).
+
 ### T. Technische Korrektur (höchstens eine je Lauf)
 
 Für Fehler, die nicht im Lerntext stecken. Reihenfolge im Lauf: zuerst Inhaltsfehler (Schritte 1–6), dann T, dann L.
@@ -290,7 +313,7 @@ Für Fehler, die nicht im Lerntext stecken. Reihenfolge im Lauf: zuerst Inhaltsf
 - Die Korrektur ändert nur `index.html`, höchstens 30 Zeilen und 3.000 Zeichen, und so wenig wie möglich. Der Datenblock `vt-data` bleibt unberührt.
 - Zu **diesem Fehler** gab es noch keine zurückgenommene technische Korrektur, auch nicht unter einer anderen Meldungsnummer (`git log --grep="Technische Korrektur"` und geschlossene Meldungen ansehen). Sonst nur melden.
 - In diesem Lauf wurde nichts zurückgenommen, und das Ergebnis einer Textkorrektur steht nicht mehr aus.
-- Gab es im vorigen Lauf eine technische Korrektur: zuerst „Echte Browser“ zu diesem Commit ansehen. Zeigt er einen neuen Fehler durch die Änderung, sie zurücknehmen; dann keine weitere.
+- Gab es im vorigen Lauf eine technische Korrektur: zuerst „Echte Browser“ zu diesem Commit ansehen. Zeigt er einen neuen Fehler durch die Änderung, sie zurücknehmen (6d); dann keine weitere.
 
 **T2. Nie:**
 - Prüfungen, Prüfregeln, Mindestwerte oder `.github/` ändern, abschalten oder umgehen, damit etwas grün wird. Ist die Prüfung selbst falsch: nur melden.
@@ -311,7 +334,7 @@ Für Fehler, die nicht im Lerntext stecken. Reihenfolge im Lauf: zuerst Inhaltsf
    ```
 4. Kontrolle 2: Der Zweitprüfer bekommt Meldung, Begründung und Diff und prüft: Ist die Ursache wirklich behoben? Geht Lernfortschritt verloren? Entsteht ein neuer Fehler? Wurde eine Grenze aus T2 verletzt? Bei NICHT OK höchstens einmal nachbessern, sonst verwerfen und melden.
 5. Eigener Commit, getrennt von Textkorrekturen: `Technische Korrektur: … (Meldung #NR)`.
-6. Schritt 6 wie sonst, mit einer Abweichung von 6b: Zeigt der Live-Test FEHL, ihn einmal wiederholen; bleibt es dabei, die Änderung zurücknehmen. Wird „Prüfung“ rot, sofort zurücknehmen: `git revert --no-edit SHA && git push origin main`. Nach einem Zurücknehmen die Meldung offen lassen (wurde sie inzwischen automatisch geschlossen, wieder öffnen), den Grund hineinschreiben und **keinen weiteren Versuch** machen, auch nicht in späteren Läufen.
+6. Schritt 6 wie sonst, mit einer Abweichung von 6b: Zeigt der Live-Test FEHL, ihn einmal wiederholen; bleibt es dabei, die Änderung zurücknehmen. Wird „Prüfung“ rot, sofort zurücknehmen. Beides nach 6d, also mit Nachprüfen. Nach einem Zurücknehmen die Meldung offen lassen (wurde sie inzwischen automatisch geschlossen, wieder öffnen), den Grund hineinschreiben und **keinen weiteren Versuch** machen, auch nicht in späteren Läufen.
 7. Im Bericht an Murat steht jede technische Korrektur einzeln: was war kaputt, was wurde geändert.
 
 ### L. Stichproben-Lektorat (jeder Lauf)
@@ -380,6 +403,7 @@ Am Ende jedes Laufs kurz auf Deutsch zusammenfassen:
 - Meldungen: nichts zu tun, oder
 - welche Funde und Meldungen es gab, was geändert wurde (mit Begründung), wie beide Kontrollen, die GitHub-Prüfung und der Live-Abgleich ausgingen, oder
 - warum nicht veröffentlicht wurde.
+- Rücknahme, falls es eine gab: Commit-Nummer und „auf GitHub bestätigt“. Kam sie nicht an, steht das als erster Satz im Bericht.
 - Lektorat: die erste Zeile von `tools/lektorat.mjs`, Zahl der Funde, was geändert wurde (oder „keine Funde“), unsichere Stellen.
 
 ## Pakete zum Herunterladen
