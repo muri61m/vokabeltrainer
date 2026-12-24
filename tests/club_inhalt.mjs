@@ -34,7 +34,7 @@ try {
   }
   d.banken.forEach((b, i) => { if (i !== 6) for (const x of b) { const t = satzMitLoesung(x); texte.push([thema(i), "en", t, ganz(t)]); } });
   for (const a of d.aufgaben) { texte.push([a.quelle, "mix", a.frage, false], [a.quelle, "mix", a.loesung, false]); a.falsch.forEach((f) => texte.push([a.quelle, "mix", f, false])); }
-  for (const t of d.texte) texte.push([t.quelle, t.lang, t.text, t.lang === "en"]);
+  for (const t of d.texte) texte.push([t.quelle, t.lang, t.text, t.lang === "en" && !t.wort]);
   for (const v of d.verben) { texte.push(["Verb „" + v.grund + "“", "de", v.de, false]); for (const f of [v.grund, v.past, v.pp]) texte.push(["Verb „" + v.grund + "“", "en", f.replace(/\//g, " "), false]); }
 
   // Regeln des VokabelTrainers: Rechtschreibung, Grammatik Englisch und Deutsch, Satz und Übersetzung, Satzform
@@ -92,7 +92,10 @@ try {
   // 4. Neuigkeiten: gleiche Nummer und gleiches Datum wie in VT_NEU (index.html); jede neue Zeile zum English Club steht auch in NEU
   for (const x of d.neu) if (vtNeu[vtNeu.length - x.nr]?.[0] !== x.datum) melde("Neuigkeiten", "Nummer oder Datum passt nicht zu VT_NEU", "NEU in gelb/index.html", `Version ${x.nr} vom ${x.datum}; VT_NEU hat ${vtNeu.length} Zeilen, dort steht ${vtNeu[vtNeu.length - x.nr]?.[0] || "nichts"}`, x.text);
   vtNeu.forEach(([datum, text], i) => { const nr = vtNeu.length - i; if (nr >= 27 && /English Club/.test(text) && !d.neu.some((x) => x.nr === nr)) melde("Neuigkeiten", "Zeile fehlt in NEU", "gelb/index.html", `Oben in NEU ergänzen: [${nr},'${datum}','…']`, text); });
-  // 5. Behobene Fehler kommen nicht zurück
+  // 5. Sammelalben: Jedes Wort steht genau so auf einer Karte mit Beispielsatz, jedes Album hat 12 verschiedene Bilder
+  for (const x of d.album) if (!x.da) melde("Sammelalbum", "Wort fehlt als Karte", "albumText in gelb/index.html, Album „" + x.album + "“", `„${x.wort}“ gibt es nicht als Karte mit Beispielsatz. Wurde die Karte umbenannt, hier genauso ändern`);
+  for (const n of new Set(d.album.map((x) => x.album))) { const a = d.album.filter((x) => x.album === n); if (a.length !== 12 || new Set(a.map((x) => x.bild)).size !== 12 || new Set(a.map((x) => x.wort)).size !== 12) melde("Sammelalbum", "nicht 12 verschiedene Karten", "Album „" + n + "“", a.map((x) => x.wort + " " + x.bild).join(", ")); }
+  // 6. Behobene Fehler kommen nicht zurück
   for (const e of ok.nieWieder) {
     if (typeof e.text !== "string" || e.text.trim().length < 8 || !e.anlass) { melde("Nie wieder", "Eintrag ungültig", "tests/club_geprueft.json", JSON.stringify(e)); continue; }
     const t = texte.find((x) => x[2].includes(e.text)); if (t) melde("Nie wieder", "schon behobener Fehler ist wieder da: " + e.anlass, t[0], e.text, t[2]);

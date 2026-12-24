@@ -425,6 +425,9 @@ node tests/club_inhalt.mjs            # alle Funde in den Texten des English Clu
 | Grammatikregel, Beispiele | `lessons` und die Aufrufe von `course(…)` |
 | Grammatikaufgaben | Baupläne `add(…)` und `ax[…](…)` mit den Listen `names`, `things`, `places`, `actions` und ähnlichen |
 | Lesetexte, Situationen, Einstufung, Verben | `stories`, `situations`, `placement`, `irregular` |
+| Sammelkarten der ersten sechs Alben | `sammelText`, je Zeile `englischer Name\|deutsch\|Zeichen\|Satz\|Übersetzung`; deutsche Albumtitel in `SERIE_DE`. Englische Namen und Reihenfolge nicht ändern |
+| Übrige 24 Alben | `albumText`, je Zeile `Titel\|deutsch\|Zeichen\|Wort Zeichen, Wort Zeichen, …`. Nur Titel und deutsche Untertitel sind eigene Texte; Bedeutung, Lautschrift und Satz kommen von der Karte des Wortes und werden dort geändert |
+| Mottos der Modenschau, Mode in der Boutique | `MOTTO` (Titel, deutsch), `HUETE`, `GRUND`, `RAHMEN` (nur die Namen; Reihenfolge und Zahlen nicht ändern, daran hängt, was gekauft ist) |
 | Pronunciation studio | `lautPaare`, je Zeile `Wort\|Lautschrift\|Bedeutung\|Wort\|Lautschrift\|Bedeutung\|Tipp` |
 
 - **Das englische Wort einer Karte nie ändern:** Daran hängen Lernfortschritt und Beispielsatz, eine Umbenennungsliste gibt es hier nicht. Ist es falsch, nur melden. Die deutsche Seite darf geändert werden.
@@ -466,7 +469,7 @@ node tools/lektorat.mjs --club     # 120 Karten mit Beispielsatz, 80 Aufgaben un
 - Maßstab, Meldung (`lektorat`) und Ablauf wie in L2 bis L4. Funde beider Apps kommen in dieselbe Meldung, die des English Club mit „English Club“ davor.
 - Aufgaben: Steht das Thema fest (zum Beispiel „Simple present“), muss trotzdem jede falsche Antwort in genau diesem Satz falsch sein.
 
-**Technische Fehler im English Club:** Schritt T gilt auch hier, mit `gelb/index.html` statt `index.html` und mit `tests/club.mjs`, `tests/club_aufbau.mjs` und `tests/auswahl.mjs` in Kontrolle 1. Den Lernstand (Profile, `p.cards`, `p.gstat`, `p.gf`, Speicherschlüssel) nie ändern. Die gemerkten Grammatikfehler (`p.gf`) hängen am Wortlaut der Aufgabe: Wird eine Aufgabe umformuliert, steht nur ein dazu gemerkter Fehler nicht mehr in der Liste. Das ist in Ordnung.
+**Technische Fehler im English Club:** Schritt T gilt auch hier, mit `gelb/index.html` statt `index.html` und mit `tests/club.mjs`, `tests/club_aufbau.mjs` und `tests/auswahl.mjs` in Kontrolle 1. Den Lernstand (Profile, `p.cards`, `p.gstat`, `p.gf`, `p.sammel`, `p.kauf`, Speicherschlüssel) nie ändern, ebenso Preise, Wahrscheinlichkeiten und die Reihenfolge der Alben und Karten: Daran hängt, was gesammelt und gekauft ist. Die gemerkten Grammatikfehler (`p.gf`) hängen am Wortlaut der Aufgabe: Wird eine Aufgabe umformuliert, steht nur ein dazu gemerkter Fehler nicht mehr in der Liste. Das ist in Ordnung.
 
 ## Bericht
 

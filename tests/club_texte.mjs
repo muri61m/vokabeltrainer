@@ -39,14 +39,19 @@ export async function clubTexte(browser, datei = CLUB_DATEI) {
     const hinweise = new Map(); // gleiche Hinweise nur einmal
     banken.forEach((b, i) => b.forEach((x) => { if (x.hinweis && !hinweise.has(x.hinweis)) hinweise.set(x.hinweis, { quelle: "Grammatik " + (i + 1) + " „" + themen[i].titel + "“, Hinweis", lang: "mix", text: x.hinweis }); }));
     texte.push(...hinweise.values());
+    // Sammelkarten: Namen und Sätze der ersten sechs Alben, Titel aller Alben, Mottos der Modenschau. Die Wörter der übrigen Alben sind Karten.
+    serien.forEach((s) => { const q = "Sammelalbum „" + T(s.name) + "“"; texte.push({ quelle: q, lang: "en", text: T(s.name), wort: true }, { quelle: q, lang: "de", text: T(s.de) });
+      for (const k of s.k) if (!k[5]) texte.push({ quelle: q + ", Karte", lang: "en", text: T(k[0]), wort: true }, { quelle: q + ", Karte", lang: "de", text: T(k[1]) }, { quelle: q + ", Karte „" + T(k[0]) + "“", lang: "en", text: T(k[3]) }, { quelle: q + ", Karte „" + T(k[0]) + "“", lang: "de", text: T(k[4]) }); });
+    MOTTO.forEach(([en, de]) => { const q = "Modenschau, Motto „" + T(en) + "“"; texte.push({ quelle: q, lang: "en", text: T(en), wort: true }, { quelle: q, lang: "de", text: T(de) }); });
+    const bekannt = new Map(words.map((w) => [w[0], w])), album = albumText.split("\n").flatMap((z) => { const [name, , , k = ""] = z.split("|"); return k.split(", ").map((x) => { const i = x.lastIndexOf(" "), wort = x.slice(0, i), w = bekannt.get(wort); return { album: name, wort, bild: x.slice(i + 1), da: !!w && !!satz(w) }; }); });
     const neu = NEU.map(([nr, datum, text]) => ({ nr, datum, text: T(text) }));
     neu.forEach((x) => texte.push({ quelle: "Neuigkeiten, Version " + x.nr, lang: "de", text: x.text }));
-    return { karten, themen, banken, aufgaben, texte, neu, verben: irregular.map((v) => ({ grund: v[0], past: v[1], pp: v[2], de: v[3] })) };
+    return { karten, themen, banken, aufgaben, texte, neu, album, verben: irregular.map((v) => ({ grund: v[0], past: v[1], pp: v[2], de: v[3] })) };
   });
   await page.close();
   if (fehler.length) throw new Error("Skriptfehler im English Club: " + fehler[0]);
   // Fehlt eine ganze Liste, soll das auffallen statt still übergangen zu werden
-  const min = { karten: 5000, themen: 48, banken: 48, aufgaben: 140, texte: 400, verben: 100 };
+  const min = { karten: 5000, themen: 48, banken: 48, aufgaben: 140, texte: 700, verben: 100, album: 288 };
   for (const [k, n] of Object.entries(min)) if (d[k].length < n) throw new Error(`English Club: nur ${d[k].length} Einträge in „${k}“ (erwartet mindestens ${n})`);
   return d;
 }
