@@ -204,8 +204,9 @@ const clubHorchen = () => d.eval(() => {
   if (Geraet) {
     addEventListener("click", () => { try { window.__probe = window.__probe || new Geraet(); window.__probe.resume(); } catch (_) {} }, true);
     const verbinde = AudioNode.prototype.connect; let messer = null;
-    AudioNode.prototype.connect = function (z, ...rest) { if (this.context instanceof Geraet && z === this.context.destination) { if (!messer || messer.context !== this.context) { messer = this.context.createAnalyser(); messer.fftSize = 2048; } verbinde.call(this, messer); } return verbinde.call(this, z, ...rest); };
-    setInterval(() => { if (!messer) return; const w = new Float32Array(2048); messer.getFloatTimeDomainData(w); for (const x of w) if (Math.abs(x) > window.__spitze) window.__spitze = Math.abs(x); }, 15);
+    AudioNode.prototype.connect = function (z, ...rest) { if (this.context instanceof Geraet && z === this.context.destination) { if (!messer || messer.context !== this.context) { messer = this.context.createAnalyser(); messer.fftSize = 32768; } verbinde.call(this, messer); } return verbinde.call(this, z, ...rest); };
+    // Das Messfenster ist 0,7 Sekunden lang: Android berechnet Ton in großen Stücken, ein kurzes Fenster würde Klänge verpassen
+    setInterval(() => { if (!messer) return; const w = new Float32Array(32768); messer.getFloatTimeDomainData(w); for (const x of w) if (Math.abs(x) > window.__spitze) window.__spitze = Math.abs(x); }, 60);
   }
 });
 const clubFehler = () => d.eval(() => (window.__fehler || []).splice(0).join(" | ").slice(0, 400));
@@ -250,11 +251,12 @@ await schritt("English Club: Töne", async () => {
   });
   const w = typeof k === "object" ? Object.entries(k) : [];
   check(w.length === 6 && w.every(([, [laut, lang]]) => laut > 0.05 && laut <= 1 && lang > 0.03 && lang < 0.9), "English Club: Alle sechs Klänge sind hörbar laut und kurz", w.map(([n, [laut, lang]]) => `${n} ${laut} (${lang} s)`).join(", ") || k);
-  await d.eval(() => { window.__spitze = 0; }); await d.tap(".titel .buch"); await warte(700);
-  const m = await d.eval(async () => { const t = tonGeraet && tonGeraet.currentTime, q = window.__probe && window.__probe.currentTime; await new Promise((r) => setTimeout(r, 300)); return { auf: dlg.open && dlg.dataset.art === "werkzeug", app: tonGeraet ? tonGeraet.state : "keins", laeuft: !!tonGeraet && tonGeraet.currentTime > t, probe: !!window.__probe && window.__probe.currentTime > q, spitze: Math.round(window.__spitze * 100) / 100, versteckt: document.hidden }; });
+  // Vier echte Tipps auf den Titel, jeder muss klingen
+  const spitzen = []; for (let i = 0; i < 4; i++) { await d.eval(() => { if (dlg.open) closeSheet(); }); await warte(900); await d.eval(() => { window.__spitze = 0; }); await d.tap(".titel .buch"); await warte(700); spitzen.push(await d.eval(() => Math.round(window.__spitze * 100) / 100)); }
+  const m = await d.eval(async () => { const t = tonGeraet && tonGeraet.currentTime, q = window.__probe && window.__probe.currentTime; await new Promise((r) => setTimeout(r, 300)); return { auf: dlg.open && dlg.dataset.art === "werkzeug", app: tonGeraet ? tonGeraet.state : "keins", laeuft: !!tonGeraet && tonGeraet.currentTime > t, probe: !!window.__probe && window.__probe.currentTime > q, puffer: tonGeraet && tonGeraet.baseLatency, versteckt: document.hidden }; });
   check(m.auf, "English Club: Ein Tipp auf den Titel öffnet das Menü");
-  const text = `Tongerät ${m.app}, gemessen ${m.spitze}${m.versteckt ? ", Seite im Hintergrund" : ""}`;
-  if (m.laeuft && m.spitze > 0.02 || m.probe) check(m.laeuft && m.spitze > 0.02, "English Club: Ein Fingertipp klingt wirklich", text + (m.laeuft ? "" : " · ohne die App läuft das Tongerät"));
+  const klang = m.laeuft && spitzen.every((x) => x > 0.02), text = `Tongerät ${m.app}, gemessen ${spitzen.join(" / ")}${m.puffer ? `, Puffer ${Math.round(m.puffer * 1000)} ms` : ""}${m.versteckt ? ", Seite im Hintergrund" : ""}`;
+  if (klang || m.probe) check(klang, "English Club: Jeder Fingertipp klingt wirklich", text + (m.laeuft ? "" : " · ohne die App läuft das Tongerät"));
   else note("INFO", "English Club: Ton beim Tippen", `Auf diesem Prüfgerät läuft kein Tongerät, auch nicht ohne die App · ${text}`);
 });
 await schritt("English Club: Stimme", async () => {

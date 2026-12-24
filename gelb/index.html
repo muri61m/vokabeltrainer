@@ -5417,12 +5417,12 @@ function speak(t,rate=.83){
  if(!window.speechSynthesis){if(msg)msg.textContent='Vorlesen ist hier nicht verfügbar. Öffne die Datei in einem Browser mit englischer Stimme.';return}
  let ss=speechSynthesis,lief=ss.speaking||ss.pending;klangNr++;stopAudio();let sid=speechSerial,parts=[]
  for(let a of t.split(/(?<=[.!?])\s+/)){let line='';for(let word of a.split(/\s+/)){if(line.length+word.length>155&&line){parts.push(line);line=''}line+=(line?' ':'')+word}if(line)parts.push(line)}
- function sayNext(){if(sid===speechSerial&&parts.length)sag(parts.shift(),besteStimme())}
- /* Bleibt die gewählte Stimme stumm, folgt ein zweiter Versuch mit der Standardstimme des Geräts. Erst dann kommt ein Hinweis. */
- function sag(text,v){
-  let u=new SpeechSynthesisUtterance(text),los=false,ende=false,weg=()=>{if(ende||sid!==speechSerial)return;ende=true;if(v){try{ss.cancel()}catch{}setTimeout(()=>{if(sid===speechSerial)sag(text)},60)}else stimmeStumm()}
+ function sayNext(){if(sid===speechSerial&&parts.length){let v=besteStimme();sag(parts.shift(),stumme.has(v?.name)?null:v)}}
+ /* Bleibt die gewählte Stimme stumm, folgt ein zweiter Versuch mit der Standardstimme des Geräts. Klappt der, geht es ab da gleich mit ihr weiter. Sonst kommt ein Hinweis. */
+ function sag(text,v,kaputt){
+  let u=new SpeechSynthesisUtterance(text),los=false,ende=false,weg=()=>{if(ende||sid!==speechSerial)return;ende=true;if(v){try{ss.cancel()}catch{}setTimeout(()=>{if(sid===speechSerial)sag(text,null,v)},60)}else stimmeStumm()}
   u.lang=v?v.lang.replace('_','-'):'en-GB';if(v)u.voice=v;u.rate=rate*TEMPI[ansage.tempo][1]
-  u.onstart=()=>{los=true};u.onend=()=>{if(!ende){ende=true;sayNext()}};u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))weg()}
+  u.onstart=()=>{los=true;if(kaputt)stimmeKaputt(kaputt.name)};u.onend=()=>{if(kaputt)stimmeKaputt(kaputt.name);if(!ende){ende=true;sayNext()}};u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))weg()}
   try{if(ss.paused)ss.resume();ss.speak(u)}catch{return weg()}
   setTimeout(()=>{if(los||ende||sid!==speechSerial)return;if(!ss.speaking&&!ss.pending)weg();else setTimeout(()=>{if(!los)weg()},2500)},3500)
  }
@@ -6522,7 +6522,7 @@ document.addEventListener('click',e=>{
 
 /* --- Stimme: beste englische Stimme des Geräts, Tempo und automatisches Vorlesen. Gilt für dieses Gerät, nicht je Tier. --- */
 const stimmKey='englishclub_stimme_v1',TEMPI=[['Langsam',.8],['Normal',1],['Zügig',1.2]],ansage={auto:true,tempo:1,name:''}
-let stummGesagt=false
+let stummGesagt=false,stumme=new Set /* Stimmen, die heute versagt haben, während die Standardstimme sprach */
 try{let x=JSON.parse(localStorage.getItem(stimmKey));if(x){ansage.auto=x.auto!==false;if(TEMPI[x.tempo])ansage.tempo=x.tempo;if(typeof x.name=='string')ansage.name=x.name}}catch{}
 /* Stimmen auf dem Gerät zuerst: Online-Stimmen schicken den Text an den Anbieter des Browsers. Dann passender Akzent, dann natürliche Stimmen; blecherne zuletzt. */
 const stimmNote=v=>(v.localService===false?0:300)+(/^en[-_]GB/i.test(v.lang)?100:0)+(/natural|neural|online/i.test(v.name)?60:0)+(/google/i.test(v.name)?50:0)+(/microsoft/i.test(v.name)?30:0)+(/daniel|serena|kate|oliver|libby|sonia|ryan|maisie|hazel|george|samantha/i.test(v.name)?20:0)-(/compact|espeak|festival|robot|multilingual/i.test(v.name)?50:0)
@@ -6535,6 +6535,7 @@ function stimmeStumm(){
  if(m){m.textContent=t+' Hilfe steht unter „Nichts zu hören?“.';$('dialog details').open=true;return}
  if(stummGesagt)return;stummGesagt=true;toast(t+' Hilfe: oben auf den Titel tippen, dann „Stimme und Ton“.')
 }
+function stimmeKaputt(name){stumme.add(name);let m=dlg.open&&dlg.dataset.art=='stimme'&&$('#stimmMsg');if(m)m.textContent='Die Stimme „'+name+'“ klappt auf diesem Gerät nicht. Du hörst die Standardstimme.'}
 function ansageMerken(){try{localStorage.setItem(stimmKey,JSON.stringify(ansage))}catch{}}
 function tonSeite(){
  let a=enStimmen(),da=a.some(v=>v.name==ansage.name)
@@ -6546,7 +6547,7 @@ function tonSeite(){
 function vorlesenSchalten(){ansage.auto=!ansage.auto;ansageMerken();if(!ansage.auto)stopAudio();tonSeite()}
 function sprechTempo(i){ansage.tempo=i;ansageMerken();tonSeite();stimmProbe()}
 function stimmWaehlen(i){ansage.name=enStimmen()[i]?.name||'';ansageMerken();stimmProbe()}
-function stimmProbe(){let m=$('#stimmMsg');if(!window.speechSynthesis){m.textContent='Dieser Browser kann nicht vorlesen.';return}m.textContent='';speak('Welcome to the English Club!')}
+function stimmProbe(){let m=$('#stimmMsg');if(!window.speechSynthesis){m.textContent='Dieser Browser kann nicht vorlesen.';return}m.textContent='';stumme.clear();speak('Welcome to the English Club!')}
 /* Manche Browser melden ihre Stimmen erst nach dem Start */
 enStimmen();try{speechSynthesis.addEventListener('voiceschanged',()=>{if(dlg.open&&dlg.dataset.art=='stimme'&&!$('#stimmWahl')&&enStimmen().length)tonSeite()})}catch{}
 
@@ -6743,6 +6744,7 @@ function gfSeite(){
 
 /* --- Version und Neuigkeiten: [Version, Datum, Text], Neues nach oben. Die Nummer ist dieselbe wie im VokabelTrainer (Anzahl der Zeilen in VT_NEU). --- */
 const NEU=[
+ [35,'2026-12-25','Klappt eine Stimme auf deinem Gerät nicht, merkt sich die App das und spricht sofort mit der Standardstimme weiter. Unter „Stimme und Ton“ steht dann ein Hinweis.'],
  [34,'2026-12-24','Mehr Ton: Tippen, Umdrehen, richtig und falsch klingen jetzt überall, und englische Wörter werden von allein vorgelesen. Unter „Stimme und Ton“ wählst du Stimme und Tempo oder schaltest alles aus. Deine eigenen Listen stehen jetzt auch im Menü neben dem Titel.'],
  [33,'2026-12-24','Neu rund um dein Tier: eine Boutique mit Mode und Boostern, Schatztruhen, die du mit Schlüsseln öffnest, 30 Alben mit 360 Karten und eine Modenschau mit einem neuen Motto für jeden Tag. Dein Gesamtstand bleibt gleich, auch wenn du Croissants ausgibst.'],
  [32,'2026-12-24','Der English Club hat einen neuen Aufbau mit drei Bereichen: Vokabeln, Grammatik und deine eigenen Listen. Am Ende jeder Unit wartet ein Paket mit elf Übungen. Neu sind auch Hörübungen für ähnliche Laute, Duelle, ein Lernstand mit deinen typischen Fehlern, Urkunden, Gastrunden und Töne.'],
