@@ -1,8 +1,9 @@
-// Prüft die Auswahl beim Öffnen der Webseite und den English Club (Ordner gelb/): beide Knöpfe, Tastatur, Wechsel zurück,
+// Prüft die Auswahl beim Öffnen der Webseite, den English Club (Ordner gelb/) und das HUD (gelb/#hud): alle Knöpfe, Tastatur, Wechsel zurück,
 // alle Kapitel, Übungsarten, Grammatikthemen und Texte des English Club, offline und getrennte Startseiten im Speicher.
-// Aufruf: node tests/auswahl.mjs
+// Aufruf: node tests/auswahl.mjs [chromium|firefox|webkit] [Ordner für Bilder]   (Standard: chromium)
+// Firefox und WebKit prüfen Auswahl, HUD und alle Ansichten. Handy-Tippen, Start ohne Internet und Update prüft Chromium, in echten Browsern tests/echt.mjs.
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url"; import { createRequire } from "node:module";
-const { chromium } = createRequire(import.meta.url)("playwright");
+const WAHL = process.argv.slice(2), ART = WAHL.find((x) => /^(?:chromium|firefox|webkit)$/.test(x)) || "chromium", BILDER = WAHL.find((x) => x !== ART), motor = createRequire(import.meta.url)("playwright")[ART];
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2" };
 let aus = false, stand = "a", langsam = 0; const fehlt = [];
@@ -16,18 +17,19 @@ const server = http.createServer((q, s) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const U = `http://127.0.0.1:${server.address().port}/`;
 const funde = []; const pruef = (ok, name) => { console.log((ok ? "OK    " : "FEHL  ") + name); if (!ok) funde.push(name); };
-const browser = await chromium.launch(); const jsFehler = [], fremd = new Set();
+const browser = await motor.launch(); const jsFehler = [], fremd = new Set();
 const neu = async (o) => { const c = await browser.newContext(o); const p = await c.newPage(); p.setDefaultTimeout(15000); p.on("pageerror", (e) => jsFehler.push(e.message)); p.on("request", (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(U)) fremd.add(r.url()); }); return p; };
 const breit = (p) => p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 
 try {
+  if (ART === "chromium") {
   const p = await neu({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await p.goto(U); await p.waitForSelector("#auswahl");
   pruef(await p.locator("#auswahl a").count() === 3 && !(await breit(p)), "Auswahl erscheint mit drei Fenstern");
-  if (process.argv[2]) await p.screenshot({ path: path.join(process.argv[2], "auswahl.png") });
+  if (BILDER) await p.screenshot({ path: path.join(BILDER, "auswahl.png") });
   await p.tap('#auswahl [data-design="gelb"]'); await p.waitForSelector(".course");
   pruef(new URL(p.url()).pathname === "/gelb/index.html", "Knopf „English Club“ öffnet den English Club");
-  if (process.argv[2]) { await p.evaluate(() => closeSheet()); await p.screenshot({ path: path.join(process.argv[2], "club.png") }); }
+  if (BILDER) { await p.evaluate(() => closeSheet()); await p.screenshot({ path: path.join(BILDER, "club.png") }); }
   await p.evaluate(() => { closeSheet(); home(); }); await p.tap(".zurAuswahl"); await p.waitForSelector("#auswahl"); pruef(true, "English Club: Knopf „Auswahl“ auf der Startseite führt zurück");
   await p.tap('#auswahl [data-design="gelb"]'); await p.waitForSelector(".course");
   await p.evaluate(() => { closeSheet(); profile(); }); await p.tap('button:has-text("Design wechseln")'); await p.waitForSelector("#auswahl");
@@ -51,13 +53,18 @@ try {
   // neue Version bei langsamem Netz: Die App kommt aus dem Speicher, die neue Version wird im Hintergrund geladen und gemeldet
   await p.goto(U + "gelb/index.html"); await p.waitForSelector(".course"); await p.waitForTimeout(800); pruef(await p.locator("#neuLeiste").count() === 0, "English Club: ohne neue Version keine Meldung");
   stand = "b"; langsam = 5000; await p.reload(); await p.waitForSelector(".course"); await p.waitForSelector("#neuLeiste"); langsam = 0;
-  if (process.argv[2]) await p.screenshot({ path: path.join(process.argv[2], "club_neue_version.png") });
+  if (BILDER) await p.screenshot({ path: path.join(BILDER, "club_neue_version.png") });
   await Promise.all([p.waitForNavigation(), p.tap('#neuLeiste button:has-text("Jetzt neu laden")')]); await p.waitForSelector(".course"); await p.waitForTimeout(500); pruef(await p.locator("#neuLeiste").count() === 0, "English Club: Leiste „Neue Version geladen“ erscheint und „Jetzt neu laden“ holt die neue Version");
+  }
 
   const t = await neu({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" });
-  await t.goto(U); await t.waitForSelector("#auswahl"); if (process.argv[2]) await t.screenshot({ path: path.join(process.argv[2], "auswahl_pc.png") });
+  await t.goto(U); await t.waitForSelector("#auswahl"); if (BILDER) await t.screenshot({ path: path.join(BILDER, "auswahl_pc.png") });
+  pruef(await t.evaluate(() => { const b = [...document.querySelectorAll("#auswahl img")]; return b.length === 3 && Promise.all(b.map((i) => i.decode())).then(() => true, () => false); }) && !(await breit(t)), "Auswahl mit drei Bildern");
+  // Safari springt mit Tab nur dann auf Links, wenn das im Mac so eingestellt ist
+  if (ART !== "webkit") {
   await t.keyboard.press("Tab"); await t.keyboard.press("Tab"); await t.keyboard.press("Tab"); await t.keyboard.press("Shift+Tab"); await t.keyboard.press("Enter"); await t.waitForSelector(".course");
   pruef(t.url().endsWith("/gelb/index.html"), "Tastatur: Tab und Enter bedienen die Auswahl");
+  }
 
   // HUD: gleicher Lernstand, Startbild verschwindet, Reaktor zeigt die echten Werte und liest den Bericht vor
   const h = await neu({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
@@ -65,10 +72,11 @@ try {
   await h.goto(U); await h.waitForSelector("#auswahl"); await h.click('#auswahl [data-design="hud"]'); await h.waitForSelector(".cockpit"); await h.waitForSelector("#hudStart", { state: "detached" });
   const hud = await h.evaluate(() => { closeSheet(); let laut = ""; const alt = speak; speak = (t) => (laut = t); document.querySelector(".kern2").click(); speak = alt; return { an: document.querySelectorAll(".cockpit .spule.an").length, spulen: document.querySelectorAll(".cockpit .spule").length, z: document.querySelector(".cockpit .z").textContent, punkte: document.querySelector(".mitte").innerText.includes("1.234"), laut, boot: document.documentElement.classList.contains("hudBoot") }; });
   pruef(hud.an === 6 && hud.spulen === 10 && hud.z === "64" && hud.punkte && /^Good .+words? /.test(hud.laut) && !hud.boot, "HUD: Reaktor mit dem Lernstand des English Club, Lagebericht auf Englisch " + JSON.stringify(hud));
+  pruef(await h.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((x) => /Orbitron|Rajdhani/.test(x.family) && x.status === "loaded").length >= 2 && getComputedStyle(document.documentElement).backgroundColor === "rgb(2, 8, 19)"; }), "HUD: Schriften und dunkler Hintergrund");
   const szene = (p) => p.evaluate(async () => { const c = document.getElementById("hudSzene"), b = () => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let s = 0, n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) { n++; s = (s * 31 + i + d[i]) % 1e9; } return [n, s]; }; const x = b(); await new Promise((r) => setTimeout(r, 500)); const y = b(); return { gemalt: x[0] > 500, bewegt: x[1] !== y[1] }; });
   const s1 = await szene(h); await h.emulateMedia({ reducedMotion: "reduce" }); await h.waitForTimeout(200); const s2 = await szene(h);
   pruef(s1.gemalt && s1.bewegt && s2.gemalt && !s2.bewegt, "HUD: Szene bewegt sich, bei „Bewegung reduzieren“ steht sie still " + JSON.stringify([s1, s2]));
-  if (process.argv[2]) await h.screenshot({ path: path.join(process.argv[2], "hud.png") });
+  if (BILDER) await h.screenshot({ path: path.join(BILDER, "hud.png") });
 
   const ansichten = async (name, adresse) => {
   const g = await neu({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" });
