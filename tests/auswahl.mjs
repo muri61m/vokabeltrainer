@@ -23,7 +23,7 @@ const breit = (p) => p.evaluate(() => document.documentElement.scrollWidth > inn
 try {
   const p = await neu({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await p.goto(U); await p.waitForSelector("#auswahl");
-  pruef(await p.locator("#auswahl a").count() === 2 && !(await breit(p)), "Auswahl erscheint mit zwei Fenstern");
+  pruef(await p.locator("#auswahl a").count() === 3 && !(await breit(p)), "Auswahl erscheint mit drei Fenstern");
   if (process.argv[2]) await p.screenshot({ path: path.join(process.argv[2], "auswahl.png") });
   await p.tap('#auswahl [data-design="gelb"]'); await p.waitForSelector(".course");
   pruef(new URL(p.url()).pathname === "/gelb/index.html", "Knopf „English Club“ öffnet den English Club");
@@ -42,6 +42,8 @@ try {
   aus = true;
   await p.goto(U); await p.waitForSelector("#auswahl"); pruef(await p.evaluate(() => [...document.querySelectorAll("#auswahl img")].every((i) => i.complete && i.naturalWidth)), "Offline: Auswahl samt Bildern");
   await p.tap('#auswahl [data-design="gelb"]'); await p.waitForSelector(".course"); pruef(true, "Offline: English Club");
+  pruef(await p.evaluate(() => !document.querySelector(".cockpit, .hudRing") && getComputedStyle(document.querySelector("header")).backgroundColor === "rgb(255, 204, 0)"), "English Club bleibt gelb");
+  await p.goto(U); await p.waitForSelector("#auswahl"); await p.tap('#auswahl [data-design="hud"]'); await p.waitForSelector(".cockpit"); pruef(await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check("700 20px Orbitron") && document.fonts.check("500 20px Rajdhani"); }), "Offline: HUD samt Schriften");
   await p.goto(U + "gelb/"); await p.waitForSelector(".course"); pruef(true, "Offline: gelb/ zeigt nicht das bisherige Design");
   await p.goto(U + "index.html"); await p.waitForSelector("#auswahl"); pruef(true, "App-Symbol und alte Lesezeichen (index.html): Auswahl erscheint");
   await p.goto(U + "index.html?direkt"); await p.waitForSelector("#splash"); pruef(await p.locator("#auswahl").count() === 0, "Offline: bisheriges Design");
@@ -54,11 +56,23 @@ try {
 
   const t = await neu({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" });
   await t.goto(U); await t.waitForSelector("#auswahl"); if (process.argv[2]) await t.screenshot({ path: path.join(process.argv[2], "auswahl_pc.png") });
-  await t.keyboard.press("Tab"); await t.keyboard.press("Tab"); await t.keyboard.press("Shift+Tab"); await t.keyboard.press("Enter"); await t.waitForSelector(".course");
-  pruef(t.url().includes("/gelb/"), "Tastatur: Tab und Enter bedienen die Auswahl");
+  await t.keyboard.press("Tab"); await t.keyboard.press("Tab"); await t.keyboard.press("Tab"); await t.keyboard.press("Shift+Tab"); await t.keyboard.press("Enter"); await t.waitForSelector(".course");
+  pruef(t.url().endsWith("/gelb/index.html"), "Tastatur: Tab und Enter bedienen die Auswahl");
 
+  // HUD: gleicher Lernstand, Startbild verschwindet, Reaktor zeigt die echten Werte und liest den Bericht vor
+  const h = await neu({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  await h.goto(U + "gelb/index.html"); await h.waitForSelector(".course"); await h.evaluate(() => { closeSheet(); p.daily = 64; p.points = 1234; save(); });
+  await h.goto(U); await h.waitForSelector("#auswahl"); await h.click('#auswahl [data-design="hud"]'); await h.waitForSelector(".cockpit"); await h.waitForSelector("#hudStart", { state: "detached" });
+  const hud = await h.evaluate(() => { closeSheet(); let laut = ""; const alt = speak; speak = (t) => (laut = t); document.querySelector(".kern2").click(); speak = alt; return { an: document.querySelectorAll(".cockpit .spule.an").length, spulen: document.querySelectorAll(".cockpit .spule").length, z: document.querySelector(".cockpit .z").textContent, punkte: document.querySelector(".mitte").innerText.includes("1.234"), laut, boot: document.documentElement.classList.contains("hudBoot") }; });
+  pruef(hud.an === 6 && hud.spulen === 10 && hud.z === "64" && hud.punkte && /^Good .+words? /.test(hud.laut) && !hud.boot, "HUD: Reaktor mit dem Lernstand des English Club, Lagebericht auf Englisch " + JSON.stringify(hud));
+  const szene = (p) => p.evaluate(async () => { const c = document.getElementById("hudSzene"), b = () => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let s = 0, n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) { n++; s = (s * 31 + i + d[i]) % 1e9; } return [n, s]; }; const x = b(); await new Promise((r) => setTimeout(r, 500)); const y = b(); return { gemalt: x[0] > 500, bewegt: x[1] !== y[1] }; });
+  const s1 = await szene(h); await h.emulateMedia({ reducedMotion: "reduce" }); await h.waitForTimeout(200); const s2 = await szene(h);
+  pruef(s1.gemalt && s1.bewegt && s2.gemalt && !s2.bewegt, "HUD: Szene bewegt sich, bei „Bewegung reduzieren“ steht sie still " + JSON.stringify([s1, s2]));
+  if (process.argv[2]) await h.screenshot({ path: path.join(process.argv[2], "hud.png") });
+
+  const ansichten = async (name, adresse) => {
   const g = await neu({ viewport: { width: 320, height: 640 }, serviceWorkers: "block" });
-  await g.goto(U + "gelb/index.html"); await g.waitForSelector(".course");
+  await g.goto(U + adresse); await g.waitForSelector(".course");
   const r = await g.evaluate(() => {
     const bad = [], sieh = (n) => { if (document.documentElement.scrollWidth > innerWidth) bad.push("zu breit: " + n); if (/undefined|NaN|\[object/.test(main.innerText)) bad.push("kaputter Text: " + n); if (!main.innerText.trim()) bad.push("leer: " + n); };
     for (let l = 0; l < 6; l++) { p.lv = l; for (let t = 0; t < 3; t++) { home(t); sieh("Start " + l + t); } pathway(); sieh("Lernweg " + l); contextTest(); sieh("Situation " + l); puzzles(); sieh("Satzbau " + l); }
@@ -72,7 +86,9 @@ try {
     banks.forEach((b, i) => { if (b.some(([q, a, h, o]) => !o.includes(a) || new Set(o).size !== o.length || q.split("_").length !== 2)) bad.push("Aufgabe ohne eindeutige Lösung: " + lessons[i][0]); });
     return { bad, karten: words.length, themen: lessons.length, aufgaben: banks.reduce((n, b) => n + b.length, 0) };
   });
-  pruef(r.karten > 5000 && r.themen === 48 && !r.bad.length, `English Club: ${r.karten} Karten, ${r.themen} Grammatikthemen mit ${r.aufgaben} Aufgaben, alle Ansichten fehlerfrei ${r.bad.slice(0, 10).join("; ")}`);
+  pruef(r.karten > 5000 && r.themen === 48 && !r.bad.length, `${name}: ${r.karten} Karten, ${r.themen} Grammatikthemen mit ${r.aufgaben} Aufgaben, alle Ansichten fehlerfrei ${r.bad.slice(0, 10).join("; ")}`);
+  };
+  await Promise.all([ansichten("English Club", "gelb/index.html"), ansichten("HUD", "gelb/index.html#hud")]);
   pruef(!jsFehler.length, "Keine Skriptfehler " + jsFehler.slice(0, 5).join("; "));
   pruef(!fehlt.length, "Alle Dateien vorhanden " + [...new Set(fehlt)].join(", "));
   pruef(!fremd.size, "Keine Anfragen an fremde Server " + [...fremd].slice(0, 3).join(", "));

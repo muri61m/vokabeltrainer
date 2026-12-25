@@ -1,6 +1,6 @@
 name: Echte Browser
 
-# Prüft beide Apps (VokabelTrainer und English Club) in echten, fertig installierten Browsern auf echten Betriebssystemen:
+# Prüft alle drei Designs (VokabelTrainer, English Club und HUD) in echten, fertig installierten Browsern auf echten Betriebssystemen:
 # Safari auf dem Mac, Safari auf dem iPhone (Simulator von Apple), Edge auf Windows, Chrome auf Android (Emulator von Google).
 # Die „Prüfung“ (pruefung.yml) nutzt dagegen Test-Nachbauten der Browser-Technik; beides zusammen deckt mehr ab.
 # Fehler der App → Meldung „Echte Browser: Fehler gefunden“ unter „Issues“ (Kennzeichnung „pruefung“).
@@ -11,6 +11,7 @@ on:
     paths:
       - index.html
       - gelb/index.html
+      - auswahl/**
       - sw.js
       - tests/echt.mjs
       - .github/workflows/echte_browser.yml
@@ -57,6 +58,13 @@ jobs:
       - name: Bild vom iPhone-Simulator
         if: always()
         run: mkdir -p ergebnis_bilder && xcrun simctl io "$GERAET" screenshot ergebnis_bilder/iphone_geraet.png || true
+      - name: Bilder ins Protokoll (nur Probe)
+        if: always()
+        shell: bash
+        run: |
+          cd ergebnis_bilder
+          for x in *HUD.png iphone_geraet.png; do sips -Z 1100 -s format jpeg -s formatOptions 70 "$x" --out "klein_${x%.png}.jpg" > /dev/null; done
+          for b in klein_*.jpg; do echo "BILD-ANFANG $b"; base64 < "$b" | tr -d "\r\n" | fold -w 4000; echo; echo "BILD-ENDE"; done
       - name: Ergebnis aufheben
         if: always()
         uses: actions/upload-artifact@v7
@@ -86,6 +94,12 @@ jobs:
           "$edge" --remote-debugging-port=9222 --user-data-dir="$(cygpath -w "$RUNNER_TEMP")\\edge" --no-first-run --no-default-browser-check --window-size=1280,900 --autoplay-policy=no-user-gesture-required about:blank > edge.txt 2>&1 &
           sleep 8
           node tests/echt.mjs "Edge (Windows)" cdp http://127.0.0.1:9222
+      - name: Bilder ins Protokoll (nur Probe)
+        if: always()
+        shell: bash
+        run: |
+          cd ergebnis_bilder
+          for b in *HUD.png; do echo "BILD-ANFANG $b"; base64 < "$b" | tr -d "\r\n" | fold -w 4000; echo; echo "BILD-ENDE"; done
       - name: Ergebnis aufheben
         if: always()
         uses: actions/upload-artifact@v7
@@ -142,6 +156,12 @@ jobs:
       - name: Bild vom Gerät
         if: always()
         run: mkdir -p ergebnis_bilder && "$ANDROID_HOME/platform-tools/adb" exec-out screencap -p > ergebnis_bilder/geraet.png || true
+      - name: Bilder ins Protokoll (nur Probe)
+        if: always()
+        shell: bash
+        run: |
+          cd ergebnis_bilder
+          for b in *HUD.png; do echo "BILD-ANFANG $b"; base64 < "$b" | tr -d "\r\n" | fold -w 4000; echo; echo "BILD-ENDE"; done
       - name: Ergebnis aufheben
         if: always()
         uses: actions/upload-artifact@v7
