@@ -2,6 +2,7 @@ name: Mac nachholen
 
 # GitHub hat für Safari oft keinen Mac frei. Dann startet der Teil „Safari“ gar nicht, und der Lauf „Echte Browser“ wird rot,
 # obwohl an der App nichts kaputt ist. Diese Aufgabe holt genau diesen Teil nach: bis zu dreimal, mit Pause dazwischen.
+# Dasselbe gilt, wenn der Prüfrechner mittendrin stehen bleibt (Zeitgrenze erreicht oder „kein Fehler der App nachgewiesen“).
 # Ein Teil, der wirklich gelaufen ist und Fehler gefunden hat, wird nicht wiederholt.
 on:
   workflow_run:
@@ -10,6 +11,7 @@ on:
 
 permissions:
   actions: write
+  checks: read
   contents: read
 
 concurrency:
@@ -34,6 +36,11 @@ jobs:
             jobs=$(gh api "$LAUF/jobs" --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")]')
             ohne=$(jq -r '[.[] | select((.steps | length) == 0) | .id] | first // empty' <<< "$jobs")
             if [ "$(jq length <<< "$jobs")" = 0 ]; then echo "::notice title=Nachgeholt::Alle echten Browser sind geprüft."; exit 0; fi
+            # „stehen geblieben“: Der Safari-Teil lief, aber der Prüfrechner antwortete nicht mehr
+            if [ -z "$ohne" ]; then
+              mac=$(jq -r '[.[] | select(.name | startswith("Safari")) | .id] | first // empty' <<< "$jobs")
+              if [ -n "$mac" ] && gh api "repos/$GITHUB_REPOSITORY/check-runs/$mac/annotations" --jq '.[] | "\(.title) \(.message)"' | grep -q 'kein Fehler der App\|has timed out\|exceeded the maximum execution time'; then ohne=$mac; fi
+            fi
             if [ -z "$ohne" ]; then echo "::notice title=Nichts nachzuholen::Alle Teile sind gelaufen. Rot ist hier ein echtes Ergebnis."; exit 0; fi
             [ "$versuch" = 1 ] || sleep 1200
             if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$STAND" ]; then echo "::notice title=Nicht nachgeholt::Es gibt schon einen neueren Stand."; exit 0; fi

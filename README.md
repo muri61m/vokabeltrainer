@@ -121,7 +121,7 @@ Die Sprachausgabe wird dabei simuliert: geprüft wird, was die App an das Gerät
 | `.github/workflows/pruefung.yml` | Zeitplan und Browser der Prüfung |
 | `.github/workflows/sprachpruefung.yml` | Zeitplan der Sprachprüfung (LanguageTool) |
 | `.github/workflows/echte_browser.yml` | Zeitplan und Geräte der Prüfung in echten Browsern |
-| `.github/workflows/mac_nachholen.yml` | holt den Safari-Teil nach, wenn GitHub keinen Mac frei hatte |
+| `.github/workflows/mac_nachholen.yml` | holt den Safari-Teil nach, wenn GitHub keinen Mac frei hatte oder der Prüf-Mac mittendrin stehen blieb |
 
 ## Quellen
 

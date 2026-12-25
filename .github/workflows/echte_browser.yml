@@ -31,7 +31,7 @@ jobs:
   safari:
     name: Safari (Mac und iPhone-Simulator)
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -54,8 +54,18 @@ jobs:
           xcrun simctl bootstatus "${geraet%% *}" -b
       - name: App in Safari auf dem iPhone prüfen
         if: always()
-        timeout-minutes: 25 # sonst 13 Minuten; am 25.12.2026 hing der Prüfrechner hier einmal
-        run: node tests/echt.mjs "Safari (iPhone)" seite "xcrun simctl openurl $GERAET"
+        timeout-minutes: 40 # sonst rund 10 Minuten
+        run: |
+          # Rückgabe 3: Der Simulator antwortet nicht mehr (der Prüf-Mac ist oft überlastet). Dann neu starten und einmal von vorn.
+          pruefe() { code=0; node tests/echt.mjs "Safari (iPhone)" seite "xcrun simctl openurl $GERAET" || code=$?; }
+          pruefe
+          if [ "$code" = 3 ]; then
+            echo "Zweiter Anlauf mit neu gestartetem Simulator"
+            xcrun simctl shutdown "$GERAET" || true
+            xcrun simctl bootstatus "$GERAET" -b
+            pruefe
+          fi
+          exit "$code"
       - name: Bild vom iPhone-Simulator
         if: always()
         run: mkdir -p ergebnis_bilder && xcrun simctl io "$GERAET" screenshot ergebnis_bilder/iphone_geraet.png || true

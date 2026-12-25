@@ -7,7 +7,7 @@
 //         node tests/echt.mjs <Name> seite "<Befehl, der eine Adresse im Browser öffnet>"   (z. B. "xcrun simctl openurl GERÄT")
 //           Ohne Fernsteuerung: Der Prüfserver hängt an die ausgelieferte Seite ein kleines Skript an, das die Prüfschritte
 //           abholt und ausführt. Tippen und Eingeben sind dabei nachgestellt. Die Dateien selbst bleiben unverändert.
-// Rückgabe: 0 = in Ordnung · 1 = Fehler in der App · 3 = Browser ließ sich nicht steuern (kein Fehler der App)
+// Rückgabe: 0 = in Ordnung · 1 = Fehler in der App · 3 = Browser ließ sich nicht steuern oder antwortet nicht mehr (kein Fehler der App nachgewiesen)
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,15 +20,23 @@ const [NAME, ART, ZIEL, EXTRA] = process.argv.slice(2);
 if (!NAME || !/^(webdriver|cdp|seite)$/.test(ART) || !ZIEL) { console.error("Aufruf siehe Dateikopf"); process.exit(3); }
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png", ".webp": "image/webp" };
 // Weg „seite“: Skript in der Seite holt Befehle ab (POST, damit der Offline-Dienst nichts zwischenspeichert) und schickt Ergebnisse zurück
-const HELFER = `<script>(async()=>{const ich=String(Math.random());for(;;){try{const r=await fetch("/__befehl",{method:"POST",body:ich});if(r.status!==200)continue;const b=await r.json();let a;try{a={r:await (0,eval)(b.code)}}catch(e){a={e:String((e&&e.stack)||e)}}await fetch("/__antwort",{method:"POST",body:JSON.stringify({id:b.id,...a})})}catch(_){await new Promise(r=>setTimeout(r,500))}}})()</` + `script>`;
-const post = { wartend: null, befehle: [], offen: new Map(), seite: "", neu: () => {} };
+// Geht unterwegs etwas verloren, wird es wiederholt: Die Seite meldet den letzten Befehl, der ankam, und schickt ihre Antwort, bis sie bestätigt ist
+const HELFER = `<script>(async()=>{const ich=String(Math.random()),kurz=()=>new Promise(r=>setTimeout(r,500));let letzte=0;for(;;){try{const r=await fetch("/__befehl",{method:"POST",body:ich+" "+letzte});if(r.status===410)return;if(r.status!==200)continue;const b=await r.json();letzte=b.id;let a;try{a={r:await (0,eval)(b.code)}}catch(e){a={e:String((e&&e.stack)||e)}}for(let n=0;n<100;n++){try{if((await fetch("/__antwort",{method:"POST",body:JSON.stringify({id:b.id,...a})})).ok)break}catch(_){}await kurz()}}catch(_){await kurz()}}})()</` + `script>`;
+const post = { wartend: null, befehle: [], offen: new Map(), unterwegs: null, seite: "", alt: new Set(), neu: () => {} };
 const lies = (q) => new Promise((r) => { let b = ""; q.on("data", (c) => (b += c)); q.on("end", () => r(b)); });
-const gib = () => { if (post.wartend && post.befehle.length) { const s = post.wartend; post.wartend = null; s.writeHead(200, { "Content-Type": "application/json" }); s.end(JSON.stringify(post.befehle.shift())); } };
+const gib = () => { if (post.wartend && post.befehle.length) { const s = post.wartend; post.wartend = null; s.writeHead(200, { "Content-Type": "application/json" }); s.end(JSON.stringify(post.unterwegs = post.befehle.shift())); } };
+const seiteWeg = () => { if (post.seite) post.alt.add(post.seite); post.seite = ""; const u = post.unterwegs, o = u && post.offen.get(u.id); post.unterwegs = null; if (o) { post.offen.delete(u.id); o({ e: "Die Seite wurde neu geladen, bevor sie geantwortet hat" }); } };
 const server = http.createServer(async (q, s) => {
   if (ART === "seite" && q.method === "POST") {
     const b = await lies(q);
-    if (q.url === "/__befehl") { if (b !== post.seite) { post.seite = b; post.neu(); } if (post.wartend) { post.wartend.writeHead(204); post.wartend.end(); } post.wartend = s; setTimeout(() => { if (post.wartend === s) { post.wartend = null; s.writeHead(204); s.end(); } }, 20000); gib(); return; }
-    if (q.url === "/__antwort") { const a = JSON.parse(b), o = post.offen.get(a.id); if (o) { post.offen.delete(a.id); o(a); } s.writeHead(204); s.end(); return; }
+    if (q.url === "/__befehl") {
+      const [ich, letzte] = b.split(" ");
+      if (post.alt.has(ich)) { s.writeHead(410); s.end(); return; }
+      if (ich !== post.seite) { seiteWeg(); post.seite = ich; post.neu(); }
+      else if (post.unterwegs && Number(letzte) < post.unterwegs.id) { post.befehle.unshift(post.unterwegs); post.unterwegs = null; } // kam nicht an
+      if (post.wartend) { post.wartend.writeHead(204); post.wartend.end(); } post.wartend = s; setTimeout(() => { if (post.wartend === s) { post.wartend = null; s.writeHead(204); s.end(); } }, 20000); gib(); return;
+    }
+    if (q.url === "/__antwort") { const a = JSON.parse(b), o = post.offen.get(a.id); if (post.unterwegs && post.unterwegs.id === a.id) post.unterwegs = null; if (o) { post.offen.delete(a.id); o(a); } s.writeHead(204); s.end(); return; }
   }
   const f = path.join(ROOT, decodeURIComponent(new URL(q.url, "http://x").pathname).replace(/^\/+/, "") || "index.html");
   if (!f.startsWith(ROOT + path.sep) || !TYPES[path.extname(f)] || !fs.existsSync(f)) { s.writeHead(404); s.end(); return; }
@@ -77,14 +85,18 @@ async function cdp() {
     type: async (sel, text) => { await tap(sel); await ruf("Input.insertText", { text }); }, shot: async () => Buffer.from((await ruf("Page.captureScreenshot", { format: "png" })).data, "base64"), ende: async () => ws.close() };
 }
 
+// Antwortet die Seite gar nicht mehr, ist jeder weitere Schritt sinnlos: Lauf beenden, der Ablauf auf GitHub startet den Simulator neu und beginnt von vorn
+const GEDULD = Number(process.env.GEDULD || 240000);
+const geraetWeg = () => { console.log(`::error title=${NAME}: Prüfgerät antwortet nicht mehr (kein Fehler der App nachgewiesen)::Seit ${Math.round(GEDULD / 1000)} Sekunden keine Antwort, zuletzt erledigt: ${results.length ? results[results.length - 1].name : "nichts"}`); process.exit(3); };
 async function seite() {
   let nr = 0; const neueSeite = (ms) => new Promise((r, x) => { const uhr = setTimeout(() => x(new Error("Die App hat sich im Browser nicht gemeldet")), ms); post.neu = () => { clearTimeout(uhr); post.neu = () => {}; r(); }; });
-  const mach = (fn, arg) => new Promise((r, x) => { const id = ++nr, uhr = setTimeout(() => { post.offen.delete(id); x(new Error("Zeitüberschreitung in der Seite")); }, 400000); post.offen.set(id, (a) => { clearTimeout(uhr); a.e ? x(new Error("Seite: " + a.e.slice(0, 400))) : r(a.r); }); post.befehle.push({ id, code: `(${fn})(${JSON.stringify(arg === undefined ? null : arg)})` }); gib(); });
-  return { info: "gesteuert über die Seite", goto: async (u) => { const da = neueSeite(120000), [c, ...a] = ZIEL.split(" "); const k = spawn(c, [...a, u], { stdio: "ignore", detached: true }); k.on("error", () => {}); k.unref(); await da; },
-    reload: async () => { const da = neueSeite(120000); await mach(() => { setTimeout(() => location.reload(), 50); }); await da; }, eval: mach,
-    wechsel: async (u) => { const da = neueSeite(120000); await mach((u) => { setTimeout(() => { location.href = u; }, 50); }, u); await da; },
+  const mach = (fn, arg) => new Promise((r, x) => { const id = ++nr, uhr = setTimeout(geraetWeg, GEDULD); post.offen.set(id, (a) => { clearTimeout(uhr); a.e ? x(new Error("Seite: " + a.e.slice(0, 400))) : r(a.r); }); post.befehle.push({ id, code: `(${fn})(${JSON.stringify(arg === undefined ? null : arg)})` }); gib(); });
+  const wechselt = (fn, arg) => mach(fn, arg).catch((e) => { if (!/neu geladen/.test(e.message)) throw e; }); // hier ist der Seitenwechsel gewollt
+  return { info: "gesteuert über die Seite", goto: async (u) => { seiteWeg(); const da = neueSeite(120000), [c, ...a] = ZIEL.split(" "); const k = spawn(c, [...a, u], { stdio: "ignore", detached: true }); k.on("error", () => {}); k.unref(); await da; },
+    reload: async () => { const da = neueSeite(120000); await wechselt(() => { setTimeout(() => location.reload(), 50); }); await da; }, eval: mach,
+    wechsel: async (u) => { const da = neueSeite(120000); await wechselt((u) => { setTimeout(() => { location.href = u; }, 50); }, u); await da; },
     tap: (sel) => mach((s) => { const e = document.querySelector(s); e.scrollIntoView({ block: "center" }); e.click(); }, sel),
-    tapLink: async (sel) => { const da = neueSeite(120000); await mach((s) => { const e = document.querySelector(s); setTimeout(() => e.click(), 50); }, sel); await da; },
+    tapLink: async (sel) => { const da = neueSeite(120000); await wechselt((s) => { const e = document.querySelector(s); setTimeout(() => e.click(), 50); }, sel); await da; },
     type: (sel, text) => mach(([s, t]) => { const e = document.querySelector(s); e.focus(); if (!document.execCommand("insertText", false, t)) { e.value = t; e.dispatchEvent(new Event("input", { bubbles: true })); } }, [sel, text]),
     shot: async () => { throw new Error("kein Bild"); }, ende: async () => {} };
 }
