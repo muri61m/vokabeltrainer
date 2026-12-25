@@ -437,7 +437,7 @@ node tests/club_inhalt.mjs            # alle Funde in den Texten des English Clu
 
 **Fehlalarm:** den Text unverändert lassen.
 - Fund aus `tests/club_inhalt.mjs`: in `tests/club_geprueft.json` eintragen. Unter `texte` mit `regel` (Überschrift der Liste, zum Beispiel „Übersetzung“), `text` (genau wie hinter „Text:“ in der Ausgabe) und `grund`; ein richtiges Wort, das den Wortlisten fehlt, unter `woerter` mit `wort` und `grund`.
-- Hinweis von LanguageTool: den Eintrag vom Zeilenende der Meldung mit `grund` in `tests/sprachpruefung_club_bekannt.json` unter `bekannt` anfügen.
+- Hinweis von LanguageTool: den Eintrag vom Zeilenende der Meldung mit `grund` in `tests/sprachpruefung_club_bekannt.json` unter `bekannt` anfügen. Die Liste `namen` darin (Eigennamen der App wie „HUD“) nicht ändern.
 - Beide Dateien müssen gültiges JSON bleiben. `tests/club_woerter.txt` nicht ändern.
 
 **Nie wieder:** Den alten, falschen Text in `tests/club_geprueft.json` unter `nieWieder` eintragen: `{"text": "falscher Ausschnitt", "anlass": "TT.MM.JJJJ, Meldung #NR"}`. Es gelten dieselben Regeln wie bei `VT_NIE_WIEDER` (mindestens 8 Zeichen, nichts löschen). Hier auch bei der deutschen Seite einer Karte.

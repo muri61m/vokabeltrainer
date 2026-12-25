@@ -85,9 +85,11 @@ if (NUR_TEXTE) process.exit(0);
 let cfg;
 try { cfg = JSON.parse(fs.readFileSync(BEKANNT_DATEI, "utf8")); } catch (e) { fehler("tests/sprachpruefung_bekannt.json nicht lesbar: " + e.message); }
 const aus = cfg.abgeschaltet || {};
-if (CLUB) try { cfg.bekannt = JSON.parse(fs.readFileSync(CLUB_BEKANNT, "utf8")).bekannt; } catch (e) { fehler("tests/sprachpruefung_club_bekannt.json nicht lesbar: " + e.message); }
+if (CLUB) try { ({ bekannt: cfg.bekannt, namen: cfg.namen } = JSON.parse(fs.readFileSync(CLUB_BEKANNT, "utf8"))); } catch (e) { fehler("tests/sprachpruefung_club_bekannt.json nicht lesbar: " + e.message); }
 const schluessel = (f) => [f.sprache, f.regel, f.text, f.stelle].join("\u0000");
 const bekannt = new Map((cfg.bekannt || []).map((b) => [schluessel(b), b]));
+// „namen“: Eigennamen der App (z. B. „HUD“), die das Wörterbuch nicht kennt. Gilt nur für die Rechtschreibregel und genau dieses Wort, alle anderen Regeln prüfen den Text weiter
+const istName = (f) => f.regel === "GERMAN_SPELLER_RULE" && Object.hasOwn(cfg.namen || {}, f.stelle);
 
 // 3. LanguageTool fragen: Texte als Absätze bündeln, Fundstellen danach dem einzelnen Text zuordnen
 async function frage(lang, teil) {
@@ -147,7 +149,7 @@ const sek = Math.round((Date.now() - t0) / 1000);
 
 // 4. Abgleich mit den bekannten Fehlalarmen
 funde.sort((a, b) => (a.sprache + a.regel + a.text).localeCompare(b.sprache + b.regel + b.text));
-const neu = funde.filter((f) => !bekannt.has(schluessel(f)));
+const neu = funde.filter((f) => !bekannt.has(schluessel(f)) && !istName(f));
 const gefunden = new Set(funde.map(schluessel));
 const erledigt = [...bekannt.values()].filter((b) => !gefunden.has(schluessel(b)));
 fs.mkdirSync(AUS, { recursive: true });
