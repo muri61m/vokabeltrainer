@@ -6913,6 +6913,7 @@ function gfSeite(){
 
 /* --- Version und Neuigkeiten: [Version, Datum, Text], Neues nach oben. Die Nummer ist dieselbe wie im VokabelTrainer (Anzahl der Zeilen in VT_NEU). --- */
 const NEU=[
+ [37,'2026-12-25','HUD: Die bewegte Szene im Hintergrund ist jetzt auch auf Android-Geräten zu sehen, auf denen sie bisher fehlte.'],
  [36,'2026-12-25','Neues Design „HUD“: der English Club als leuchtendes Cockpit. Tippe auf den Reaktor, dann hörst du deinen Lagebericht auf Englisch. Du findest es in der Auswahl beim Öffnen. Dein Lernstand gilt in beiden Ansichten: im gelben English Club und hier.'],
  [35,'2026-12-25','Klappt eine Stimme auf deinem Gerät nicht, merkt sich die App das und spricht sofort mit der Standardstimme weiter. Unter „Stimme und Ton“ steht dann ein Hinweis.'],
  [34,'2026-12-24','Mehr Ton: Tippen, Umdrehen, richtig und falsch klingen jetzt überall, und englische Wörter werden von allein vorgelesen. Unter „Stimme und Ton“ wählst du Stimme und Tempo oder schaltest alles aus. Deine eigenen Listen stehen jetzt auch im Menü neben dem Titel.'],
@@ -7494,7 +7495,8 @@ if(webseite&&'serviceWorker' in navigator){navigator.serviceWorker.register('../
 /* Bewegte Szene hinter der Oberfläche, wie der Blick aus einem Helm: Flug über ein Raster, Lichtspuren, laufende Skalen und ein Zielring, der Drohnen verfolgt.
    Reiner Schmuck: ein Canvas mit höchstens 30 Bildern je Sekunde, Pause im Hintergrund, Standbild bei „Bewegung reduzieren“. In Übungen dunkler als im Cockpit. */
 if(HUD)(()=>{
- let c=document.createElement('canvas'),g=c.getContext('2d'),ruhe=matchMedia('(prefers-reduced-motion:reduce)'),w=0,h=0,zx=0,zy=0,nx=0,ny=0,mx=0,my=0,zuletzt=0,kraft=0,ziel=0,seit=0,ringX=0,ringY=0
+ /* Auf Android malt der Prozessor statt der Grafikkarte: Mit ihr blieb die Szene auf manchen Geräten unsichtbar (gemessen mit Chrome 113) */
+ let c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:/Android/.test(navigator.userAgent)}),ruhe=matchMedia('(prefers-reduced-motion:reduce)'),w=0,h=0,zx=0,zy=0,nx=0,ny=0,mx=0,my=0,zuletzt=0,kraft=0,ziel=0,seit=0,ringX=0,ringY=0
  if(!g)return
  c.id='hudSzene';c.setAttribute('aria-hidden','true');document.body.prepend(c)
  let rnd=(a,b)=>a+Math.random()*(b-a),spuren=Array.from({length:54},()=>({x:rnd(-1,1),y:rnd(-1,1),z:rnd(.1,1)})),drohnen=[0,1,2].map(i=>({p:i*2.1,v:.16+i*.05,r:15+i*4}))
