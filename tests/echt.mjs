@@ -386,6 +386,27 @@ await schritt("HUD: Karten und Antworten", async () => {
 });
 await schritt("HUD: Ansichten und Übungen", async () => { await d.eval(() => { if (dlg.open) closeSheet(); }); await alleAnsichten("HUD"); });
 await d.eval(() => { stopAudio(); if (dlg.open) closeSheet(); home(0); scrollTo(0, 0); }).catch(() => {}); await warte(2500); await bild(" HUD");
+await schritt("Diagnose", async () => {
+  await wechsel(URL_HUD); await clubBereit(); await clubHorchen(); await d.eval(() => { if (dlg.open) closeSheet(); }); await warte(6000);
+  const r = await d.eval(async () => {
+    const ruhe = (ms) => new Promise((r) => setTimeout(r, ms)), c = document.getElementById("hudSzene"), g = c.getContext("2d"), o = {};
+    const voll = (g, c) => { const w = g.getImageData(0, 0, c.width, c.height).data; let n = 0, m = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) { n++; if (w[i] > m) m = w[i]; } return n + "/" + m; };
+    o.masse = [innerWidth, innerHeight, devicePixelRatio, c.width, c.height, JSON.stringify(c.getBoundingClientRect())].join(" "); o.lost = g.isContextLost ? g.isContextLost() : "?"; o.attr = JSON.stringify(g.getContextAttributes ? g.getContextAttributes() : {}); o.trafo = String(g.getTransform()); o.alpha = g.globalAlpha + " " + g.globalCompositeOperation;
+    o.ereignis = []; for (const e of ["contextlost", "contextrestored"]) c.addEventListener(e, () => o.ereignis.push(e));
+    const P = CanvasRenderingContext2D.prototype, altS = P.stroke, altC = P.clearRect; let str = 0, bilder = 0, farben = []; P.stroke = function () { if (this === g) { str++; if (farben.length < 6 && str % 40 === 1) farben.push(this.strokeStyle + " " + this.lineWidth); } return altS.call(this); }; const vorher = []; P.clearRect = function (...a) { if (this === g) { bilder++; if (vorher.length < 4) vorher.push(voll(g, c)); } return altC.apply(this, a); };
+    const t0 = performance.now(); await ruhe(5000); o.bilder = bilder + " in " + Math.round(performance.now() - t0) + " ms"; o.striche = str; o.farben = farben; o.vorLoeschen = vorher; P.stroke = altS; P.clearRect = altC; o.jetzt = voll(g, c);
+    const probe = (b, h, opt, name) => { const x = document.createElement("canvas"); x.width = b; x.height = h; const y = x.getContext("2d", opt); const t = performance.now(); y.strokeStyle = "rgba(0,240,255,0.5)"; for (let i = 0; i < 300; i++) { y.beginPath(); y.moveTo(0, i * 2); y.lineTo(b, i * 2.5); y.stroke(); } const z = voll(y, x); o[name] = z + " " + Math.round(performance.now() - t) + " ms"; };
+    probe(200, 200, {}, "klein"); probe(c.width, c.height, {}, "gross"); probe(c.width, c.height, { willReadFrequently: true }, "grossSoftware");
+    // Teile der Szene einzeln auf einer eigenen Fläche: Welcher Befehl löscht oder verschluckt das Bild?
+    const teil = (name, fn) => { const x = document.createElement("canvas"); x.width = c.width; x.height = c.height; const y = x.getContext("2d"); y.setTransform(1.5, 0, 0, 1.5, 0, 0); y.strokeStyle = "rgba(0,240,255,0.5)"; fn(y); o[name] = voll(y, x); };
+    teil("bogen", (y) => { y.beginPath(); y.ellipse(200, 300, 150, 300, 0, -0.75, 0.75); y.stroke(); }); teil("strichel", (y) => { y.setLineDash([20, 15]); y.beginPath(); y.arc(200, 300, 30, 0, 7); y.stroke(); }); teil("gross2", (y) => { y.save(); y.translate(200, 500); y.rotate(0.03); for (let i = 1; i < 16; i++) { y.beginPath(); y.moveTo(-600, 380 / i); y.lineTo(600, 380 / i); y.stroke(); } y.restore(); });
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#f00"; g.fillRect(0, 0, 50, 50); o.rot = voll(g, c); g.restore();
+    const gl = document.createElement("canvas").getContext("webgl"), x = gl && gl.getExtension("WEBGL_debug_renderer_info"); o.grafik = gl ? gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : "kein WebGL"; o.fehler = window.__fehler; o.speicher = navigator.deviceMemory + " GB, " + navigator.hardwareConcurrency + " Kerne";
+    return o;
+  });
+  for (const [k, v] of Object.entries(r)) note("INFO", "Diagnose " + k, typeof v === "string" ? v : JSON.stringify(v));
+  await bild(" Diagnose");
+});
 // Alle Designs ohne Internet: Der Prüfserver wird wirklich abgeschaltet
 await schritt("Offline", async () => {
   const sw = await d.eval(async () => {
