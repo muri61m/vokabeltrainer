@@ -394,24 +394,19 @@ await schritt("HUD: Karten und Antworten", async () => {
 });
 await schritt("HUD: Ansichten und Übungen", async () => { await d.eval(() => { if (dlg.open) closeSheet(); }); await alleAnsichten("HUD"); });
 await d.eval(() => { stopAudio(); if (dlg.open) closeSheet(); home(0); scrollTo(0, 0); }).catch(() => {}); await warte(2500); await bild(" HUD");
-await bild(" HUD Ende");
-const foto = async (n) => { await bild(" " + n); if (process.platform === "darwin") await new Promise((r) => { const k = spawn("screencapture", ["-x", path.join(ROOT, "ergebnis_bilder", "schirm_" + n.replace(/\W+/g, "_") + ".png")], { stdio: "inherit" }); k.on("close", r); k.on("error", r); }); };
-const lage = (n) => d.eval(async (n) => {
-  const o = { n }, ruhe = (ms) => new Promise((r) => setTimeout(r, ms)), c = document.getElementById("hudSzene"); let f = 0, an = true; const z = () => { f++; if (an) requestAnimationFrame(z); }; requestAnimationFrame(z); const t0 = document.timeline && document.timeline.currentTime, p0 = performance.now(); await ruhe(1000); an = false;
-  o.bilder = f; o.zeitleiste = document.timeline ? Math.round(document.timeline.currentTime - t0) + " von " + Math.round(performance.now() - p0) : "?"; o.sicht = document.visibilityState + " fokus " + document.hasFocus(); o.fenster = [innerWidth, innerHeight, outerWidth, outerHeight, devicePixelRatio].join(" "); o.gr = window.__gr;
-  o.still = matchMedia("(prefers-reduced-motion:reduce)").matches; if (c) { o.flaeche = [c.width, c.height, JSON.stringify(c.getBoundingClientRect())].join(" "); try { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) m++; o.punkte = m; } catch (e) { o.punkte = e.name + ": " + e.message; } }
-  o.mitte = [[0.5, 0.05], [0.5, 0.4], [0.5, 0.8]].map(([x, y]) => { const e = document.elementFromPoint(innerWidth * x, innerHeight * y); return e ? e.tagName + "." + e.className + "#" + e.id : "-"; }); o.stil = ["header", "main", "#top", ".cockpit", ".bruecke", ".cockpit .primary", "#hudStart"].map((s) => { const e = document.querySelector(s); if (!e) return s + " fehlt"; const k = getComputedStyle(e), r = e.getBoundingClientRect(); return `${s} deckung ${k.opacity} ${k.visibility} ${k.animationName} ${Math.round(r.top)}/${Math.round(r.height)}`; }); o.klassen = document.documentElement.className + "|" + document.querySelector("main").className; return o;
+const NAME_DIAG = process.argv[2] || "";
+const D3 = async (n) => d.eval(async (n) => {
+  const ruhe = (ms) => new Promise((r) => setTimeout(r, ms)), lies = (c) => { try { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) m++; return m; } catch (e) { return e.name; } };
+  const c = document.getElementById("hudSzene"), o = { n }, k = window.__k || []; o.bilder = k.length; o.kraft = k.length ? [k[0], k[Math.floor(k.length / 2)], k[k.length - 1]] : 0; o.ereignis = window.__ev; if (c) { o.punkte = [lies(c)]; for (let i = 0; i < 3; i++) { await ruhe(1500); o.punkte.push(lies(c)); } }
+  for (const [nn, w] of [["eigen", undefined], ["eigenSoftware", { willReadFrequently: true }]]) { const x = document.createElement("canvas"); x.width = 300; x.height = 200; const g = x.getContext("2d", w); g.fillStyle = "red"; g.fillRect(0, 0, 200, 100); o[nn] = lies(x); }
+  return o;
 }, n);
-const zeig = (o) => { for (const [k, v] of Object.entries(o)) note("INFO", `Diagnose ${o.n} ${k}`, typeof v === "string" ? v : JSON.stringify(v)); };
 await schritt("Diagnose", async () => {
-  await foto("1 VokabelTrainer"); await wechsel(URL_CLUB); await clubBereit(); await d.eval(() => { if (dlg.open) closeSheet(); }); await warte(1500); await foto("2 gelb"); zeig(await lage("gelb"));
-  await wechsel(URL_APP); await warte(1500); await wechsel(URL_HUD); await clubBereit(); await foto("3 HUD sofort"); await d.eval(() => { if (dlg.open) closeSheet(); }); zeig(await lage("hud1")); await warte(4000); await foto("4 HUD ruhig"); zeig(await lage("hud2"));
-  await d.eval(() => { dispatchEvent(new Event("resize")); }); await warte(1500); zeig(await lage("groesse")); await foto("5 nach Groesse");
-  await d.eval(() => { document.getElementById("hudSzene").style.display = "none"; }); await warte(800); await foto("6 ohne Szene");
-  await d.eval(() => { const s = document.createElement("style"); s.textContent = "*,*::before,*::after{backdrop-filter:none!important}"; document.head.append(s); }); await warte(800); await foto("7 ohne Unschaerfe");
-  await d.eval(() => { const s = document.createElement("style"); s.textContent = "*,*::before,*::after{animation:none!important}"; document.head.append(s); }); await warte(800); await foto("8 ohne Bewegung");
-  await d.eval(() => { const s = document.createElement("style"); s.textContent = "*,*::before,*::after{clip-path:none!important;filter:none!important}"; document.head.append(s); }); await warte(800); await foto("9 ohne Schnitt");
-  await d.eval(() => { document.getElementById("hudStil").media = "not all"; }); await warte(800); await foto("A ohne HUD-Stil");
+  const zeig = (o) => note("INFO", `Diagnose ${o.n}`, JSON.stringify(o));
+  await bild(" 1 VokabelTrainer"); await wechsel(URL_APP.replace(/[^/]*$/, "") + "probe.html"); await warte(1500); await d.eval(() => { const g = document.getElementById("p").getContext("2d"); g.fillStyle = "green"; g.fillRect(0, 0, 300, 200); }); await warte(1000); await bild(" 2 ohne App"); zeig(await D3("ohne App"));
+  await wechsel(URL_CLUB); await clubBereit(); await d.eval(() => { if (dlg.open) closeSheet(); }); await warte(1500); await bild(" 3 gelb"); zeig(await D3("gelb"));
+  const arten = /Mac/.test(NAME_DIAG) ? ["", "software"] : ["", "software", "voll", "einfach", "ohneStrichel", "ohneBogen", "spaet", "direkt", "nochmal"];
+  for (const v of arten) { await d.eval((v) => { sessionStorage.__v = v; }, v); await wechsel(URL_APP); await warte(1500); await wechsel(URL_HUD); await clubBereit(); await d.eval(() => { if (dlg.open) closeSheet(); }); await warte(v === "spaet" ? 13000 : 8000); await bild(" 4 HUD " + (v || "original")); zeig(await D3("HUD " + (v || "original"))); }
 });
 // Alle Designs ohne Internet: Der Prüfserver wird wirklich abgeschaltet
 await schritt("Offline", async () => {
