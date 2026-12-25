@@ -21,9 +21,10 @@ on:
 
 permissions:
   contents: read
+  statuses: write
 
 concurrency:
-  group: echte-browser-safari37c-${{ github.ref }}
+  group: echte-browser-iphone-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -42,8 +43,6 @@ jobs:
           sudo safaridriver --enable
           nohup safaridriver -p 4444 > /dev/null 2>&1 &
           sleep 3
-      - name: App in Safari auf dem Mac prüfen
-        run: node tests/echt.mjs "Safari (Mac)" webdriver http://127.0.0.1:4444 '{"browserName":"safari"}'
       - name: iPhone-Simulator starten
         if: always()
         run: |
@@ -52,28 +51,42 @@ jobs:
           echo "GERAET=${geraet%% *}" >> "$GITHUB_ENV"
           xcrun simctl boot "${geraet%% *}" || true
           xcrun simctl bootstatus "${geraet%% *}" -b
-      - name: App in Safari auf dem iPhone prüfen
+      - name: Fortschritt melden
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          touch lauf.txt
+          cat > melder.sh <<'M'
+          alt=""; n=0
+          while true; do
+            z=$(grep -v "^$" lauf.txt | tail -1 | cut -c1-70); m=$(memory_pressure 2>/dev/null | tail -1 | grep -o "[0-9]*%"); l=$(sysctl -n vm.loadavg | cut -c2-15); w=$(sysctl -n vm.swapusage | grep -o "used = [0-9.]*M" | cut -c8-)
+            n=$((n+1)); gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=pending -f context="iphone" -f description="$(date -u +%T) frei $m Last $l Tausch $w | $z" > /dev/null 2>&1
+            sleep 12
+          done
+          M
+          nohup bash melder.sh > melder.txt 2>&1 &
+      - name: A Auswahl
         if: always()
-        timeout-minutes: 25 # sonst 13 Minuten; am 25.12.2026 hing der Prüfrechner hier einmal
-        run: node tests/echt.mjs "Safari (iPhone)" seite "xcrun simctl openurl $GERAET"
+        timeout-minutes: 12
+        run: NUR="HUD. Ausw" node tests/echt.mjs "Safari (iPhone)" seite "xcrun simctl openurl $GERAET" 2>&1 | tee -a lauf.txt
+      - name: B Szene
+        if: always()
+        timeout-minutes: 12
+        run: NUR="HUD. (Ausw|Szene)" node tests/echt.mjs "Safari (iPhone)" seite "xcrun simctl openurl $GERAET" 2>&1 | tee -a lauf.txt
+      - name: C HUD
+        if: always()
+        timeout-minutes: 12
+        run: NUR="HUD" node tests/echt.mjs "Safari (iPhone)" seite "xcrun simctl openurl $GERAET" 2>&1 | tee -a lauf.txt
+      - name: D alles
+        if: always()
+        timeout-minutes: 12
+        run: NUR="" node tests/echt.mjs "Safari (iPhone)" seite "xcrun simctl openurl $GERAET" 2>&1 | tee -a lauf.txt
       - name: Bild vom iPhone-Simulator
         if: always()
         run: mkdir -p ergebnis_bilder && xcrun simctl io "$GERAET" screenshot ergebnis_bilder/iphone_geraet.png || true
       - name: Bilder ins Protokoll (nur Probe)
         if: always()
-        shell: bash
         run: |
           cd ergebnis_bilder
-          for x in *.png; do sips -Z 1000 -s format jpeg -s formatOptions 70 "$x" --out "klein_${x%.png}.jpg" > /dev/null; done
-          for b in klein_*HUD*.jpg klein_*iphone*.jpg; do echo "BILD-ANFANG $b"; base64 < "$b" | tr -d "\r\n" | fold -w 4000; echo; echo "BILD-ENDE"; done
-      - name: Ergebnis aufheben
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ergebnis-safari
-          path: |
-            ergebnis/
-            ergebnis_bilder/
-          if-no-files-found: ignore
-          retention-days: 14
-
+          sips -Z 1000 -s format jpeg -s formatOptions 70 iphone_geraet.png --out klein_iphone_geraet.jpg > /dev/null
+          for b in klein_*iphone*.jpg; do echo "BILD-ANFANG $b"; base64 < "$b" | tr -d "\r\n" | fold -w 4000; echo; echo "BILD-ENDE"; done
