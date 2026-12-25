@@ -54,6 +54,7 @@ jobs:
           xcrun simctl bootstatus "${geraet%% *}" -b
       - name: App in Safari auf dem iPhone prüfen
         if: always()
+        timeout-minutes: 25 # sonst 13 Minuten; am 25.12.2026 hing der Prüfrechner hier einmal
         run: node tests/echt.mjs "Safari (iPhone)" seite "xcrun simctl openurl $GERAET"
       - name: Bild vom iPhone-Simulator
         if: always()
