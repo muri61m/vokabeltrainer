@@ -22,7 +22,7 @@ Es gibt vier Arten von Meldungen unter „Issues“:
 
 | Kennzeichnung | Wer legt sie an | Inhalt |
 |---|---|---|
-| `pruefung` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „Automatische Prüfung …“: Funde der Prüfung in sechs Browsern samt Selbsttest. Titel „Sprachprüfung (LanguageTool) …“: Hinweise der zweiten, unabhängigen Grammatikprüfung. Titel „Echte Browser …“: Fehler in Safari, Edge oder Chrome auf echten Betriebssystemen, in allen drei Designs. Zeilen mit „English Club:“ betreffen `gelb/index.html`, Zeilen mit „HUD:“ das Cockpit in derselben Datei (alles, was an `HUD` hängt, und das Stilblatt `hudStil`) |
+| `pruefung` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „Automatische Prüfung …“: Funde der Prüfung in sechs Browsern samt Selbsttest. Titel „Sprachprüfung (LanguageTool) …“: Hinweise der zweiten, unabhängigen Grammatikprüfung. Titel „Echte Browser …“: Fehler in Safari, Edge oder Chrome auf echten Betriebssystemen, in beiden Apps. Zeilen mit „English Club:“ betreffen `gelb/index.html` |
 | `meldung` | Murat über „⚑ Melden“ in der App (`muri61m`) | eine Stelle, die ihm beim Lernen falsch vorkam. „Meldung (English Club): …“ = aus dem English Club |
 | `english-club` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „English Club, Sprachprüfung …“: Hinweise von LanguageTool zu den Texten des English Club |
 | `lektorat` | diese Korrektur selbst in Schritt L (läuft unter `muri61m`) | Funde des Lektorats, die noch offen sind |
@@ -469,7 +469,7 @@ node tools/lektorat.mjs --club     # 120 Karten mit Beispielsatz, 80 Aufgaben un
 - Maßstab, Meldung (`lektorat`) und Ablauf wie in L2 bis L4. Funde beider Apps kommen in dieselbe Meldung, die des English Club mit „English Club“ davor.
 - Aufgaben: Steht das Thema fest (zum Beispiel „Simple present“), muss trotzdem jede falsche Antwort in genau diesem Satz falsch sein.
 
-**Technische Fehler im English Club:** Schritt T gilt auch hier, mit `gelb/index.html` statt `index.html` und mit `tests/club.mjs`, `tests/club_aufbau.mjs` und `tests/auswahl.mjs` in Kontrolle 1. Den Lernstand (Profile, `p.cards`, `p.gstat`, `p.gf`, `p.sammel`, `p.kauf`, Speicherschlüssel) nie ändern, ebenso Preise, Wahrscheinlichkeiten und die Reihenfolge der Alben und Karten: Daran hängt, was gesammelt und gekauft ist. Die gemerkten Grammatikfehler (`p.gf`) hängen am Wortlaut der Aufgabe: Wird eine Aufgabe umformuliert, steht nur ein dazu gemerkter Fehler nicht mehr in der Liste. Das ist in Ordnung.
+**Technische Fehler im English Club:** Schritt T gilt auch hier, mit `gelb/index.html` statt `index.html` und mit `tests/club.mjs`, `tests/club_aufbau.mjs`, `tests/club_robust.mjs`, `tests/club_ansicht.mjs`, `tests/club_zufall.mjs` und `tests/auswahl.mjs` in Kontrolle 1. Bei einem Fund aus den Zufallsklicks stehen die Startwerte in der Meldung: `node tests/club_zufall.mjs 1500 <Startwerte>` stellt ihn nach. Uhr und Wartezeiten spielen mit, deshalb im Zweifel mehrmals starten; entscheidend ist der Weg, der hinter dem Pfeil steht. Den Lernstand (Profile, `p.cards`, `p.gstat`, `p.gf`, `p.sammel`, `p.kauf`, Speicherschlüssel) nie ändern, ebenso Preise, Wahrscheinlichkeiten und die Reihenfolge der Alben und Karten: Daran hängt, was gesammelt und gekauft ist. Die gemerkten Grammatikfehler (`p.gf`) hängen am Wortlaut der Aufgabe: Wird eine Aufgabe umformuliert, steht nur ein dazu gemerkter Fehler nicht mehr in der Liste. Das ist in Ordnung.
 
 ## Bericht
 

@@ -1,6 +1,6 @@
 // Prüfung in echten, fertig installierten Browsern (nicht in Test-Nachbauten): Safari auf dem Mac, Safari auf dem
 // iPhone (Simulator von Apple), Edge auf Windows, Chrome auf Android (Emulator von Google).
-// Geprüft werden alle drei Designs: zuerst der VokabelTrainer, dann der English Club (gelb/) und das HUD (gelb/index.html#hud), am Ende alle ohne Internet.
+// Geprüft werden beide Apps: zuerst der VokabelTrainer, dann der English Club (gelb/) und die Auswahl, am Ende beide ohne Internet.
 // Ohne Zusatzpakete: gesteuert wird über die Schnittstelle, die der Browser selbst mitbringt.
 // Aufruf: node tests/echt.mjs <Name> webdriver <http://127.0.0.1:4444> '<capabilities als JSON>'
 //         node tests/echt.mjs <Name> cdp <http://127.0.0.1:9222> [Adresse der App aus Sicht des Geräts, z. B. http://127.0.0.1:8123]
@@ -45,7 +45,7 @@ const server = http.createServer(async (q, s) => {
   fs.createReadStream(f).pipe(s);
 });
 await new Promise((r) => server.listen(Number(process.env.PORT_APP || 0), "127.0.0.1", r));
-const BASIS = `http://127.0.0.1:${server.address().port}/`, URL_APP = BASIS + "index.html?direkt", URL_CLUB = BASIS + "gelb/index.html", URL_HUD = URL_CLUB + "#hud";
+const BASIS = `http://127.0.0.1:${server.address().port}/`, URL_APP = BASIS + "index.html?direkt", URL_CLUB = BASIS + "gelb/index.html";
 const PAUSE = Number(process.env.TON_PAUSE || 20000); // Wartezeit, wenn das Gerät eine Sprache noch nicht sprechen kann (Stimme lädt)
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [], note = (status, name, detail = "") => { results.push({ status, name, detail: String(detail) }); console.log(`${status.padEnd(5)} ${name}${detail ? " – " + detail : ""}`); }, check = (ok, name, detail) => { note(ok ? "OK" : "FEHL", name, detail); return ok; };
@@ -344,95 +344,21 @@ await schritt("Eigene Liste aus einem Link", async () => {
   check(/Testbuch 1/.test(c) && /6 Karten/.test(c), "English Club: Die Liste aus dem VokabelTrainer ist da", c.replace(/\s+/g, " ").slice(0, 160));
   const u = await d.eval(() => { setup(baum[0].id); start(); const t = document.querySelector("main").innerText, w = round.a[0]; stopAudio(); return { ok: t.includes(w[0]) && round.a.length === 6, w: w[0] }; }); const g = await clubFehler(); check(u.ok && !g, "English Club: Die eigene Liste lässt sich üben", g || u.w);
 });
-// ---------- Design „HUD“: dieselbe App als Cockpit, geöffnet über die Auswahl wie von Hand ----------
-await schritt("HUD: Auswahl und Start", async () => {
-  await wechsel(URL_CLUB); await clubBereit();
-  const g = await d.eval(() => { p.daily = 64; p.points = 1234; save(); return { punkte: fmt(p.points), gelernt: fmt(scope().filter(learnt).length), gelb: !HUD && !document.querySelector(".cockpit, #hudSzene") && getComputedStyle(document.querySelector("header")).backgroundColor === "rgb(255, 204, 0)" }; });
-  check(g.gelb, "Der English Club bleibt gelb, wenn das HUD nicht gewählt ist");
+// ---------- Auswahl beim Öffnen: beide Apps mit Bild, das entfernte Design „HUD“ ist weg ----------
+await schritt("Auswahl", async () => {
   await wechsel(BASIS + "index.html"); let a = {};
-  for (let i = 0; i < 60 && !a.fertig; i++) { await warte(500); a = await d.eval(() => { const x = [...document.querySelectorAll("#auswahl a")], b = [...document.querySelectorAll("#auswahl img")]; return { zahl: x.length, bilder: b.filter((y) => y.complete && y.naturalWidth > 0).length, breit: document.querySelector("#auswahl") ? document.querySelector("#auswahl").scrollWidth - document.querySelector("#auswahl").clientWidth : 0, fertig: x.length > 0 && b.every((y) => y.complete) }; }).catch(() => ({})); }
-  check(a.zahl === 3 && a.bilder === 3 && a.breit <= 2, "Die Auswahl zeigt alle drei Designs mit Bild", `${a.zahl} Fenster, ${a.bilder} Bilder`);
-  await (d.tapLink || d.tap)('#auswahl [data-design="hud"]'); check(await clubBereit() && await d.eval(() => HUD && !!document.querySelector(".cockpit")), "HUD startet aus der Auswahl", await d.eval(() => `Version ${NEU[0][0]}`)); await clubHorchen();
-  const s = await d.eval(async () => {
-    const t0 = Date.now(); while (Date.now() - t0 < 12000 && (document.querySelector("#hudStart") || document.documentElement.classList.contains("hudBoot"))) await new Promise((r) => setTimeout(r, 200));
-    if (dlg.open) closeSheet(); await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 5000))]);
-    const f = [...document.fonts].filter((x) => /Orbitron|Rajdhani/.test(x.family)), ecke = getComputedStyle(document.querySelector(".cockpit .primary")), grund = getComputedStyle(document.documentElement).backgroundColor;
-    return { start: !document.querySelector("#hudStart") && !document.documentElement.classList.contains("hudBoot"), da: ["Orbitron", "Rajdhani"].every((n) => f.some((x) => x.family.includes(n) && x.status === "loaded")) && !f.some((x) => x.status === "error"), schrift: f.map((x) => `${x.family.replace(/"/g, "")} ${x.weight}: ${x.status}`).join(", "),
-      ecken: CSS.supports("corner-shape", "bevel") ? "corner-shape" : /^polygon/.test(ecke.clipPath || ecke.webkitClipPath) ? "clip-path" : "", grund, kopf: getComputedStyle(document.querySelector("header")).backgroundColor,
-      an: document.querySelectorAll(".cockpit .spule.an").length, spulen: document.querySelectorAll(".cockpit .spule").length, z: document.querySelector(".cockpit .z").textContent, mitte: document.querySelector(".mitte").innerText.replace(/\s+/g, " ") };
-  });
-  check(s.start, "HUD: Das Startbild verschwindet von allein"); check(s.da, "HUD: Beide eingebetteten Schriften sind geladen", s.schrift);
-  check(s.grund === "rgb(2, 8, 19)" && !/255, 204, 0/.test(s.kopf) && s.ecken, "HUD: Dunkles Cockpit mit schrägen Ecken", s.ecken || "Ecken nicht geschnitten");
-  const zahl = (x) => new RegExp(`(^|\\D)${x.replace(/\./g, "\\.")}(\\D|$)`);
-  check(s.an === 6 && s.spulen === 10 && s.z === "64" && zahl(g.punkte).test(s.mitte) && zahl(g.gelernt).test(s.mitte), "HUD: Der Reaktor zeigt den Lernstand des English Club", `64 von 100: ${s.an} von ${s.spulen} Spulen · ${s.mitte}`);
+  for (let i = 0; i < 60 && !a.fertig; i++) { await warte(500); a = await d.eval(() => { const w = document.querySelector("#auswahl"), x = [...document.querySelectorAll("#auswahl a")], b = [...document.querySelectorAll("#auswahl img")]; return { namen: x.map((y) => y.dataset.design).join(", "), bilder: b.filter((y) => y.complete && y.naturalWidth > 0).length, breit: w ? w.scrollWidth - w.clientWidth : 0, fertig: x.length > 0 && b.every((y) => y.complete) }; }).catch(() => ({})); }
+  check(a.namen === "gelb, dunkel" && a.bilder === 2 && a.breit <= 2, "Die Auswahl zeigt beide Apps mit Bild", `${a.namen} · ${a.bilder} Bilder`);
+  await bild(" Auswahl");
+  await (d.tapLink || d.tap)('#auswahl [data-design="gelb"]'); check(await clubBereit(), "Ein Tipp in der Auswahl öffnet den English Club", await d.eval(() => `Version ${NEU[0][0]}`));
+  await wechsel(URL_CLUB + "?alt#hud"); check(await clubBereit() && await d.eval(() => getComputedStyle(document.querySelector("header")).backgroundColor === "rgb(255, 204, 0)" && !document.querySelector("canvas, .cockpit")), "Ein altes Lesezeichen des HUD öffnet den gelben English Club");
 });
-// Was steht wirklich auf dem Bildschirm? Alles außer der Szene wird kurz versteckt, dann zählen die hellen Punkte im Bildschirmfoto. Der Speicher einer Zeichenfläche allein beweist nichts: Auf Android war er gefüllt, zu sehen war nichts.
-const schirm = async (art) => {
-  await d.eval(async (art) => {
-    let s = document.getElementById("pruefStil"); if (!s) { s = document.createElement("style"); s.id = "pruefStil"; document.head.append(s); }
-    s.textContent = art === "aus" ? "" : `html{background:#000!important;overflow:hidden!important}body{background:none!important}body::before,body::after{display:none!important}body *{visibility:hidden!important}${art === "szene" ? "body #hudSzene" : "body #pruefFlaeche"}{visibility:visible!important}`;
-    document.getElementById("pruefFlaeche")?.remove(); if (!/^eigen/.test(art)) return;
-    // Gegenprobe ohne die App: eine eigene, gleich große Zeichenfläche mit 200 Linien je Bild, von der Grafikkarte („eigen“) oder vom Prozessor gemalt („eigen Prozessor“)
-    const x = document.createElement("canvas"), y = x.getContext("2d", { willReadFrequently: /Prozessor/.test(art) }); x.id = "pruefFlaeche"; x.width = innerWidth; x.height = innerHeight; x.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:-1"; document.body.prepend(x);
-    const malen = () => { if (!x.isConnected) return; y.strokeStyle = "rgba(0,240,255,.6)"; y.clearRect(0, 0, x.width, x.height); for (let i = 0; i < 200; i++) { y.beginPath(); y.moveTo(0, i * 3); y.lineTo(x.width, i * 4); y.stroke(); } requestAnimationFrame(malen); }; malen();
-  }, art);
-  if (art === "aus") return 0;
-  await warte(/^eigen/.test(art) ? 4000 : 1500);
-  return d.eval(async (b) => {
-    const i = new Image(); i.src = "data:image/png;base64," + b; await i.decode(); const x = document.createElement("canvas"); x.width = i.naturalWidth; x.height = i.naturalHeight; const g = x.getContext("2d", { willReadFrequently: true }); g.drawImage(i, 0, 0);
-    const w = g.getImageData(0, 0, x.width, x.height).data; let n = 0; for (let k = 0; k < w.length; k += 4) if (w[k] + w[k + 1] + w[k + 2] > 90) n++; return n;
-  }, (await d.shot()).toString("base64"));
-};
-await schritt("HUD: Szene", async () => {
-  const s = await d.eval(async () => {
-    const c = document.getElementById("hudSzene"), ruhe = (ms) => new Promise((r) => setTimeout(r, ms)); if (!c) return { fehlt: true }; if (dlg.open) closeSheet(); home(0); await ruhe(400);
-    // Jedes neue Bild beginnt mit einmal Löschen: So lässt sich zählen, wie flüssig die Szene läuft. Bei „Bewegung reduzieren“ malt sie nur nach einer Größenänderung.
-    const P = CanvasRenderingContext2D.prototype, alt = [P.clearRect, P.stroke]; let n = 0, m = 0; P.clearRect = function (...a) { if (this.canvas === c) n++; return alt[0].apply(this, a); }; P.stroke = function (...a) { if (this.canvas === c) m++; return alt[1].apply(this, a); };
-    const still = matchMedia("(prefers-reduced-motion:reduce)").matches, t0 = performance.now(); await ruhe(2000); while (!still && n < 3 && performance.now() - t0 < 15000) await ruhe(500); const rate = Math.round((n * 10000) / (performance.now() - t0)) / 10; if (still) dispatchEvent(new Event("resize")); await ruhe(100); [P.clearRect, P.stroke] = alt;
-    return { bilder: n, striche: Math.round(m / Math.max(1, n)), rate, still, versteckt: document.hidden };
-  });
-  if (s.fehlt) return check(false, "HUD: Die Szene im Hintergrund ist da");
-  if (s.versteckt) return note("INFO", "HUD: Szene", "Die Seite liegt auf diesem Prüfgerät im Hintergrund, dort pausiert die Szene");
-  // Zuerst der Bildschirm: Das Auslesen im nächsten Schritt würde den Fehler von Android verdecken
-  let zu = null, eigen = 0; try { const leer = await schirm("nichts"); zu = (await schirm("szene")) - leer; for (const art of ["eigen", "eigen Prozessor"]) if (zu <= 300 && eigen <= 300) eigen = (await schirm(art)) - leer; } catch (e) { if (!/kein Bild/.test(e.message)) throw e; } finally { await schirm("aus").catch(() => {}); }
-  const l = await d.eval(async () => {
-    const c = document.getElementById("hudSzene"), ruhe = (ms) => new Promise((r) => setTimeout(r, ms)), lies = () => { try { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0, q = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) { m++; q = (q * 31 + i + w[i]) % 1e9; } return [m, q]; } catch (e) { return null; } };
-    const alle = []; for (let i = 0; i < 8; i++) { alle.push(lies()); await ruhe(400); } return { lesbar: alle.every((x) => x), punkte: Math.max(...alle.map((x) => (x ? x[0] : 0))), arten: new Set(alle.filter((x) => x && x[0] > 500).map((x) => x[1])).size };
-  });
-  const text = `${s.striche} Striche je Bild, ` + (s.still ? "steht still, weil das Gerät keine Bewegung wünscht" : `${String(s.rate).replace(".", ",")} Bilder je Sekunde`), blind = zu !== null && zu <= 300 && eigen <= 300;
-  check(s.striche > 100 && (s.still ? s.bilder === 1 : s.bilder > 1), "HUD: Die Szene im Hintergrund wird gezeichnet", text);
-  if (blind) note("INFO", "HUD: Szene auf dem Bildschirm", "Dieses Prüfgerät zeigt gar keine Zeichenflächen an, auch nicht ohne die App");
-  else check(zu === null ? l.punkte > 500 : zu > 300, "HUD: Die Szene ist auf dem Bildschirm zu sehen", zu === null ? `${l.punkte} Punkte im Speicher, ein Bildschirmfoto gibt es auf diesem Weg nicht` : `${zu} helle Punkte${zu <= 300 ? `, bei einer Zeichenfläche ohne die App ${eigen}` : ""}`);
-  if (l.lesbar) check(s.still ? l.arten === 1 : l.arten > 1, s.still ? "HUD: Bei „Bewegung reduzieren“ steht die Szene still" : "HUD: Die Szene bewegt sich", `${l.arten} verschiedene Bilder`);
-  else if (blind) note("INFO", "HUD: Bewegung der Szene", "Dieses Prüfgerät kann Zeichenflächen nicht auslesen"); else check(false, "HUD: Die Szene bewegt sich", "Zeichenfläche nicht lesbar");
-});
-await schritt("HUD: Lagebericht", async () => {
-  await d.eval(() => { stopAudio(); if (dlg.open) closeSheet(); home(0); }); await warte(1900); let puls = false;
-  const tun = async () => { await d.tap(".kern2"); const r = await d.eval(() => [document.querySelector(".kern2").classList.contains("spricht"), hudBericht.split(/(?<=[.!?])\s+/)]); puls = puls || r[0]; return r[1]; };
-  await ansage("HUD: Ein Tipp auf den Reaktor liest den Lagebericht ganz vor", tun, tun); check(puls, "HUD: Der Reaktor pulsiert beim Vorlesen");
-  let aus = false; for (let i = 0; i < 50 && !aus; i++) { aus = await d.eval(() => !document.querySelector(".kern2.spricht")); if (!aus) await warte(500); } check(aus, "HUD: Danach hört das Pulsieren auf");
-});
-await schritt("HUD: Karten und Antworten", async () => {
-  await d.eval(() => { stopAudio(); ansage.auto = false; setLevel(0); home(0); }); await warte(300);
-  await d.tap(".konsole button:nth-child(3)"); await warte(500); const st = await d.eval(() => ({ n: level(), an: document.querySelector(".konsole .on").innerText.trim().slice(0, 2) })); check(st.n === 2 && st.an === "B1", "HUD: Ein Tipp in der Konsole wechselt die Stufe", st.an);
-  await d.tap(".konsole button:nth-child(1)"); await warte(500); await d.tap('main [onclick="setup(0)"]'); await warte(500); await tippe("^Los geht");
-  const karte = () => d.eval(() => { const w = round.a[round.i]; return { en: w[0], de: w[1], i: round.i, text: document.querySelector(".card").innerText }; }), k = await karte();
-  await d.tap(".card"); await warte(600); const h = await karte(); check(k.text.includes(k.en) && !k.text.includes(k.de) && h.i === k.i && h.text.includes(k.de), "HUD: Ein Tipp dreht die Karte um", `${k.en} = ${k.de}`);
-  await tippe("Gewusst"); check((await karte()).i === k.i + 1, "HUD: „Gewusst“ führt zur nächsten Karte");
-  const w = await d.eval(() => { stopAudio(); configure(0, 1, 1); test = 1; start("", 0, all(0).filter((w) => /^[a-z]{4,}$/.test(w[0])).slice(3, 6)); const w = round.a[0]; return { en: w[0], de: w[1], phase: card(w).level }; }); await warte(500);
-  await d.type("#entry", w.en); await warte(300); await d.tap("form .primary"); await warte(700);
-  const r = await d.eval(() => ({ text: $("#feedback").innerText, phase: card(round.a[0]).level })); check(/Richtig!/i.test(r.text) && r.phase === w.phase + 1, "HUD: Eingetippte Antwort wird gezählt", `„${w.de}“ → „${w.en}“, Phase ${w.phase} → ${r.phase}`);
-  await tippe("^Weiter"); await d.type("#entry", "zzz"); await warte(200); await d.tap("form .primary"); await warte(600); check(/Noch einmal üben/i.test(await d.eval(() => $("#feedback").innerText)), "HUD: Falsche Antwort wird als falsch erkannt");
-  await d.reload(); await clubBereit(); await clubHorchen(); check(await d.eval((en) => HUD && !!document.querySelector(".cockpit") && card(all(0).find((x) => x[0] === en)).level, w.en) === r.phase, "HUD: Nach dem Neuladen sind Cockpit und Lernstand wieder da");
-});
-await schritt("HUD: Ansichten und Übungen", async () => { await d.eval(() => { if (dlg.open) closeSheet(); }); await alleAnsichten("HUD"); });
-await d.eval(() => { stopAudio(); if (dlg.open) closeSheet(); home(0); scrollTo(0, 0); }).catch(() => {}); await warte(2500); await bild(" HUD");
-// Alle Designs ohne Internet: Der Prüfserver wird wirklich abgeschaltet
+// Beide Apps ohne Internet: Der Prüfserver wird wirklich abgeschaltet
 await schritt("Offline", async () => {
   const sw = await d.eval(async () => {
     if (!("serviceWorker" in navigator)) return { fehlt: "vom Browser hier nicht angeboten" };
     const r = await Promise.race([navigator.serviceWorker.ready.then(() => "bereit"), new Promise((r) => setTimeout(() => r(""), 25000))]); if (!r) return { nicht: await navigator.serviceWorker.register("../sw.js").then((x) => `installiert: ${!!x.installing}, wartet: ${!!x.waiting}, aktiv: ${!!x.active}`, (e) => String(e)) };
-    return { da: (await Promise.all(["../index.html", "./index.html", "../auswahl/hud.webp"].map((u) => caches.match(new URL(u, location.href).href)))).every(Boolean), aktiv: !!navigator.serviceWorker.controller };
+    return { da: (await Promise.all(["../index.html", "./index.html", "../auswahl/gelb.webp"].map((u) => caches.match(new URL(u, location.href).href)))).every(Boolean), aktiv: !!navigator.serviceWorker.controller };
   });
   if (sw.fehlt) return note("INFO", "Offline-Dienst", sw.fehlt);
   check(sw.da, "Offline-Dienst hat beide Apps gespeichert", sw.nicht || ""); if (!sw.da) return;
@@ -440,7 +366,6 @@ await schritt("Offline", async () => {
   await d.eval(() => window.stopAudio && stopAudio()); server.close(); server.closeAllConnections(); await warte(500);
   await d.goto(URL_CLUB).catch(() => {}); check(await clubBereit(), "English Club startet ohne Internet", await d.eval(() => `Version ${NEU[0][0]} · ${listen.length} eigene Liste`).catch((e) => e.message));
   await d.goto(URL_APP).catch(() => {}); check(await bereit(), "VokabelTrainer startet ohne Internet");
-  await d.goto(URL_HUD).catch(() => {}); check(await clubBereit() && await d.eval(async () => { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 5000))]); return HUD && !!document.querySelector(".cockpit") && [...document.fonts].some((x) => /Orbitron/.test(x.family) && x.status === "loaded"); }), "HUD startet ohne Internet, samt Schriften");
 });
 await d.ende(); server.close(); server.closeAllConnections();
 

@@ -51,7 +51,7 @@ jobs:
       - name: English Club prüfen (Firefox und Safari-Technik; Chrome prüft der eigene Lauf unten)
         if: ${{ !cancelled() && matrix.browser != 'chromium' }}
         run: node tests/club_aufbau.mjs ${{ matrix.browser }}
-      - name: Auswahl und HUD prüfen (Firefox und Safari-Technik; Chrome prüft der eigene Lauf unten)
+      - name: Auswahl und English Club prüfen (Firefox und Safari-Technik; Chrome prüft der eigene Lauf unten)
         if: ${{ !cancelled() && matrix.browser != 'chromium' && matrix.profil == 'pc' }}
         run: node tests/auswahl.mjs ${{ matrix.browser }}
       - name: Lektorat-Liste erzeugen (Probe für die tägliche Korrektur)
@@ -109,6 +109,9 @@ jobs:
           - { name: "English Club Aufbau (Reiter, Big pack, Lautstudio, Duelle, Lernstand)", datei: club_aufbau }
           - { name: "English Club Inhalt (Rechtschreibung, Grammatik, Übersetzung)", datei: club_inhalt }
           - { name: "Eigene Listen (beide Designs)", datei: listen }
+          - { name: "Lernstand sicher (zwei Fenster, beschädigte Daten)", datei: club_robust }
+          - { name: "English Club Darstellung (alle Ansichten, 8 Größen)", datei: club_ansicht }
+          - { name: "English Club Zufallsklicks", datei: club_zufall }
     steps:
       - uses: actions/checkout@v5
         with:

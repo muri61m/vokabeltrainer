@@ -352,6 +352,7 @@ await step("Fehler melden", async () => {
   const mf = await page.evaluate(() => ({ t: (document.getElementById("modal-title") || {}).textContent || "", s: (document.getElementById("rep-show") || {}).innerText || "" }));
   check(/Fehler melden/.test(mf.t) && mf.s.includes(k2), "Hinweis öffnet das Meldefenster mit dieser Karte", mf.s.replace(/\s+/g, " ").slice(0, 100));
   await page.click("#rep-cancel"); await page.waitForTimeout(200);
+  const fremd = await page.evaluate(() => Object.keys(vtRoh).filter((k) => localStorage.getItem(k) !== vtRoh[k])).catch((e) => [e.message]); check(!fremd.length, "Eigenes Speichern gilt nicht als fremdes Fenster (kein grundloses Neuladen)", fremd.join(", "));
   check(errors.length === 0 && !(await errorBanner(page)), "Keine Skriptfehler", errors.join(" | ").slice(0, 300));
   await ctx.close();
 });
@@ -383,6 +384,7 @@ await step("Neuigkeiten", async () => {
   check(/App aktualisiert/.test(done) && done.includes(st.stand), "Nach dem Update: Hinweis „App aktualisiert“ mit Stand", done.slice(0, 120));
   await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2000);
   check(!(await page.evaluate(() => !!document.getElementById("vt-upd-done"))), "Der Hinweis erscheint nur einmal");
+  const fremd = await page.evaluate(() => Object.keys(vtRoh).filter((k) => localStorage.getItem(k) !== vtRoh[k])).catch((e) => [e.message]); check(!fremd.length, "Eigenes Speichern gilt nicht als fremdes Fenster (kein grundloses Neuladen)", fremd.join(", "));
   check(errors.length === 0 && !(await errorBanner(page)), "Keine Skriptfehler", errors.join(" | ").slice(0, 300));
   await ctx.close();
 });
@@ -662,6 +664,7 @@ await step("Heute fällig", async () => {
   await page.waitForTimeout(800);
   await ueben();
   check(gewaehlt && !(await knopf("btn-quick-unidue")) && !!(await knopf("btn-quick-pathdue")), "Nach richtiger Antwort zählt der Tagesplan neu", "Uni-Start: " + ((await knopf("btn-quick-unidue")) || "erledigt"));
+  const fremd = await page.evaluate(() => Object.keys(vtRoh).filter((k) => localStorage.getItem(k) !== vtRoh[k])).catch((e) => [e.message]); check(!fremd.length, "Eigenes Speichern gilt nicht als fremdes Fenster (kein grundloses Neuladen)", fremd.join(", "));
   check(errors.length === 0 && !(await errorBanner(page)), "Keine Skriptfehler", errors.join(" | ").slice(0, 300));
   await ctx.close();
 });
