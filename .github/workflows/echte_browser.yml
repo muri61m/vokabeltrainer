@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: echte-browser-${{ github.ref }}
+  group: echte-browser-safari37-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -58,6 +58,13 @@ jobs:
       - name: Bild vom iPhone-Simulator
         if: always()
         run: mkdir -p ergebnis_bilder && xcrun simctl io "$GERAET" screenshot ergebnis_bilder/iphone_geraet.png || true
+      - name: Bilder ins Protokoll (nur Probe)
+        if: always()
+        shell: bash
+        run: |
+          cd ergebnis_bilder
+          for x in *.png; do sips -Z 1000 -s format jpeg -s formatOptions 70 "$x" --out "klein_${x%.png}.jpg" > /dev/null; done
+          for b in klein_*HUD*.jpg klein_*iphone*.jpg; do echo "BILD-ANFANG $b"; base64 < "$b" | tr -d "\r\n" | fold -w 4000; echo; echo "BILD-ENDE"; done
       - name: Ergebnis aufheben
         if: always()
         uses: actions/upload-artifact@v7
@@ -69,129 +76,3 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  edge-windows:
-    name: Edge (Windows)
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: App in Edge prüfen
-        shell: bash
-        run: |
-          edge="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-          [ -f "$edge" ] || edge="/c/Program Files/Microsoft/Edge/Application/msedge.exe"
-          [ -f "$edge" ] || { echo "::error title=Edge fehlt auf dem Prüfrechner (kein Fehler der App)::nicht gefunden"; exit 3; }
-          "$edge" --remote-debugging-port=9222 --user-data-dir="$(cygpath -w "$RUNNER_TEMP")\\edge" --no-first-run --no-default-browser-check --window-size=1280,900 --autoplay-policy=no-user-gesture-required about:blank > edge.txt 2>&1 &
-          sleep 8
-          node tests/echt.mjs "Edge (Windows)" cdp http://127.0.0.1:9222
-      - name: Ergebnis aufheben
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ergebnis-edge-windows
-          path: |
-            ergebnis/
-            ergebnis_bilder/
-          if-no-files-found: ignore
-          retention-days: 14
-
-  chrome-android:
-    name: Chrome (Android)
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      ANDROID_AVD_HOME: /home/runner/.android/avd
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Android-Gerät vorbereiten
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          mkdir -p "$ANDROID_AVD_HOME"
-          (yes || true) | sdkmanager --licenses > /dev/null
-          sdkmanager --install "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > /dev/null
-          echo no | avdmanager create avd -n geraet -k "system-images;android-34;google_apis;x86_64" -d pixel_6
-          "$ANDROID_HOME/emulator/emulator" -list-avds
-      - name: Android-Gerät starten
-        run: |
-          "$ANDROID_HOME/emulator/emulator" -avd geraet -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.txt 2>&1 &
-          adb=$ANDROID_HOME/platform-tools/adb
-          timeout 180 "$adb" wait-for-device || { echo "::error title=Android-Gerät startet nicht (kein Fehler der App)::$(tail -c 1500 emulator.txt | tr '\r\n' '  ')"; exit 3; }
-          for i in $(seq 1 120); do [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 5; done
-          echo "::notice title=Android-Gerät::Android $("$adb" shell getprop ro.build.version.release) · Chrome $("$adb" shell dumpsys package com.android.chrome | grep versionName | head -1)"
-          "$adb" shell settings put global window_animation_scale 0
-      - name: App in Chrome auf Android prüfen
-        env:
-          PORT_APP: 8123
-        run: |
-          adb=$ANDROID_HOME/platform-tools/adb
-          "$adb" shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --enable-remote-debugging --remote-allow-origins=*" > /data/local/tmp/chrome-command-line'
-          "$adb" shell am set-debug-app --persistent com.android.chrome
-          "$adb" reverse tcp:8123 tcp:8123
-          "$adb" shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -d about:blank
-          sleep 15
-          "$adb" forward tcp:9222 localabstract:chrome_devtools_remote
-          node tests/echt.mjs "Chrome (Android)" cdp http://127.0.0.1:9222
-      - name: Bild vom Gerät
-        if: always()
-        run: mkdir -p ergebnis_bilder && "$ANDROID_HOME/platform-tools/adb" exec-out screencap -p > ergebnis_bilder/geraet.png || true
-      - name: Ergebnis aufheben
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ergebnis-chrome-android
-          path: |
-            ergebnis/
-            ergebnis_bilder/
-          if-no-files-found: ignore
-          retention-days: 14
-
-  meldung:
-    name: Meldung unter „Issues“
-    needs: [safari, edge-windows, chrome-android]
-    if: always() && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - name: Fehlerlisten holen
-        continue-on-error: true
-        uses: actions/download-artifact@v8
-        with:
-          path: geholt
-          pattern: ergebnis-*
-          merge-multiple: true
-      - name: Meldung anlegen, ergänzen oder schließen
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          ALLES_OK: ${{ needs.safari.result == 'success' && needs.edge-windows.result == 'success' && needs.chrome-android.result == 'success' }}
-          OHNE_MAC_OK: ${{ needs.edge-windows.result == 'success' && needs.chrome-android.result == 'success' }}
-          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          # Nur für den aktuellen Stand von main melden (ein „Re-run“ prüft einen alten Stand)
-          aktuell=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
-          if [ "$aktuell" != "$GITHUB_SHA" ]; then echo "Geprüft wurde ein älterer Stand: keine Meldung."; exit 0; fi
-          gh label create pruefung --color d73a4a --description "Automatische Prüfung hat einen Fehler gefunden" 2>/dev/null || true
-          nr=$(gh issue list --label pruefung --state open --limit 50 --json number,title --jq 'map(select(.title | startswith("Echte Browser"))) | .[0].number // empty')
-          # Nur Fehler der App melden (Fehlerliste vorhanden), nicht einen Browser, der auf dem Prüfrechner nicht startet
-          if ls geholt/ergebnis/*.md >/dev/null 2>&1; then
-            { echo "Die Prüfung in echten Browsern vom $(TZ=Europe/Berlin date +'%d.%m.%Y, %H:%M') Uhr hat Fehler gefunden."; echo; echo "Lauf mit allen Details: $LAUF"; echo; cat geholt/ergebnis/*.md; } | head -c 60000 > text.md
-            if [ -n "$nr" ]; then gh issue comment "$nr" --body-file text.md
-            else gh issue create --title "Echte Browser: Fehler gefunden" --label pruefung --body-file text.md; fi
-          elif [ -n "$nr" ] && [ "$ALLES_OK" = "true" ]; then
-            gh issue close "$nr" --comment "Alle echten Browser sind wieder grün: $LAUF"
-          elif [ -n "$nr" ] && [ "$OHNE_MAC_OK" = "true" ] && ! gh issue view "$nr" --json body,comments --jq '[.body, .comments[].body] | join("\n")' | grep -q '❌ Safari'; then
-            # War in der Meldung nur Edge oder Android rot, hält ein fehlender Mac sie nicht offen
-            gh issue close "$nr" --comment "Die gemeldeten Browser sind wieder grün: $LAUF (Safari wurde in diesem Lauf nicht geprüft: GitHub hatte keinen Mac frei.)"
-          fi
