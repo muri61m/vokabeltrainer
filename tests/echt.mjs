@@ -359,11 +359,19 @@ await schritt("HUD: Szene", async () => {
     const c = document.getElementById("hudSzene"), ruhe = (ms) => new Promise((r) => setTimeout(r, ms)); if (!c) return {}; home(0); await ruhe(400);
     // Jedes neue Bild beginnt mit einmal Löschen: So lässt sich zählen, wie flüssig die Szene läuft
     const P = CanvasRenderingContext2D.prototype, alt = P.clearRect; let n = 0; P.clearRect = function (...a) { if (this.canvas === c) n++; return alt.apply(this, a); }; const t0 = performance.now(); await ruhe(2000); const rate = Math.round((n * 1000) / (performance.now() - t0)); P.clearRect = alt;
-    const b = () => { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0, q = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) { m++; q = (q * 31 + i + w[i]) % 1e9; } return [m, q]; }, x = b(); await ruhe(700); const y = b();
-    return { gemalt: x[0] > 500, bewegt: x[1] !== y[1], rate, still: matchMedia("(prefers-reduced-motion:reduce)").matches, versteckt: document.hidden };
+    const lies = (c) => { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0, q = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) { m++; q = (q * 31 + i + w[i]) % 1e9; } return [m, q]; };
+    // Gegenprobe ohne die App: eine eigene, gleich große Zeichenfläche. Manche simulierten Grafikkarten zeigen nichts an, bis die Fläche einmal ausgelesen wurde.
+    const ohneApp = async () => {
+      const x = document.createElement("canvas"); x.width = c.width; x.height = c.height; x.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:-2"; document.body.prepend(x); const y = x.getContext("2d"), ende = performance.now() + 2500; y.strokeStyle = "rgba(0,240,255,.5)";
+      while (performance.now() < ende) { await new Promise((r) => requestAnimationFrame(r)); y.clearRect(0, 0, x.width, x.height); for (let i = 0; i < 200; i++) { y.beginPath(); y.moveTo(0, i * 3); y.lineTo(x.width, i * 4); y.stroke(); } }
+      await ruhe(300); const n = lies(x)[0]; x.remove(); return n > 500;
+    };
+    let x = lies(c), leer = x[0] <= 500, geraet = true; if (leer) { geraet = await ohneApp(); await ruhe(1200); x = lies(c); }
+    const still = matchMedia("(prefers-reduced-motion:reduce)").matches; let bewegt = false; for (let i = 0; i < (still ? 2 : 10) && !bewegt; i++) { await ruhe(500); bewegt = lies(c)[1] !== x[1]; }
+    return { gemalt: x[0] > 500 && (!leer || !geraet), leer, geraet, bewegt, rate, still, versteckt: document.hidden };
   });
-  const text = s.still ? "Das Gerät wünscht keine Bewegung, die Szene steht still" : `${s.rate} Bilder je Sekunde`;
-  if (s.versteckt) note("INFO", "HUD: Szene", "Die Seite liegt auf diesem Prüfgerät im Hintergrund, dort pausiert die Szene"); else check(s.gemalt && s.bewegt === !s.still, "HUD: Die Szene im Hintergrund wird gezeichnet und bewegt sich", (s.gemalt ? "" : "nichts gezeichnet · ") + text);
+  const text = (s.still ? "Das Gerät wünscht keine Bewegung, die Szene steht still" : `${s.rate} Bilder je Sekunde`) + (s.leer ? (s.geraet ? " · eine Zeichenfläche ohne die App ist sichtbar" : " · Die Grafik dieses Prüfgeräts zeigt Zeichenflächen erst nach dem Auslesen, auch ohne die App") : "");
+  if (s.versteckt) note("INFO", "HUD: Szene", "Die Seite liegt auf diesem Prüfgerät im Hintergrund, dort pausiert die Szene"); else check(s.gemalt && s.bewegt === !s.still, "HUD: Die Szene im Hintergrund wird gezeichnet und bewegt sich", (s.gemalt ? "" : "nichts zu sehen · ") + text);
 });
 await schritt("HUD: Lagebericht", async () => {
   await d.eval(() => { stopAudio(); if (dlg.open) closeSheet(); home(0); }); await warte(1900); let puls = false;
@@ -386,26 +394,24 @@ await schritt("HUD: Karten und Antworten", async () => {
 });
 await schritt("HUD: Ansichten und Übungen", async () => { await d.eval(() => { if (dlg.open) closeSheet(); }); await alleAnsichten("HUD"); });
 await d.eval(() => { stopAudio(); if (dlg.open) closeSheet(); home(0); scrollTo(0, 0); }).catch(() => {}); await warte(2500); await bild(" HUD");
+await bild(" HUD Ende");
+const foto = async (n) => { await bild(" " + n); if (process.platform === "darwin") await new Promise((r) => { const k = spawn("screencapture", ["-x", path.join(ROOT, "ergebnis_bilder", "schirm_" + n.replace(/\W+/g, "_") + ".png")], { stdio: "inherit" }); k.on("close", r); k.on("error", r); }); };
+const lage = (n) => d.eval(async (n) => {
+  const o = { n }, ruhe = (ms) => new Promise((r) => setTimeout(r, ms)), c = document.getElementById("hudSzene"); let f = 0, an = true; const z = () => { f++; if (an) requestAnimationFrame(z); }; requestAnimationFrame(z); const t0 = document.timeline && document.timeline.currentTime, p0 = performance.now(); await ruhe(1000); an = false;
+  o.bilder = f; o.zeitleiste = document.timeline ? Math.round(document.timeline.currentTime - t0) + " von " + Math.round(performance.now() - p0) : "?"; o.sicht = document.visibilityState + " fokus " + document.hasFocus(); o.fenster = [innerWidth, innerHeight, outerWidth, outerHeight, devicePixelRatio].join(" "); o.gr = window.__gr;
+  o.still = matchMedia("(prefers-reduced-motion:reduce)").matches; if (c) { o.flaeche = [c.width, c.height, JSON.stringify(c.getBoundingClientRect())].join(" "); try { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) m++; o.punkte = m; } catch (e) { o.punkte = e.name + ": " + e.message; } }
+  o.mitte = [[0.5, 0.05], [0.5, 0.4], [0.5, 0.8]].map(([x, y]) => { const e = document.elementFromPoint(innerWidth * x, innerHeight * y); return e ? e.tagName + "." + e.className + "#" + e.id : "-"; }); o.stil = ["header", "main", "#top", ".cockpit", ".bruecke", ".cockpit .primary", "#hudStart"].map((s) => { const e = document.querySelector(s); if (!e) return s + " fehlt"; const k = getComputedStyle(e), r = e.getBoundingClientRect(); return `${s} deckung ${k.opacity} ${k.visibility} ${k.animationName} ${Math.round(r.top)}/${Math.round(r.height)}`; }); o.klassen = document.documentElement.className + "|" + document.querySelector("main").className; return o;
+}, n);
+const zeig = (o) => { for (const [k, v] of Object.entries(o)) note("INFO", `Diagnose ${o.n} ${k}`, typeof v === "string" ? v : JSON.stringify(v)); };
 await schritt("Diagnose", async () => {
-  await wechsel(URL_HUD); await clubBereit(); await clubHorchen(); await d.eval(() => { if (dlg.open) closeSheet(); }); await warte(6000);
-  const r = await d.eval(async () => {
-    const ruhe = (ms) => new Promise((r) => setTimeout(r, ms)), c = document.getElementById("hudSzene"), g = c.getContext("2d"), o = {};
-    const voll = (g, c) => { const w = g.getImageData(0, 0, c.width, c.height).data; let n = 0, m = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) { n++; if (w[i] > m) m = w[i]; } return n + "/" + m; };
-    o.masse = [innerWidth, innerHeight, devicePixelRatio, c.width, c.height, JSON.stringify(c.getBoundingClientRect())].join(" "); o.lost = g.isContextLost ? g.isContextLost() : "?"; o.attr = JSON.stringify(g.getContextAttributes ? g.getContextAttributes() : {}); o.trafo = String(g.getTransform()); o.alpha = g.globalAlpha + " " + g.globalCompositeOperation;
-    o.ereignis = []; for (const e of ["contextlost", "contextrestored"]) c.addEventListener(e, () => o.ereignis.push(e));
-    const P = CanvasRenderingContext2D.prototype, altS = P.stroke, altC = P.clearRect; let str = 0, bilder = 0, farben = []; P.stroke = function () { if (this === g) { str++; if (farben.length < 6 && str % 40 === 1) farben.push(this.strokeStyle + " " + this.lineWidth); } return altS.call(this); }; const vorher = []; P.clearRect = function (...a) { if (this === g) { bilder++; if (vorher.length < 4) vorher.push(voll(g, c)); } return altC.apply(this, a); };
-    const t0 = performance.now(); await ruhe(5000); o.bilder = bilder + " in " + Math.round(performance.now() - t0) + " ms"; o.striche = str; o.farben = farben; o.vorLoeschen = vorher; P.stroke = altS; P.clearRect = altC; o.jetzt = voll(g, c);
-    const probe = (b, h, opt, name) => { const x = document.createElement("canvas"); x.width = b; x.height = h; const y = x.getContext("2d", opt); const t = performance.now(); y.strokeStyle = "rgba(0,240,255,0.5)"; for (let i = 0; i < 300; i++) { y.beginPath(); y.moveTo(0, i * 2); y.lineTo(b, i * 2.5); y.stroke(); } const z = voll(y, x); o[name] = z + " " + Math.round(performance.now() - t) + " ms"; };
-    probe(200, 200, {}, "klein"); probe(c.width, c.height, {}, "gross"); probe(c.width, c.height, { willReadFrequently: true }, "grossSoftware");
-    // Teile der Szene einzeln auf einer eigenen Fläche: Welcher Befehl löscht oder verschluckt das Bild?
-    const teil = (name, fn) => { const x = document.createElement("canvas"); x.width = c.width; x.height = c.height; const y = x.getContext("2d"); y.setTransform(1.5, 0, 0, 1.5, 0, 0); y.strokeStyle = "rgba(0,240,255,0.5)"; fn(y); o[name] = voll(y, x); };
-    teil("bogen", (y) => { y.beginPath(); y.ellipse(200, 300, 150, 300, 0, -0.75, 0.75); y.stroke(); }); teil("strichel", (y) => { y.setLineDash([20, 15]); y.beginPath(); y.arc(200, 300, 30, 0, 7); y.stroke(); }); teil("gross2", (y) => { y.save(); y.translate(200, 500); y.rotate(0.03); for (let i = 1; i < 16; i++) { y.beginPath(); y.moveTo(-600, 380 / i); y.lineTo(600, 380 / i); y.stroke(); } y.restore(); });
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#f00"; g.fillRect(0, 0, 50, 50); o.rot = voll(g, c); g.restore();
-    const gl = document.createElement("canvas").getContext("webgl"), x = gl && gl.getExtension("WEBGL_debug_renderer_info"); o.grafik = gl ? gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : "kein WebGL"; o.fehler = window.__fehler; o.speicher = navigator.deviceMemory + " GB, " + navigator.hardwareConcurrency + " Kerne";
-    return o;
-  });
-  for (const [k, v] of Object.entries(r)) note("INFO", "Diagnose " + k, typeof v === "string" ? v : JSON.stringify(v));
-  await bild(" Diagnose");
+  await foto("1 VokabelTrainer"); await wechsel(URL_CLUB); await clubBereit(); await d.eval(() => { if (dlg.open) closeSheet(); }); await warte(1500); await foto("2 gelb"); zeig(await lage("gelb"));
+  await wechsel(URL_APP); await warte(1500); await wechsel(URL_HUD); await clubBereit(); await foto("3 HUD sofort"); await d.eval(() => { if (dlg.open) closeSheet(); }); zeig(await lage("hud1")); await warte(4000); await foto("4 HUD ruhig"); zeig(await lage("hud2"));
+  await d.eval(() => { dispatchEvent(new Event("resize")); }); await warte(1500); zeig(await lage("groesse")); await foto("5 nach Groesse");
+  await d.eval(() => { document.getElementById("hudSzene").style.display = "none"; }); await warte(800); await foto("6 ohne Szene");
+  await d.eval(() => { const s = document.createElement("style"); s.textContent = "*,*::before,*::after{backdrop-filter:none!important}"; document.head.append(s); }); await warte(800); await foto("7 ohne Unschaerfe");
+  await d.eval(() => { const s = document.createElement("style"); s.textContent = "*,*::before,*::after{animation:none!important}"; document.head.append(s); }); await warte(800); await foto("8 ohne Bewegung");
+  await d.eval(() => { const s = document.createElement("style"); s.textContent = "*,*::before,*::after{clip-path:none!important;filter:none!important}"; document.head.append(s); }); await warte(800); await foto("9 ohne Schnitt");
+  await d.eval(() => { document.getElementById("hudStil").media = "not all"; }); await warte(800); await foto("A ohne HUD-Stil");
 });
 // Alle Designs ohne Internet: Der Prüfserver wird wirklich abgeschaltet
 await schritt("Offline", async () => {
