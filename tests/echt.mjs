@@ -359,13 +359,13 @@ const schirm = async (art) => {
   await d.eval(async (art) => {
     let s = document.getElementById("pruefStil"); if (!s) { s = document.createElement("style"); s.id = "pruefStil"; document.head.append(s); }
     s.textContent = art === "aus" ? "" : `html{background:#000!important;overflow:hidden!important}body{background:none!important}body::before,body::after{display:none!important}body *{visibility:hidden!important}${art === "szene" ? "body #hudSzene" : "body #pruefFlaeche"}{visibility:visible!important}`;
-    document.getElementById("pruefFlaeche")?.remove(); if (art !== "eigen") return;
-    // Gegenprobe ohne die App: eine eigene, gleich große Zeichenfläche mit 200 Linien je Bild
-    const x = document.createElement("canvas"), y = x.getContext("2d"); x.id = "pruefFlaeche"; x.width = innerWidth; x.height = innerHeight; x.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:-1"; document.body.prepend(x);
+    document.getElementById("pruefFlaeche")?.remove(); if (!/^eigen/.test(art)) return;
+    // Gegenprobe ohne die App: eine eigene, gleich große Zeichenfläche mit 200 Linien je Bild, von der Grafikkarte („eigen“) oder vom Prozessor gemalt („eigen Prozessor“)
+    const x = document.createElement("canvas"), y = x.getContext("2d", { willReadFrequently: /Prozessor/.test(art) }); x.id = "pruefFlaeche"; x.width = innerWidth; x.height = innerHeight; x.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:-1"; document.body.prepend(x);
     const malen = () => { if (!x.isConnected) return; y.strokeStyle = "rgba(0,240,255,.6)"; y.clearRect(0, 0, x.width, x.height); for (let i = 0; i < 200; i++) { y.beginPath(); y.moveTo(0, i * 3); y.lineTo(x.width, i * 4); y.stroke(); } requestAnimationFrame(malen); }; malen();
   }, art);
   if (art === "aus") return 0;
-  await warte(art === "eigen" ? 4000 : 1500);
+  await warte(/^eigen/.test(art) ? 4000 : 1500);
   return d.eval(async (b) => {
     const i = new Image(); i.src = "data:image/png;base64," + b; await i.decode(); const x = document.createElement("canvas"); x.width = i.naturalWidth; x.height = i.naturalHeight; const g = x.getContext("2d", { willReadFrequently: true }); g.drawImage(i, 0, 0);
     const w = g.getImageData(0, 0, x.width, x.height).data; let n = 0; for (let k = 0; k < w.length; k += 4) if (w[k] + w[k + 1] + w[k + 2] > 90) n++; return n;
@@ -376,18 +376,18 @@ await schritt("HUD: Szene", async () => {
     const c = document.getElementById("hudSzene"), ruhe = (ms) => new Promise((r) => setTimeout(r, ms)); if (!c) return { fehlt: true }; if (dlg.open) closeSheet(); home(0); await ruhe(400);
     // Jedes neue Bild beginnt mit einmal Löschen: So lässt sich zählen, wie flüssig die Szene läuft. Bei „Bewegung reduzieren“ malt sie nur nach einer Größenänderung.
     const P = CanvasRenderingContext2D.prototype, alt = [P.clearRect, P.stroke]; let n = 0, m = 0; P.clearRect = function (...a) { if (this.canvas === c) n++; return alt[0].apply(this, a); }; P.stroke = function (...a) { if (this.canvas === c) m++; return alt[1].apply(this, a); };
-    const still = matchMedia("(prefers-reduced-motion:reduce)").matches, t0 = performance.now(); await ruhe(2000); const rate = Math.round((n * 1000) / (performance.now() - t0)); if (still) dispatchEvent(new Event("resize")); await ruhe(100); [P.clearRect, P.stroke] = alt;
+    const still = matchMedia("(prefers-reduced-motion:reduce)").matches, t0 = performance.now(); await ruhe(2000); while (!still && n < 3 && performance.now() - t0 < 15000) await ruhe(500); const rate = Math.round((n * 10000) / (performance.now() - t0)) / 10; if (still) dispatchEvent(new Event("resize")); await ruhe(100); [P.clearRect, P.stroke] = alt;
     return { bilder: n, striche: Math.round(m / Math.max(1, n)), rate, still, versteckt: document.hidden };
   });
   if (s.fehlt) return check(false, "HUD: Die Szene im Hintergrund ist da");
   if (s.versteckt) return note("INFO", "HUD: Szene", "Die Seite liegt auf diesem Prüfgerät im Hintergrund, dort pausiert die Szene");
   // Zuerst der Bildschirm: Das Auslesen im nächsten Schritt würde den Fehler von Android verdecken
-  let zu = null, eigen = 0; try { const leer = await schirm("nichts"); zu = (await schirm("szene")) - leer; if (zu <= 300) eigen = (await schirm("eigen")) - leer; } catch (e) { if (!/kein Bild/.test(e.message)) throw e; } finally { await schirm("aus").catch(() => {}); }
+  let zu = null, eigen = 0; try { const leer = await schirm("nichts"); zu = (await schirm("szene")) - leer; for (const art of ["eigen", "eigen Prozessor"]) if (zu <= 300 && eigen <= 300) eigen = (await schirm(art)) - leer; } catch (e) { if (!/kein Bild/.test(e.message)) throw e; } finally { await schirm("aus").catch(() => {}); }
   const l = await d.eval(async () => {
     const c = document.getElementById("hudSzene"), ruhe = (ms) => new Promise((r) => setTimeout(r, ms)), lies = () => { try { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0, q = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) { m++; q = (q * 31 + i + w[i]) % 1e9; } return [m, q]; } catch (e) { return null; } };
     const alle = []; for (let i = 0; i < 8; i++) { alle.push(lies()); await ruhe(400); } return { lesbar: alle.every((x) => x), punkte: Math.max(...alle.map((x) => (x ? x[0] : 0))), arten: new Set(alle.filter((x) => x && x[0] > 500).map((x) => x[1])).size };
   });
-  const text = `${s.striche} Striche je Bild, ` + (s.still ? "steht still, weil das Gerät keine Bewegung wünscht" : `${s.rate} Bilder je Sekunde`), blind = zu !== null && zu <= 300 && eigen <= 300;
+  const text = `${s.striche} Striche je Bild, ` + (s.still ? "steht still, weil das Gerät keine Bewegung wünscht" : `${String(s.rate).replace(".", ",")} Bilder je Sekunde`), blind = zu !== null && zu <= 300 && eigen <= 300;
   check(s.striche > 100 && (s.still ? s.bilder === 1 : s.bilder > 1), "HUD: Die Szene im Hintergrund wird gezeichnet", text);
   if (blind) note("INFO", "HUD: Szene auf dem Bildschirm", "Dieses Prüfgerät zeigt gar keine Zeichenflächen an, auch nicht ohne die App");
   else check(zu === null ? l.punkte > 500 : zu > 300, "HUD: Die Szene ist auf dem Bildschirm zu sehen", zu === null ? `${l.punkte} Punkte im Speicher, ein Bildschirmfoto gibt es auf diesem Weg nicht` : `${zu} helle Punkte${zu <= 300 ? `, bei einer Zeichenfläche ohne die App ${eigen}` : ""}`);
