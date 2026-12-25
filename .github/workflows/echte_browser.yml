@@ -23,11 +23,81 @@ permissions:
   contents: read
 
 concurrency:
-  group: echte-browser-probe37b-${{ github.ref }}
+  group: echte-browser-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   # Mac und iPhone auf demselben Prüfrechner: GitHub hat oft nur wenige Macs frei
+  safari:
+    name: Safari (Mac und iPhone-Simulator)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Fernsteuerung von Safari einschalten
+        run: |
+          sudo safaridriver --enable
+          nohup safaridriver -p 4444 > /dev/null 2>&1 &
+          sleep 3
+      - name: App in Safari auf dem Mac prüfen
+        run: node tests/echt.mjs "Safari (Mac)" webdriver http://127.0.0.1:4444 '{"browserName":"safari"}'
+      - name: iPhone-Simulator starten
+        if: always()
+        run: |
+          geraet=$(xcrun simctl list devices available -j | node -e 'const d = JSON.parse(require("fs").readFileSync(0)).devices; const a = Object.keys(d).filter((k) => /iOS/.test(k)).sort((x, y) => x.localeCompare(y, "en", { numeric: true })).reverse().flatMap((k) => d[k].map((x) => ({ ...x, k }))).filter((x) => /^iPhone/.test(x.name)); if (!a.length) process.exit(1); console.log(a[0].udid + " " + a[0].name + " · " + a[0].k.split(".").pop());')
+          echo "::notice title=iPhone-Simulator::$geraet"
+          echo "GERAET=${geraet%% *}" >> "$GITHUB_ENV"
+          xcrun simctl boot "${geraet%% *}" || true
+          xcrun simctl bootstatus "${geraet%% *}" -b
+      - name: App in Safari auf dem iPhone prüfen
+        if: always()
+        run: node tests/echt.mjs "Safari (iPhone)" seite "xcrun simctl openurl $GERAET"
+      - name: Bild vom iPhone-Simulator
+        if: always()
+        run: mkdir -p ergebnis_bilder && xcrun simctl io "$GERAET" screenshot ergebnis_bilder/iphone_geraet.png || true
+      - name: Ergebnis aufheben
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ergebnis-safari
+          path: |
+            ergebnis/
+            ergebnis_bilder/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  edge-windows:
+    name: Edge (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: App in Edge prüfen
+        shell: bash
+        run: |
+          edge="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+          [ -f "$edge" ] || edge="/c/Program Files/Microsoft/Edge/Application/msedge.exe"
+          [ -f "$edge" ] || { echo "::error title=Edge fehlt auf dem Prüfrechner (kein Fehler der App)::nicht gefunden"; exit 3; }
+          "$edge" --remote-debugging-port=9222 --user-data-dir="$(cygpath -w "$RUNNER_TEMP")\\edge" --no-first-run --no-default-browser-check --window-size=1280,900 --autoplay-policy=no-user-gesture-required about:blank > edge.txt 2>&1 &
+          sleep 8
+          node tests/echt.mjs "Edge (Windows)" cdp http://127.0.0.1:9222
+      - name: Ergebnis aufheben
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ergebnis-edge-windows
+          path: |
+            ergebnis/
+            ergebnis_bilder/
+          if-no-files-found: ignore
+          retention-days: 14
+
   chrome-android:
     name: Chrome (Android)
     runs-on: ubuntu-latest
@@ -69,10 +139,7 @@ jobs:
           "$adb" shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -d about:blank
           sleep 15
           "$adb" forward tcp:9222 localabstract:chrome_devtools_remote
-          E=0; node tests/echt.mjs "Chrome (Android)" cdp http://127.0.0.1:9222 || E=1
-          sed -i "s/{willReadFrequently:\/Android[^}]*}/undefined/" gelb/index.html; grep -c "getContext('2d',undefined)" gelb/index.html
-          NUR="HUD. (Ausw|Szene)" node tests/echt.mjs "Android alte Szene" cdp http://127.0.0.1:9222 || true
-          exit $E
+          node tests/echt.mjs "Chrome (Android)" cdp http://127.0.0.1:9222
       - name: Bild vom Gerät
         if: always()
         run: mkdir -p ergebnis_bilder && "$ANDROID_HOME/platform-tools/adb" exec-out screencap -p > ergebnis_bilder/geraet.png || true
@@ -87,3 +154,44 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  meldung:
+    name: Meldung unter „Issues“
+    needs: [safari, edge-windows, chrome-android]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Fehlerlisten holen
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          path: geholt
+          pattern: ergebnis-*
+          merge-multiple: true
+      - name: Meldung anlegen, ergänzen oder schließen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ALLES_OK: ${{ needs.safari.result == 'success' && needs.edge-windows.result == 'success' && needs.chrome-android.result == 'success' }}
+          OHNE_MAC_OK: ${{ needs.edge-windows.result == 'success' && needs.chrome-android.result == 'success' }}
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # Nur für den aktuellen Stand von main melden (ein „Re-run“ prüft einen alten Stand)
+          aktuell=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [ "$aktuell" != "$GITHUB_SHA" ]; then echo "Geprüft wurde ein älterer Stand: keine Meldung."; exit 0; fi
+          gh label create pruefung --color d73a4a --description "Automatische Prüfung hat einen Fehler gefunden" 2>/dev/null || true
+          nr=$(gh issue list --label pruefung --state open --limit 50 --json number,title --jq 'map(select(.title | startswith("Echte Browser"))) | .[0].number // empty')
+          # Nur Fehler der App melden (Fehlerliste vorhanden), nicht einen Browser, der auf dem Prüfrechner nicht startet
+          if ls geholt/ergebnis/*.md >/dev/null 2>&1; then
+            { echo "Die Prüfung in echten Browsern vom $(TZ=Europe/Berlin date +'%d.%m.%Y, %H:%M') Uhr hat Fehler gefunden."; echo; echo "Lauf mit allen Details: $LAUF"; echo; cat geholt/ergebnis/*.md; } | head -c 60000 > text.md
+            if [ -n "$nr" ]; then gh issue comment "$nr" --body-file text.md
+            else gh issue create --title "Echte Browser: Fehler gefunden" --label pruefung --body-file text.md; fi
+          elif [ -n "$nr" ] && [ "$ALLES_OK" = "true" ]; then
+            gh issue close "$nr" --comment "Alle echten Browser sind wieder grün: $LAUF"
+          elif [ -n "$nr" ] && [ "$OHNE_MAC_OK" = "true" ] && ! gh issue view "$nr" --json body,comments --jq '[.body, .comments[].body] | join("\n")' | grep -q '❌ Safari'; then
+            # War in der Meldung nur Edge oder Android rot, hält ein fehlender Mac sie nicht offen
+            gh issue close "$nr" --comment "Die gemeldeten Browser sind wieder grün: $LAUF (Safari wurde in diesem Lauf nicht geprüft: GitHub hatte keinen Mac frei.)"
+          fi

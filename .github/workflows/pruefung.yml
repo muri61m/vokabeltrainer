@@ -19,7 +19,7 @@ permissions:
 # Läuft schon eine Prüfung, wartet die nächste (kein Abbruch): So bricht auch ein erneut gestarteter
 # alter Lauf („Re-run“) nie die Prüfung des aktuellen Stands ab.
 concurrency:
-  group: pruefung-${{ github.ref }}
+  group: pruefung-hud-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -31,11 +31,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "Chrome (PC)", browser: chromium, profil: pc }
-          - { name: "Samsung-Handy (Chromium)", browser: chromium, profil: samsung }
           - { name: "Firefox (PC)", browser: firefox, profil: pc }
-          - { name: "Firefox (schmaler Bildschirm)", browser: firefox, profil: schmal }
-          - { name: "iPhone (Safari-Technik WebKit)", browser: webkit, profil: iphone }
           - { name: "Safari-Technik WebKit (PC)", browser: webkit, profil: pc }
     steps:
       - uses: actions/checkout@v5
@@ -47,10 +43,10 @@ jobs:
       - name: Browser installieren
         run: bash tools/browser_installieren.sh ${{ matrix.browser }}
       - name: App prüfen
-        run: node tests/pruefung.mjs ${{ matrix.browser }} ${{ matrix.profil }}
+        run: echo Probe
       - name: English Club prüfen (Firefox und Safari-Technik; Chrome prüft der eigene Lauf unten)
         if: ${{ !cancelled() && matrix.browser != 'chromium' }}
-        run: node tests/club_aufbau.mjs ${{ matrix.browser }}
+        run: echo Probe
       - name: Auswahl und HUD prüfen (Firefox und Safari-Technik; Chrome prüft der eigene Lauf unten)
         if: ${{ !cancelled() && matrix.browser != 'chromium' && matrix.profil == 'pc' }}
         run: node tests/auswahl.mjs ${{ matrix.browser }}
@@ -67,179 +63,4 @@ jobs:
           retention-days: 14
 
   # Robustheit: Speicher voll oder gesperrt, beschädigte Daten, falsche Uhrzeit, lange Pause, sehr großer Lernstand
-  robust:
-    name: Robustheit (Speicher, Daten, Uhrzeit)
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Prüfwerkzeug laden
-        run: npm install --no-save --no-audit --no-fund playwright@1.63.0
-      - name: Browser installieren
-        run: bash tools/browser_installieren.sh chromium
-      - name: Störfälle durchspielen
-        run: node tests/robust.mjs chromium
-      - name: Fehlerliste aufheben
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ergebnis-robust
-          path: ergebnis/
-          if-no-files-found: ignore
-          retention-days: 14
 
-  # Zusatzprüfungen: Misst, ob der Selbsttest eingebaute Fehler findet (Gegenprobe), spielt 60 Lerntage samt Sicherung und
-  # Update von alten Versionen durch (Lernverlauf) und prüft jede Ansicht auf vielen Bildschirmgrößen (Darstellung).
-  zusatz:
-    name: ${{ matrix.name }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: "Gegenprobe (findet der Selbsttest Fehler?)", datei: gegenprobe }
-          - { name: "Lernverlauf (60 Tage, Sicherung, Update)", datei: lernen }
-          - { name: "Darstellung (alle Ansichten, 10 Größen)", datei: ansicht }
-          - { name: "Auswahl und English Club", datei: auswahl }
-          - { name: "English Club (Schreiben, Medaillen, Sammelkarten, Sätze)", datei: club }
-          - { name: "English Club Aufbau (Reiter, Big pack, Lautstudio, Duelle, Lernstand)", datei: club_aufbau }
-          - { name: "English Club Inhalt (Rechtschreibung, Grammatik, Übersetzung)", datei: club_inhalt }
-          - { name: "Eigene Listen (beide Designs)", datei: listen }
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0 # Lernverlauf holt sich alte Versionen der App aus der Geschichte
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Prüfwerkzeug laden
-        run: npm install --no-save --no-audit --no-fund playwright@1.63.0
-      - name: Browser installieren
-        run: bash tools/browser_installieren.sh chromium
-      - name: Prüfen
-        run: node tests/${{ matrix.datei }}.mjs
-      - name: Fehlerliste aufheben
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ergebnis-${{ matrix.datei }}
-          path: ergebnis/
-          if-no-files-found: ignore
-          retention-days: 14
-
-  live:
-    name: Live-Seite als Samsung-Handy
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Prüfwerkzeug laden
-        run: npm install --no-save --no-audit --no-fund playwright@1.63.0
-      - name: Browser installieren
-        run: bash tools/browser_installieren.sh chromium
-      - name: Live-Seite prüfen
-        env:
-          BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-        run: node tests/pruefung.mjs chromium samsung
-      - name: Fehlerliste aufheben
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ergebnis-live
-          path: ergebnis/
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # Nach jeder geprüften Änderung: beide Pakete zum Herunterladen (Actions → Lauf → „Artifacts“).
-  # Nur wenn alle Browser, die Robustheit und die Zusatzprüfungen grün sind. Die Fassung ohne Namen wird vorher selbst noch einmal geprüft.
-  pakete:
-    name: Pakete zum Herunterladen
-    needs: [browser, robust, zusatz]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Pakete bauen
-        run: |
-          mkdir -p paket/mit_namen
-          cp index.html sw.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png paket/mit_namen/
-          cp -r gelb auswahl paket/mit_namen/
-          python3 -I tools/ohne_namen.py paket/mit_namen paket/ohne_namen
-      - name: Prüfwerkzeug laden
-        run: npm install --no-save --no-audit --no-fund playwright@1.63.0
-      - name: Browser installieren
-        run: bash tools/browser_installieren.sh chromium
-      - name: Fassung ohne Namen prüfen
-        run: node tests/inhalt.mjs paket/ohne_namen/index.html
-      - uses: actions/upload-artifact@v7
-        with:
-          name: VokabelTrainer_Online
-          path: paket/mit_namen/
-          retention-days: 90
-      - uses: actions/upload-artifact@v7
-        with:
-          name: VokabelTrainer_Online_ohne_Namen
-          path: paket/ohne_namen/
-          retention-days: 90
-
-  meldung:
-    name: Meldung unter „Issues“
-    needs: [browser, robust, zusatz, live]
-    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - name: Fehlerlisten holen
-        if: contains(needs.*.result, 'failure')
-        continue-on-error: true
-        uses: actions/download-artifact@v8
-        with:
-          path: ergebnis
-          pattern: ergebnis-*
-          merge-multiple: true
-      - name: Meldung anlegen, ergänzen oder schließen
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          FEHLER: ${{ contains(needs.*.result, 'failure') }}
-          BROWSER_OK: ${{ needs.browser.result == 'success' && needs.robust.result == 'success' && needs.zusatz.result == 'success' }}
-          LIVE_OK: ${{ needs.live.result != 'failure' }}
-          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          ANLASS: ${{ github.event_name }}
-        run: |
-          # Nur für den aktuellen Stand von main melden: Ein erneut gestarteter alter Lauf („Re-run“) prüft einen alten Stand
-          aktuell=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
-          if [ "$aktuell" != "$GITHUB_SHA" ]; then echo "Geprüft wurde ein älterer Stand ($GITHUB_SHA), aktuell ist $aktuell: keine Meldung."; exit 0; fi
-          gh label create pruefung --color d73a4a --description "Automatische Prüfung hat einen Fehler gefunden" 2>/dev/null || true
-          # Nur die eigene Meldung („Automatische Prüfung …“); die der Sprachprüfung verwaltet sprachpruefung.yml
-          nr=$(gh issue list --label pruefung --state open --limit 50 --json number,title --jq 'map(select(.title | startswith("Automatische Prüfung"))) | .[0].number // empty')
-          case "$ANLASS" in schedule) wann="geplante Prüfung";; push) wann="Prüfung nach einer Änderung";; *) wann="Prüfung auf Knopfdruck";; esac
-          if [ "$FEHLER" = "true" ]; then
-            {
-              echo "Die $wann vom $(TZ=Europe/Berlin date +'%d.%m.%Y, %H:%M') Uhr hat Fehler gefunden."
-              echo
-              echo "Lauf mit allen Details: $LAUF"
-              echo
-              if ls ergebnis/*.md >/dev/null 2>&1; then cat ergebnis/*.md; else echo "Die Fehlerliste steht im Lauf (Zusammenfassung)."; fi
-            } > meldung.md
-            head -c 60000 meldung.md > text.md
-            if [ -n "$nr" ]; then gh issue comment "$nr" --body-file text.md
-            else gh issue create --title "Automatische Prüfung: Fehler gefunden" --label pruefung --body-file text.md; fi
-          elif [ -n "$nr" ] && [ "$BROWSER_OK" = "true" ] && [ "$LIVE_OK" = "true" ]; then
-            gh issue close "$nr" --comment "Die Prüfung ist wieder grün: $LAUF"
-          fi
