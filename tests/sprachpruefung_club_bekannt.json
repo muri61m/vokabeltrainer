@@ -154,6 +154,13 @@
    "text": "Scones isst man mit Marmelade und dicker Sahne.",
    "stelle": "Scones",
    "grund": "britisches Gebäck, auch im Deutschen so genannt (Sammelkarte, geprüft am 24.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Neues Design „HUD“: der English Club als leuchtendes Cockpit. Tippe auf den Reaktor, dann hörst du deinen Lagebericht auf Englisch. Du findest es in der Auswahl beim Öffnen. Dein Lernstand gilt in beiden Ansichten: im gelben English Club und hier.",
+   "stelle": "HUD",
+   "grund": "Name des dritten Designs (geprüft am 25.12.2026)"
   }
  ]
 }

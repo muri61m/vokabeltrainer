@@ -1,6 +1,6 @@
 // Prüfung in echten, fertig installierten Browsern (nicht in Test-Nachbauten): Safari auf dem Mac, Safari auf dem
 // iPhone (Simulator von Apple), Edge auf Windows, Chrome auf Android (Emulator von Google).
-// Geprüft werden beide Apps: zuerst der VokabelTrainer, dann der English Club (gelb/), am Ende beide ohne Internet.
+// Geprüft werden alle drei Designs: zuerst der VokabelTrainer, dann der English Club (gelb/) und das HUD (gelb/index.html#hud), am Ende alle ohne Internet.
 // Ohne Zusatzpakete: gesteuert wird über die Schnittstelle, die der Browser selbst mitbringt.
 // Aufruf: node tests/echt.mjs <Name> webdriver <http://127.0.0.1:4444> '<capabilities als JSON>'
 //         node tests/echt.mjs <Name> cdp <http://127.0.0.1:9222> [Adresse der App aus Sicht des Geräts, z. B. http://127.0.0.1:8123]
@@ -37,7 +37,7 @@ const server = http.createServer(async (q, s) => {
   fs.createReadStream(f).pipe(s);
 });
 await new Promise((r) => server.listen(Number(process.env.PORT_APP || 0), "127.0.0.1", r));
-const BASIS = `http://127.0.0.1:${server.address().port}/`, URL_APP = BASIS + "index.html?direkt", URL_CLUB = BASIS + "gelb/index.html";
+const BASIS = `http://127.0.0.1:${server.address().port}/`, URL_APP = BASIS + "index.html?direkt", URL_CLUB = BASIS + "gelb/index.html", URL_HUD = URL_CLUB + "#hud";
 const PAUSE = Number(process.env.TON_PAUSE || 20000); // Wartezeit, wenn das Gerät eine Sprache noch nicht sprechen kann (Stimme lädt)
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [], note = (status, name, detail = "") => { results.push({ status, name, detail: String(detail) }); console.log(`${status.padEnd(5)} ${name}${detail ? " – " + detail : ""}`); }, check = (ok, name, detail) => { note(ok ? "OK" : "FEHL", name, detail); return ok; };
@@ -84,6 +84,7 @@ async function seite() {
     reload: async () => { const da = neueSeite(120000); await mach(() => { setTimeout(() => location.reload(), 50); }); await da; }, eval: mach,
     wechsel: async (u) => { const da = neueSeite(120000); await mach((u) => { setTimeout(() => { location.href = u; }, 50); }, u); await da; },
     tap: (sel) => mach((s) => { const e = document.querySelector(s); e.scrollIntoView({ block: "center" }); e.click(); }, sel),
+    tapLink: async (sel) => { const da = neueSeite(120000); await mach((s) => { const e = document.querySelector(s); setTimeout(() => e.click(), 50); }, sel); await da; },
     type: (sel, text) => mach(([s, t]) => { const e = document.querySelector(s); e.focus(); if (!document.execCommand("insertText", false, t)) { e.value = t; e.dispatchEvent(new Event("input", { bubbles: true })); } }, [sel, text]),
     shot: async () => { throw new Error("kein Bild"); }, ende: async () => {} };
 }
@@ -212,7 +213,7 @@ const clubHorchen = () => d.eval(() => {
 const clubFehler = () => d.eval(() => (window.__fehler || []).splice(0).join(" | ").slice(0, 400));
 // Tippt einen sichtbaren Knopf mit diesem Text an, wenn ein Fenster offen ist, nur darin
 const tippe = async (text) => {
-  const da = await d.eval((text) => { document.querySelectorAll("[data-echt]").forEach((x) => x.removeAttribute("data-echt")); const b = [...(dlg.open ? dlg : document).querySelectorAll("button, summary")].find((x) => x.getClientRects().length && new RegExp(text).test(x.innerText.trim())); if (b) b.setAttribute("data-echt", "1"); return !!b; }, text);
+  const da = await d.eval((text) => { document.querySelectorAll("[data-echt]").forEach((x) => x.removeAttribute("data-echt")); const b = [...(dlg.open ? dlg : document).querySelectorAll("button, summary")].find((x) => x.getClientRects().length && new RegExp(text, "i").test(x.innerText.trim())); if (b) b.setAttribute("data-echt", "1"); return !!b; }, text);
   if (!da) throw new Error(`Knopf „${text}“ fehlt`); await d.tap("[data-echt]"); await warte(500);
 };
 // Wartet, bis die App diese Texte zu Ende gesprochen hat (die App versucht es selbst ein zweites Mal)
@@ -292,10 +293,10 @@ await schritt("English Club: Antwort eintippen", async () => {
   await tippe("^Weiter"); await d.type("#entry", "zzz"); await warte(200); await d.tap("form .primary"); await warte(500); check(/Noch einmal üben/.test(await d.eval(() => $("#feedback").innerText)), "English Club: Falsche Antwort wird als falsch erkannt");
   await d.reload(); await clubBereit(); await clubHorchen(); check((await d.eval((en) => { const w = all(0).find((x) => x[0] === en); return card(w).level; }, w.en)) === r.phase, "English Club: Lernstand bleibt nach dem Neuladen erhalten");
 });
-await schritt("English Club: Ansichten und Übungen", async () => {
+const alleAnsichten = async (name) => {
   const r = await d.eval(async () => {
     const out = { ansichten: 0, uebungen: 0, funde: [] }, ruhe = () => new Promise((r) => setTimeout(r, 25)); ansage.auto = false; if (dlg.open) closeSheet();
-    const sieh = async (n) => { await ruhe(); const s = document.scrollingElement, t = dlg.open ? dlg : main; if (s.scrollWidth > document.documentElement.clientWidth + 2) out.funde.push(`${n}: ${s.scrollWidth - document.documentElement.clientWidth} Pixel zu breit`); if (dlg.open && dlg.scrollWidth > dlg.clientWidth + 2) out.funde.push(`${n}: Fenster zu breit`); if (t.innerText.trim().length < 20) out.funde.push(`${n}: leer`); if (/undefined|\bNaN\b|Invalid Date|\[object/.test(t.innerText)) out.funde.push(`${n}: ${t.innerText.match(/.{0,30}(undefined|NaN|Invalid Date|\[object).{0,30}/)[0]}`); };
+    const sieh = async (n) => { await ruhe(); const s = document.scrollingElement, t = dlg.open ? dlg : main; if (s.scrollWidth > document.documentElement.clientWidth + 2) out.funde.push(`${n}: ${s.scrollWidth - document.documentElement.clientWidth} Pixel zu breit`); if (dlg.open && dlg.scrollWidth > dlg.clientWidth + 2) out.funde.push(`${n}: Fenster zu breit`); if (t.innerText.trim().length < 20) out.funde.push(`${n}: leer`); const kaputt = t.innerText.match(/.{0,30}(undefined|\bNaN\b|Invalid Date|\[object|UNDEFINED|\bNAN\b|INVALID DATE|\[OBJECT).{0,30}/); if (kaputt) out.funde.push(`${n}: ${kaputt[0]}`); };
     const S = { Vokabeln: () => home(0), Grammatik: () => home(1), "Eigene Listen": () => home(2), Buchauswahl: buch, Menü: werkzeuge, "Stimme und Ton": tonSeite, Tagesplan: plan, Praxis: praxis, Paket: () => pack(-2), Lautstudio: studio, Hörtest: () => { lautStart(); lautAntwort(0); }, Lernstand: () => lernstand(0), Profil: profile, Tiere: tiere, Kurs: kurs, Bestenliste: () => rank(0), Podium: () => rank(1), Kategorien: () => rank(2), Duelle: () => rank(3), Pokale: pokale, Album: album, Regal: () => sammeln(29), Schulhof: yard, Lernweg: pathway, Wörterbuch: searchPage, "Alle Themen": alleThemen, Regel: () => rule(0), Kapitel: () => setup(0), Wörterliste: () => { setup(0); wortListe(); }, Kleiderschrank: () => closet(), Boutique: () => boutique(0), Mode: () => boutique(1), Schatztruhen: () => truhen(), Modenschau: () => modenschau() };
     for (const [n, fn] of Object.entries(S)) { if (dlg.open) closeSheet(); try { fn(); await sieh(n); } catch (e) { out.funde.push(`${n}: ${e.message}`); } out.ansichten++; } if (dlg.open) closeSheet();
     const lv = level(); for (let i = 0; i < 6; i++) { setLevel(i); home(0); await sieh("Stufe " + levels[i]); out.ansichten++; } setLevel(lv);
@@ -308,14 +309,15 @@ await schritt("English Club: Ansichten und Übungen", async () => {
         else if (m === 0) { ask(true); await sieh(n + " Rückseite"); answer(true); answer(false); }
         else for (const gut of [true, false]) {
           if ($("#entry")) { $("#entry").value = gut ? round.answer : "zzz"; typed(); } else { const b = [...document.querySelectorAll(".options button")], i = round.opts.findIndex((v) => (v === round.answer) === gut); b[i].click(); }
-          await sieh(n + " Antwort"); if (!(gut ? /Richtig!/ : /Noch einmal üben/).test($("#feedback").innerText)) out.funde.push(`${n}: ${gut ? "richtige" : "falsche"} Antwort falsch gewertet`); if (gut && round.correct !== vor + 1) out.funde.push(`${n}: nicht gezählt`); next(); await ruhe();
+          await sieh(n + " Antwort"); if (!(gut ? /Richtig!/i : /Noch einmal üben/i).test($("#feedback").innerText)) out.funde.push(`${n}: ${gut ? "richtige" : "falsche"} Antwort falsch gewertet`); if (gut && round.correct !== vor + 1) out.funde.push(`${n}: nicht gezählt`); next(); await ruhe();
         }
       } catch (e) { out.funde.push(`${n}: ${e.message}`); } out.uebungen++;
     }
     clearInterval(timer); home(0); ansage.auto = true; return out;
   });
-  const f = await clubFehler(); check(!r.funde.length && !f, "English Club: Alle Ansichten und Übungen funktionieren und passen in die Breite", [...r.funde, f].filter(Boolean).join(" · ").slice(0, 700) || `${r.ansichten} Ansichten, ${r.uebungen} Übungsarten`);
-});
+  const f = await clubFehler(); check(!r.funde.length && !f, `${name}: Alle Ansichten und Übungen funktionieren und passen in die Breite`, [...r.funde, f].filter(Boolean).join(" · ").slice(0, 700) || `${r.ansichten} Ansichten, ${r.uebungen} Übungsarten`);
+};
+await schritt("English Club: Ansichten und Übungen", () => alleAnsichten("English Club"));
 await bild(" English Club");
 // Eigene Liste aus einem Link: im VokabelTrainer bestätigen, danach steht sie in beiden Apps. Die Liste ist erfunden.
 await schritt("Eigene Liste aus einem Link", async () => {
@@ -330,12 +332,66 @@ await schritt("Eigene Liste aus einem Link", async () => {
   check(/Testbuch 1/.test(c) && /6 Karten/.test(c), "English Club: Die Liste aus dem VokabelTrainer ist da", c.replace(/\s+/g, " ").slice(0, 160));
   const u = await d.eval(() => { setup(baum[0].id); start(); const t = document.querySelector("main").innerText, w = round.a[0]; stopAudio(); return { ok: t.includes(w[0]) && round.a.length === 6, w: w[0] }; }); const g = await clubFehler(); check(u.ok && !g, "English Club: Die eigene Liste lässt sich üben", g || u.w);
 });
-// Beide Apps ohne Internet: Der Prüfserver wird wirklich abgeschaltet
+// ---------- Design „HUD“: dieselbe App als Cockpit, geöffnet über die Auswahl wie von Hand ----------
+await schritt("HUD: Auswahl und Start", async () => {
+  await wechsel(URL_CLUB); await clubBereit();
+  const g = await d.eval(() => { p.daily = 64; p.points = 1234; save(); return { punkte: fmt(p.points), gelernt: fmt(scope().filter(learnt).length), gelb: !HUD && !document.querySelector(".cockpit, #hudSzene") && getComputedStyle(document.querySelector("header")).backgroundColor === "rgb(255, 204, 0)" }; });
+  check(g.gelb, "Der English Club bleibt gelb, wenn das HUD nicht gewählt ist");
+  await wechsel(BASIS + "index.html"); let a = {};
+  for (let i = 0; i < 60 && !a.fertig; i++) { await warte(500); a = await d.eval(() => { const x = [...document.querySelectorAll("#auswahl a")], b = [...document.querySelectorAll("#auswahl img")]; return { zahl: x.length, bilder: b.filter((y) => y.complete && y.naturalWidth > 0).length, breit: document.querySelector("#auswahl") ? document.querySelector("#auswahl").scrollWidth - document.querySelector("#auswahl").clientWidth : 0, fertig: x.length > 0 && b.every((y) => y.complete) }; }).catch(() => ({})); }
+  check(a.zahl === 3 && a.bilder === 3 && a.breit <= 2, "Die Auswahl zeigt alle drei Designs mit Bild", `${a.zahl} Fenster, ${a.bilder} Bilder`);
+  await (d.tapLink || d.tap)('#auswahl [data-design="hud"]'); check(await clubBereit() && await d.eval(() => HUD && !!document.querySelector(".cockpit")), "HUD startet aus der Auswahl", await d.eval(() => `Version ${NEU[0][0]}`)); await clubHorchen();
+  const s = await d.eval(async () => {
+    const t0 = Date.now(); while (Date.now() - t0 < 12000 && (document.querySelector("#hudStart") || document.documentElement.classList.contains("hudBoot"))) await new Promise((r) => setTimeout(r, 200));
+    if (dlg.open) closeSheet(); await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 5000))]);
+    const f = [...document.fonts].filter((x) => /Orbitron|Rajdhani/.test(x.family)), ecke = getComputedStyle(document.querySelector(".cockpit .primary")), grund = getComputedStyle(document.documentElement).backgroundColor;
+    return { start: !document.querySelector("#hudStart") && !document.documentElement.classList.contains("hudBoot"), da: ["Orbitron", "Rajdhani"].every((n) => f.some((x) => x.family.includes(n) && x.status === "loaded")) && !f.some((x) => x.status === "error"), schrift: f.map((x) => `${x.family.replace(/"/g, "")} ${x.weight}: ${x.status}`).join(", "),
+      ecken: CSS.supports("corner-shape", "bevel") ? "corner-shape" : /^polygon/.test(ecke.clipPath || ecke.webkitClipPath) ? "clip-path" : "", grund, kopf: getComputedStyle(document.querySelector("header")).backgroundColor,
+      an: document.querySelectorAll(".cockpit .spule.an").length, spulen: document.querySelectorAll(".cockpit .spule").length, z: document.querySelector(".cockpit .z").textContent, mitte: document.querySelector(".mitte").innerText.replace(/\s+/g, " ") };
+  });
+  check(s.start, "HUD: Das Startbild verschwindet von allein"); check(s.da, "HUD: Beide eingebetteten Schriften sind geladen", s.schrift);
+  check(s.grund === "rgb(2, 8, 19)" && !/255, 204, 0/.test(s.kopf) && s.ecken, "HUD: Dunkles Cockpit mit schrägen Ecken", s.ecken || "Ecken nicht geschnitten");
+  const zahl = (x) => new RegExp(`(^|\\D)${x.replace(/\./g, "\\.")}(\\D|$)`);
+  check(s.an === 6 && s.spulen === 10 && s.z === "64" && zahl(g.punkte).test(s.mitte) && zahl(g.gelernt).test(s.mitte), "HUD: Der Reaktor zeigt den Lernstand des English Club", `64 von 100: ${s.an} von ${s.spulen} Spulen · ${s.mitte}`);
+});
+await schritt("HUD: Szene", async () => {
+  const s = await d.eval(async () => {
+    const c = document.getElementById("hudSzene"), ruhe = (ms) => new Promise((r) => setTimeout(r, ms)); if (!c) return {}; home(0); await ruhe(400);
+    // Jedes neue Bild beginnt mit einmal Löschen: So lässt sich zählen, wie flüssig die Szene läuft
+    const P = CanvasRenderingContext2D.prototype, alt = P.clearRect; let n = 0; P.clearRect = function (...a) { if (this.canvas === c) n++; return alt.apply(this, a); }; const t0 = performance.now(); await ruhe(2000); const rate = Math.round((n * 1000) / (performance.now() - t0)); P.clearRect = alt;
+    const b = () => { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0, q = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) { m++; q = (q * 31 + i + w[i]) % 1e9; } return [m, q]; }, x = b(); await ruhe(700); const y = b();
+    return { gemalt: x[0] > 500, bewegt: x[1] !== y[1], rate, still: matchMedia("(prefers-reduced-motion:reduce)").matches, versteckt: document.hidden };
+  });
+  const text = s.still ? "Das Gerät wünscht keine Bewegung, die Szene steht still" : `${s.rate} Bilder je Sekunde`;
+  if (s.versteckt) note("INFO", "HUD: Szene", "Die Seite liegt auf diesem Prüfgerät im Hintergrund, dort pausiert die Szene"); else check(s.gemalt && s.bewegt === !s.still, "HUD: Die Szene im Hintergrund wird gezeichnet und bewegt sich", (s.gemalt ? "" : "nichts gezeichnet · ") + text);
+});
+await schritt("HUD: Lagebericht", async () => {
+  await d.eval(() => { stopAudio(); if (dlg.open) closeSheet(); home(0); }); await warte(1900); let puls = false;
+  const tun = async () => { await d.tap(".kern2"); const r = await d.eval(() => [document.querySelector(".kern2").classList.contains("spricht"), hudBericht.split(/(?<=[.!?])\s+/)]); puls = puls || r[0]; return r[1]; };
+  await ansage("HUD: Ein Tipp auf den Reaktor liest den Lagebericht ganz vor", tun, tun); check(puls, "HUD: Der Reaktor pulsiert beim Vorlesen");
+  let aus = false; for (let i = 0; i < 50 && !aus; i++) { aus = await d.eval(() => !document.querySelector(".kern2.spricht")); if (!aus) await warte(500); } check(aus, "HUD: Danach hört das Pulsieren auf");
+});
+await schritt("HUD: Karten und Antworten", async () => {
+  await d.eval(() => { stopAudio(); ansage.auto = false; setLevel(0); home(0); }); await warte(300);
+  await d.tap(".konsole button:nth-child(3)"); await warte(500); const st = await d.eval(() => ({ n: level(), an: document.querySelector(".konsole .on").innerText.trim().slice(0, 2) })); check(st.n === 2 && st.an === "B1", "HUD: Ein Tipp in der Konsole wechselt die Stufe", st.an);
+  await d.tap(".konsole button:nth-child(1)"); await warte(500); await d.tap('main [onclick="setup(0)"]'); await warte(500); await tippe("^Los geht");
+  const karte = () => d.eval(() => { const w = round.a[round.i]; return { en: w[0], de: w[1], i: round.i, text: document.querySelector(".card").innerText }; }), k = await karte();
+  await d.tap(".card"); await warte(600); const h = await karte(); check(k.text.includes(k.en) && !k.text.includes(k.de) && h.i === k.i && h.text.includes(k.de), "HUD: Ein Tipp dreht die Karte um", `${k.en} = ${k.de}`);
+  await tippe("Gewusst"); check((await karte()).i === k.i + 1, "HUD: „Gewusst“ führt zur nächsten Karte");
+  const w = await d.eval(() => { stopAudio(); configure(0, 1, 1); test = 1; start("", 0, all(0).filter((w) => /^[a-z]{4,}$/.test(w[0])).slice(3, 6)); const w = round.a[0]; return { en: w[0], de: w[1], phase: card(w).level }; }); await warte(500);
+  await d.type("#entry", w.en); await warte(300); await d.tap("form .primary"); await warte(700);
+  const r = await d.eval(() => ({ text: $("#feedback").innerText, phase: card(round.a[0]).level })); check(/Richtig!/i.test(r.text) && r.phase === w.phase + 1, "HUD: Eingetippte Antwort wird gezählt", `„${w.de}“ → „${w.en}“, Phase ${w.phase} → ${r.phase}`);
+  await tippe("^Weiter"); await d.type("#entry", "zzz"); await warte(200); await d.tap("form .primary"); await warte(600); check(/Noch einmal üben/i.test(await d.eval(() => $("#feedback").innerText)), "HUD: Falsche Antwort wird als falsch erkannt");
+  await d.reload(); await clubBereit(); await clubHorchen(); check(await d.eval((en) => HUD && !!document.querySelector(".cockpit") && card(all(0).find((x) => x[0] === en)).level, w.en) === r.phase, "HUD: Nach dem Neuladen sind Cockpit und Lernstand wieder da");
+});
+await schritt("HUD: Ansichten und Übungen", async () => { await d.eval(() => { if (dlg.open) closeSheet(); }); await alleAnsichten("HUD"); });
+await d.eval(() => { stopAudio(); if (dlg.open) closeSheet(); home(0); scrollTo(0, 0); }).catch(() => {}); await warte(2500); await bild(" HUD");
+// Alle Designs ohne Internet: Der Prüfserver wird wirklich abgeschaltet
 await schritt("Offline", async () => {
   const sw = await d.eval(async () => {
     if (!("serviceWorker" in navigator)) return { fehlt: "vom Browser hier nicht angeboten" };
     const r = await Promise.race([navigator.serviceWorker.ready.then(() => "bereit"), new Promise((r) => setTimeout(() => r(""), 25000))]); if (!r) return { nicht: await navigator.serviceWorker.register("../sw.js").then((x) => `installiert: ${!!x.installing}, wartet: ${!!x.waiting}, aktiv: ${!!x.active}`, (e) => String(e)) };
-    return { da: (await Promise.all(["../index.html", "./index.html"].map((u) => caches.match(new URL(u, location.href).href)))).every(Boolean), aktiv: !!navigator.serviceWorker.controller };
+    return { da: (await Promise.all(["../index.html", "./index.html", "../auswahl/hud.webp"].map((u) => caches.match(new URL(u, location.href).href)))).every(Boolean), aktiv: !!navigator.serviceWorker.controller };
   });
   if (sw.fehlt) return note("INFO", "Offline-Dienst", sw.fehlt);
   check(sw.da, "Offline-Dienst hat beide Apps gespeichert", sw.nicht || ""); if (!sw.da) return;
@@ -343,6 +399,7 @@ await schritt("Offline", async () => {
   await d.eval(() => window.stopAudio && stopAudio()); server.close(); server.closeAllConnections(); await warte(500);
   await d.goto(URL_CLUB).catch(() => {}); check(await clubBereit(), "English Club startet ohne Internet", await d.eval(() => `Version ${NEU[0][0]} · ${listen.length} eigene Liste`).catch((e) => e.message));
   await d.goto(URL_APP).catch(() => {}); check(await bereit(), "VokabelTrainer startet ohne Internet");
+  await d.goto(URL_HUD).catch(() => {}); check(await clubBereit() && await d.eval(async () => { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 5000))]); return HUD && !!document.querySelector(".cockpit") && [...document.fonts].some((x) => /Orbitron/.test(x.family) && x.status === "loaded"); }), "HUD startet ohne Internet, samt Schriften");
 });
 await d.ende(); server.close(); server.closeAllConnections();
 
