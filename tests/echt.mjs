@@ -74,7 +74,7 @@ async function cdp() {
   const mach = async (fn, arg) => { const r = await ruf("Runtime.evaluate", { expression: `Promise.resolve().then(() => (${fn})(${JSON.stringify(arg === undefined ? null : arg)}))`, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error("Seite: " + ((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text).slice(0, 400)); return r.result.value; };
   const tap = async (sel) => { const p = await mach((s) => { const e = document.querySelector(s); e.scrollIntoView({ block: "center", behavior: "instant" }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel); for (const type of ["mousePressed", "mouseReleased"]) await ruf("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, button: "left", clickCount: 1 }); };
   return { info: v.Browser + (v["Android-Package"] ? " · Android" : ""), goto: (u) => laden("Page.navigate", { url: u }), reload: () => laden("Page.reload", {}), eval: mach, tap,
-    type: async (sel, text) => { await tap(sel); await ruf("Input.insertText", { text }); }, shot: async () => Buffer.from((await ruf("Page.captureScreenshot", { format: "png" })).data, "base64"), ende: async () => ws.close() };
+    type: async (sel, text) => { await tap(sel); await ruf("Input.insertText", { text }); }, shot: async () => Buffer.from((await ruf("Page.captureScreenshot", { format: "png" })).data, "base64"), klein: async () => Buffer.from((await ruf("Page.captureScreenshot", { format: "jpeg", quality: 60, clip: { x: 0, y: 0, width: 412, height: 700, scale: 0.35 } })).data, "base64"), ende: async () => ws.close() };
 }
 
 async function seite() {
@@ -395,18 +395,17 @@ await schritt("HUD: Karten und Antworten", async () => {
 await schritt("HUD: Ansichten und Übungen", async () => { await d.eval(() => { if (dlg.open) closeSheet(); }); await alleAnsichten("HUD"); });
 await d.eval(() => { stopAudio(); if (dlg.open) closeSheet(); home(0); scrollTo(0, 0); }).catch(() => {}); await warte(2500); await bild(" HUD");
 const NAME_DIAG = process.argv[2] || "";
-const D3 = async (n) => d.eval(async (n) => {
+const D4 = async (n, lesen) => d.eval(async ([n, lesen]) => {
   const ruhe = (ms) => new Promise((r) => setTimeout(r, ms)), lies = (c) => { try { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) m++; return m; } catch (e) { return e.name; } };
-  const c = document.getElementById("hudSzene"), o = { n }, k = window.__k || []; o.bilder = k.length; o.kraft = k.length ? [k[0], k[Math.floor(k.length / 2)], k[k.length - 1]] : 0; o.ereignis = window.__ev; if (c) { o.punkte = [lies(c)]; for (let i = 0; i < 3; i++) { await ruhe(1500); o.punkte.push(lies(c)); } }
-  for (const [nn, w] of [["eigen", undefined], ["eigenSoftware", { willReadFrequently: true }]]) { const x = document.createElement("canvas"); x.width = 300; x.height = 200; const g = x.getContext("2d", w); g.fillStyle = "red"; g.fillRect(0, 0, 200, 100); o[nn] = lies(x); }
-  return o;
-}, n);
-await schritt("Diagnose", async () => {
-  const zeig = (o) => note("INFO", `Diagnose ${o.n}`, JSON.stringify(o));
-  await bild(" 1 VokabelTrainer"); await wechsel(URL_APP.replace(/[^/]*$/, "") + "probe.html"); await warte(1500); await d.eval(() => { const g = document.getElementById("p").getContext("2d"); g.fillStyle = "green"; g.fillRect(0, 0, 300, 200); }); await warte(1000); await bild(" 2 ohne App"); zeig(await D3("ohne App"));
-  await wechsel(URL_CLUB); await clubBereit(); await d.eval(() => { if (dlg.open) closeSheet(); }); await warte(1500); await bild(" 3 gelb"); zeig(await D3("gelb"));
-  const arten = /Mac/.test(NAME_DIAG) ? ["", "software"] : ["", "software", "voll", "einfach", "ohneStrichel", "ohneBogen", "spaet", "direkt", "nochmal"];
-  for (const v of arten) { await d.eval((v) => { sessionStorage.__v = v; }, v); await wechsel(URL_APP); await warte(1500); await wechsel(URL_HUD); await clubBereit(); await d.eval(() => { if (dlg.open) closeSheet(); }); await warte(v === "spaet" ? 13000 : 8000); await bild(" 4 HUD " + (v || "original")); zeig(await D3("HUD " + (v || "original"))); }
+  const c = document.getElementById("hudSzene"), o = { n }, k = window.__k || []; o.bilder = k.length; o.jetzt = Math.round(performance.now()); o.kraft = k.slice(-3); o.ereignis = window.__ev; o.klasse = document.documentElement.className; o.stil = getComputedStyle(c).display + " " + getComputedStyle(c).opacity + " " + c.getBoundingClientRect().width;
+  if (lesen) { o.punkte = []; for (let i = 0; i < 6; i++) { const a = k.length; o.punkte.push(lies(c) + " (Bild " + a + ")"); await ruhe(700); } } return o;
+}, [n, lesen]);
+const zeig = (o) => note("INFO", `Diagnose ${o.n}`, JSON.stringify(o)), klein = async (n) => fs.writeFileSync(path.join(ROOT, "ergebnis_bilder", "klein_" + n + ".jpg"), await d.klein());
+const reihe = async (n) => { zeig(await D4(n + " Anfang", false)); for (let i = 1; i < 6; i++) { await klein(n + "_" + i); await warte(1200); } zeig(await D4(n + " lesen", true)); for (let i = 6; i < 8; i++) { await klein(n + "_" + i); await warte(1200); } };
+const ueberAuswahl = async (v) => { await d.eval((v) => { sessionStorage.__v = v; }, v); await wechsel(URL_CLUB); await clubBereit(); await wechsel(BASIS + "index.html"); await warte(4000); await (d.tapLink || d.tap)('#auswahl [data-design="hud"]'); await clubBereit(); await clubHorchen(); await warte(5000); await d.eval(() => { if (dlg.open) closeSheet(); home(0); }); await warte(500); };
+await schritt("HUD: Diagnose", async () => {
+  await reihe("weg"); await ueberAuswahl("software"); await reihe("software"); await ueberAuswahl(""); await reihe("wegzwei");
+  await wechsel(URL_APP); await warte(1500); await wechsel(URL_HUD); await clubBereit(); await warte(5000); await d.eval(() => { if (dlg.open) closeSheet(); }); await reihe("direkt");
 });
 // Alle Designs ohne Internet: Der Prüfserver wird wirklich abgeschaltet
 await schritt("Offline", async () => {
