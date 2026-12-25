@@ -74,7 +74,7 @@ async function cdp() {
   const mach = async (fn, arg) => { const r = await ruf("Runtime.evaluate", { expression: `Promise.resolve().then(() => (${fn})(${JSON.stringify(arg === undefined ? null : arg)}))`, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error("Seite: " + ((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text).slice(0, 400)); return r.result.value; };
   const tap = async (sel) => { const p = await mach((s) => { const e = document.querySelector(s); e.scrollIntoView({ block: "center", behavior: "instant" }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel); for (const type of ["mousePressed", "mouseReleased"]) await ruf("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, button: "left", clickCount: 1 }); };
   return { info: v.Browser + (v["Android-Package"] ? " · Android" : ""), goto: (u) => laden("Page.navigate", { url: u }), reload: () => laden("Page.reload", {}), eval: mach, tap,
-    type: async (sel, text) => { await tap(sel); await ruf("Input.insertText", { text }); }, shot: async () => Buffer.from((await ruf("Page.captureScreenshot", { format: "png" })).data, "base64"), klein: async () => Buffer.from((await ruf("Page.captureScreenshot", { format: "jpeg", quality: 60, clip: { x: 0, y: 0, width: 412, height: 700, scale: 0.35 } })).data, "base64"), ende: async () => ws.close() };
+    type: async (sel, text) => { await tap(sel); await ruf("Input.insertText", { text }); }, shot: async () => Buffer.from((await ruf("Page.captureScreenshot", { format: "png" })).data, "base64"), ende: async () => ws.close() };
 }
 
 async function seite() {
@@ -354,24 +354,45 @@ await schritt("HUD: Auswahl und Start", async () => {
   const zahl = (x) => new RegExp(`(^|\\D)${x.replace(/\./g, "\\.")}(\\D|$)`);
   check(s.an === 6 && s.spulen === 10 && s.z === "64" && zahl(g.punkte).test(s.mitte) && zahl(g.gelernt).test(s.mitte), "HUD: Der Reaktor zeigt den Lernstand des English Club", `64 von 100: ${s.an} von ${s.spulen} Spulen · ${s.mitte}`);
 });
+// Was steht wirklich auf dem Bildschirm? Alles außer der Szene wird kurz versteckt, dann zählen die hellen Punkte im Bildschirmfoto. Der Speicher einer Zeichenfläche allein beweist nichts: Auf Android war er gefüllt, zu sehen war nichts.
+const schirm = async (art) => {
+  await d.eval(async (art) => {
+    let s = document.getElementById("pruefStil"); if (!s) { s = document.createElement("style"); s.id = "pruefStil"; document.head.append(s); }
+    s.textContent = art === "aus" ? "" : `html{background:#000!important;overflow:hidden!important}body{background:none!important}body::before,body::after{display:none!important}body *{visibility:hidden!important}${art === "szene" ? "body #hudSzene" : "body #pruefFlaeche"}{visibility:visible!important}`;
+    document.getElementById("pruefFlaeche")?.remove(); if (art !== "eigen") return;
+    // Gegenprobe ohne die App: eine eigene, gleich große Zeichenfläche mit 200 Linien je Bild
+    const x = document.createElement("canvas"), y = x.getContext("2d"); x.id = "pruefFlaeche"; x.width = innerWidth; x.height = innerHeight; x.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:-1"; document.body.prepend(x);
+    const malen = () => { if (!x.isConnected) return; y.strokeStyle = "rgba(0,240,255,.6)"; y.clearRect(0, 0, x.width, x.height); for (let i = 0; i < 200; i++) { y.beginPath(); y.moveTo(0, i * 3); y.lineTo(x.width, i * 4); y.stroke(); } requestAnimationFrame(malen); }; malen();
+  }, art);
+  if (art === "aus") return 0;
+  await warte(art === "eigen" ? 4000 : 1500);
+  return d.eval(async (b) => {
+    const i = new Image(); i.src = "data:image/png;base64," + b; await i.decode(); const x = document.createElement("canvas"); x.width = i.naturalWidth; x.height = i.naturalHeight; const g = x.getContext("2d", { willReadFrequently: true }); g.drawImage(i, 0, 0);
+    const w = g.getImageData(0, 0, x.width, x.height).data; let n = 0; for (let k = 0; k < w.length; k += 4) if (w[k] + w[k + 1] + w[k + 2] > 90) n++; return n;
+  }, (await d.shot()).toString("base64"));
+};
 await schritt("HUD: Szene", async () => {
   const s = await d.eval(async () => {
-    const c = document.getElementById("hudSzene"), ruhe = (ms) => new Promise((r) => setTimeout(r, ms)); if (!c) return {}; home(0); await ruhe(400);
-    // Jedes neue Bild beginnt mit einmal Löschen: So lässt sich zählen, wie flüssig die Szene läuft
-    const P = CanvasRenderingContext2D.prototype, alt = P.clearRect; let n = 0; P.clearRect = function (...a) { if (this.canvas === c) n++; return alt.apply(this, a); }; const t0 = performance.now(); await ruhe(2000); const rate = Math.round((n * 1000) / (performance.now() - t0)); P.clearRect = alt;
-    const lies = (c) => { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0, q = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) { m++; q = (q * 31 + i + w[i]) % 1e9; } return [m, q]; };
-    // Gegenprobe ohne die App: eine eigene, gleich große Zeichenfläche. Manche simulierten Grafikkarten zeigen nichts an, bis die Fläche einmal ausgelesen wurde.
-    const ohneApp = async () => {
-      const x = document.createElement("canvas"); x.width = c.width; x.height = c.height; x.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:-2"; document.body.prepend(x); const y = x.getContext("2d"), ende = performance.now() + 2500; y.strokeStyle = "rgba(0,240,255,.5)";
-      while (performance.now() < ende) { await new Promise((r) => requestAnimationFrame(r)); y.clearRect(0, 0, x.width, x.height); for (let i = 0; i < 200; i++) { y.beginPath(); y.moveTo(0, i * 3); y.lineTo(x.width, i * 4); y.stroke(); } }
-      await ruhe(300); const n = lies(x)[0]; x.remove(); return n > 500;
-    };
-    let x = lies(c), leer = x[0] <= 500, geraet = true; if (leer) { geraet = await ohneApp(); await ruhe(1200); x = lies(c); }
-    const still = matchMedia("(prefers-reduced-motion:reduce)").matches; let bewegt = false; for (let i = 0; i < (still ? 2 : 10) && !bewegt; i++) { await ruhe(500); bewegt = lies(c)[1] !== x[1]; }
-    return { gemalt: x[0] > 500 && (!leer || !geraet), leer, geraet, bewegt, rate, still, versteckt: document.hidden };
+    const c = document.getElementById("hudSzene"), ruhe = (ms) => new Promise((r) => setTimeout(r, ms)); if (!c) return { fehlt: true }; if (dlg.open) closeSheet(); home(0); await ruhe(400);
+    // Jedes neue Bild beginnt mit einmal Löschen: So lässt sich zählen, wie flüssig die Szene läuft. Bei „Bewegung reduzieren“ malt sie nur nach einer Größenänderung.
+    const P = CanvasRenderingContext2D.prototype, alt = [P.clearRect, P.stroke]; let n = 0, m = 0; P.clearRect = function (...a) { if (this.canvas === c) n++; return alt[0].apply(this, a); }; P.stroke = function (...a) { if (this.canvas === c) m++; return alt[1].apply(this, a); };
+    const still = matchMedia("(prefers-reduced-motion:reduce)").matches, t0 = performance.now(); await ruhe(2000); const rate = Math.round((n * 1000) / (performance.now() - t0)); if (still) dispatchEvent(new Event("resize")); await ruhe(100); [P.clearRect, P.stroke] = alt;
+    return { bilder: n, striche: Math.round(m / Math.max(1, n)), rate, still, versteckt: document.hidden };
   });
-  const text = (s.still ? "Das Gerät wünscht keine Bewegung, die Szene steht still" : `${s.rate} Bilder je Sekunde`) + (s.leer ? (s.geraet ? " · eine Zeichenfläche ohne die App ist sichtbar" : " · Die Grafik dieses Prüfgeräts zeigt Zeichenflächen erst nach dem Auslesen, auch ohne die App") : "");
-  if (s.versteckt) note("INFO", "HUD: Szene", "Die Seite liegt auf diesem Prüfgerät im Hintergrund, dort pausiert die Szene"); else check(s.gemalt && s.bewegt === !s.still, "HUD: Die Szene im Hintergrund wird gezeichnet und bewegt sich", (s.gemalt ? "" : "nichts zu sehen · ") + text);
+  if (s.fehlt) return check(false, "HUD: Die Szene im Hintergrund ist da");
+  if (s.versteckt) return note("INFO", "HUD: Szene", "Die Seite liegt auf diesem Prüfgerät im Hintergrund, dort pausiert die Szene");
+  // Zuerst der Bildschirm: Das Auslesen im nächsten Schritt würde den Fehler von Android verdecken
+  let zu = null, eigen = 0; try { const leer = await schirm("nichts"); zu = (await schirm("szene")) - leer; if (zu <= 300) eigen = (await schirm("eigen")) - leer; } catch (e) { if (!/kein Bild/.test(e.message)) throw e; } finally { await schirm("aus").catch(() => {}); }
+  const l = await d.eval(async () => {
+    const c = document.getElementById("hudSzene"), ruhe = (ms) => new Promise((r) => setTimeout(r, ms)), lies = () => { try { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0, q = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) { m++; q = (q * 31 + i + w[i]) % 1e9; } return [m, q]; } catch (e) { return null; } };
+    const alle = []; for (let i = 0; i < 8; i++) { alle.push(lies()); await ruhe(400); } return { lesbar: alle.every((x) => x), punkte: Math.max(...alle.map((x) => (x ? x[0] : 0))), arten: new Set(alle.filter((x) => x && x[0] > 500).map((x) => x[1])).size };
+  });
+  const text = `${s.striche} Striche je Bild, ` + (s.still ? "steht still, weil das Gerät keine Bewegung wünscht" : `${s.rate} Bilder je Sekunde`), blind = zu !== null && zu <= 300 && eigen <= 300;
+  check(s.striche > 100 && (s.still ? s.bilder === 1 : s.bilder > 1), "HUD: Die Szene im Hintergrund wird gezeichnet", text);
+  if (blind) note("INFO", "HUD: Szene auf dem Bildschirm", "Dieses Prüfgerät zeigt gar keine Zeichenflächen an, auch nicht ohne die App");
+  else check(zu === null ? l.punkte > 500 : zu > 300, "HUD: Die Szene ist auf dem Bildschirm zu sehen", zu === null ? `${l.punkte} Punkte im Speicher, ein Bildschirmfoto gibt es auf diesem Weg nicht` : `${zu} helle Punkte${zu <= 300 ? `, bei einer Zeichenfläche ohne die App ${eigen}` : ""}`);
+  if (l.lesbar) check(s.still ? l.arten === 1 : l.arten > 1, s.still ? "HUD: Bei „Bewegung reduzieren“ steht die Szene still" : "HUD: Die Szene bewegt sich", `${l.arten} verschiedene Bilder`);
+  else if (blind) note("INFO", "HUD: Bewegung der Szene", "Dieses Prüfgerät kann Zeichenflächen nicht auslesen"); else check(false, "HUD: Die Szene bewegt sich", "Zeichenfläche nicht lesbar");
 });
 await schritt("HUD: Lagebericht", async () => {
   await d.eval(() => { stopAudio(); if (dlg.open) closeSheet(); home(0); }); await warte(1900); let puls = false;
@@ -394,19 +415,6 @@ await schritt("HUD: Karten und Antworten", async () => {
 });
 await schritt("HUD: Ansichten und Übungen", async () => { await d.eval(() => { if (dlg.open) closeSheet(); }); await alleAnsichten("HUD"); });
 await d.eval(() => { stopAudio(); if (dlg.open) closeSheet(); home(0); scrollTo(0, 0); }).catch(() => {}); await warte(2500); await bild(" HUD");
-const NAME_DIAG = process.argv[2] || "";
-const D4 = async (n, lesen) => d.eval(async ([n, lesen]) => {
-  const ruhe = (ms) => new Promise((r) => setTimeout(r, ms)), lies = (c) => { try { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) m++; return m; } catch (e) { return e.name; } };
-  const c = document.getElementById("hudSzene"), o = { n }, k = window.__k || []; o.bilder = k.length; o.jetzt = Math.round(performance.now()); o.kraft = k.slice(-3); o.ereignis = window.__ev; o.klasse = document.documentElement.className; o.stil = getComputedStyle(c).display + " " + getComputedStyle(c).opacity + " " + c.getBoundingClientRect().width;
-  if (lesen) { o.punkte = []; for (let i = 0; i < 6; i++) { const a = k.length; o.punkte.push(lies(c) + " (Bild " + a + ")"); await ruhe(700); } } return o;
-}, [n, lesen]);
-const zeig = (o) => note("INFO", `Diagnose ${o.n}`, JSON.stringify(o)), klein = async (n) => fs.writeFileSync(path.join(ROOT, "ergebnis_bilder", "klein_" + n + ".jpg"), await d.klein());
-const reihe = async (n) => { zeig(await D4(n + " Anfang", false)); for (let i = 1; i < 6; i++) { await klein(n + "_" + i); await warte(1200); } zeig(await D4(n + " lesen", true)); for (let i = 6; i < 8; i++) { await klein(n + "_" + i); await warte(1200); } };
-const ueberAuswahl = async (v) => { await d.eval((v) => { sessionStorage.__v = v; }, v); await wechsel(URL_CLUB); await clubBereit(); await wechsel(BASIS + "index.html"); await warte(4000); await (d.tapLink || d.tap)('#auswahl [data-design="hud"]'); await clubBereit(); await clubHorchen(); await warte(5000); await d.eval(() => { if (dlg.open) closeSheet(); home(0); }); await warte(500); };
-await schritt("HUD: Diagnose", async () => {
-  await reihe("weg"); await ueberAuswahl("software"); await reihe("software"); await ueberAuswahl(""); await reihe("wegzwei");
-  await wechsel(URL_APP); await warte(1500); await wechsel(URL_HUD); await clubBereit(); await warte(5000); await d.eval(() => { if (dlg.open) closeSheet(); }); await reihe("direkt");
-});
 // Alle Designs ohne Internet: Der Prüfserver wird wirklich abgeschaltet
 await schritt("Offline", async () => {
   const sw = await d.eval(async () => {
