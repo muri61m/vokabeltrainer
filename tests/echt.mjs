@@ -359,11 +359,19 @@ await schritt("HUD: Szene", async () => {
     const c = document.getElementById("hudSzene"), ruhe = (ms) => new Promise((r) => setTimeout(r, ms)); if (!c) return {}; home(0); await ruhe(400);
     // Jedes neue Bild beginnt mit einmal Löschen: So lässt sich zählen, wie flüssig die Szene läuft
     const P = CanvasRenderingContext2D.prototype, alt = P.clearRect; let n = 0; P.clearRect = function (...a) { if (this.canvas === c) n++; return alt.apply(this, a); }; const t0 = performance.now(); await ruhe(2000); const rate = Math.round((n * 1000) / (performance.now() - t0)); P.clearRect = alt;
-    const b = () => { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0, q = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) { m++; q = (q * 31 + i + w[i]) % 1e9; } return [m, q]; }, x = b(); await ruhe(700); const y = b();
-    return { gemalt: x[0] > 500, bewegt: x[1] !== y[1], rate, still: matchMedia("(prefers-reduced-motion:reduce)").matches, versteckt: document.hidden };
+    const lies = (c) => { const w = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let m = 0, q = 0; for (let i = 3; i < w.length; i += 4) if (w[i]) { m++; q = (q * 31 + i + w[i]) % 1e9; } return [m, q]; };
+    // Gegenprobe ohne die App: eine eigene, gleich große Zeichenfläche. Manche simulierten Grafikkarten zeigen nichts an, bis die Fläche einmal ausgelesen wurde.
+    const ohneApp = async () => {
+      const x = document.createElement("canvas"); x.width = c.width; x.height = c.height; x.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:-2"; document.body.prepend(x); const y = x.getContext("2d"), ende = performance.now() + 2500; y.strokeStyle = "rgba(0,240,255,.5)";
+      while (performance.now() < ende) { await new Promise((r) => requestAnimationFrame(r)); y.clearRect(0, 0, x.width, x.height); for (let i = 0; i < 200; i++) { y.beginPath(); y.moveTo(0, i * 3); y.lineTo(x.width, i * 4); y.stroke(); } }
+      await ruhe(300); const n = lies(x)[0]; x.remove(); return n > 500;
+    };
+    let x = lies(c), leer = x[0] <= 500, geraet = true; if (leer) { geraet = await ohneApp(); await ruhe(1200); x = lies(c); }
+    const still = matchMedia("(prefers-reduced-motion:reduce)").matches; let bewegt = false; for (let i = 0; i < (still ? 2 : 10) && !bewegt; i++) { await ruhe(500); bewegt = lies(c)[1] !== x[1]; }
+    return { gemalt: x[0] > 500 && (!leer || !geraet), leer, geraet, bewegt, rate, still, versteckt: document.hidden };
   });
-  const text = s.still ? "Das Gerät wünscht keine Bewegung, die Szene steht still" : `${s.rate} Bilder je Sekunde`;
-  if (s.versteckt) note("INFO", "HUD: Szene", "Die Seite liegt auf diesem Prüfgerät im Hintergrund, dort pausiert die Szene"); else check(s.gemalt && s.bewegt === !s.still, "HUD: Die Szene im Hintergrund wird gezeichnet und bewegt sich", (s.gemalt ? "" : "nichts gezeichnet · ") + text);
+  const text = (s.still ? "Das Gerät wünscht keine Bewegung, die Szene steht still" : `${s.rate} Bilder je Sekunde`) + (s.leer ? (s.geraet ? " · eine Zeichenfläche ohne die App ist sichtbar" : " · Die Grafik dieses Prüfgeräts zeigt Zeichenflächen erst nach dem Auslesen, auch ohne die App") : "");
+  if (s.versteckt) note("INFO", "HUD: Szene", "Die Seite liegt auf diesem Prüfgerät im Hintergrund, dort pausiert die Szene"); else check(s.gemalt && s.bewegt === !s.still, "HUD: Die Szene im Hintergrund wird gezeichnet und bewegt sich", (s.gemalt ? "" : "nichts zu sehen · ") + text);
 });
 await schritt("HUD: Lagebericht", async () => {
   await d.eval(() => { stopAudio(); if (dlg.open) closeSheet(); home(0); }); await warte(1900); let puls = false;
