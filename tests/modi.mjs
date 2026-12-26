@@ -24,6 +24,7 @@ export async function modiTest(page, { check, note, errors, schritte = 14, seed 
 
   // zurück zu „Üben“ mit allen Modi
   async function zurueck() {
+    await page.evaluate(() => { if (document.body.classList.contains("paare-voll")) document.querySelector(".pw-kopf button").click(); });
     await page.evaluate(() => {
       try { if (typeof closeModal === "function") closeModal(); } catch (_) {}
       try { if (typeof halt === "function") halt(); } catch (_) {}

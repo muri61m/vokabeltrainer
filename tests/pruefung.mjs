@@ -621,6 +621,33 @@ await step("Heute", async () => {
     userStats = JSON.parse(alt); save.stats(); vtHeute(); return o;
   });
   check(!woche.vorher && woche.gram && woche.dran && woche.gut && /Ergebnis/.test(woche.titel) && woche.eintrag && woche.schwach && woche.nichtMehr && woche.zaehltNicht && woche.wieder && woche.balken && woche.heil, "Wochen-Check: 10 Fragen, einmal in sieben Tagen gewertet, Schwaches kommt wieder", JSON.stringify(woche));
+  // Paare wie bei Duolingo: angetippt blau, falsch rot, richtig grün, gelöst blass – dunkel und hell
+  const paare = await page.evaluate(async () => {
+    const w = (ms) => new Promise((r) => setTimeout(r, ms)), o = {}, alt = JSON.stringify(userStats), modus = S.mode, thema = document.documentElement.dataset.theme;
+    const farbe = (e) => { const [r, g, b] = getComputedStyle(e).color.match(/\d+/g).map(Number); return Math.max(r, g, b) - Math.min(r, g, b) < 25 ? "neutral" : r > g && r > b ? "rot" : g > r && g > b ? "grün" : "blau"; };
+    const karten = (id) => [...document.querySelectorAll(id + " .duo-card:not(.state-matched)")];
+    const sprich = speech.speak; let gesagt = ""; speech.speak = (x) => { gesagt = x; }; const hoert = (b) => getComputedStyle(b.querySelector(".pw-text")).display === "none", voll = () => document.body.classList.contains("paare-voll");
+    document.querySelector('.mode-pill[data-mode="match"]').click(); await w(100); { const b = karten("#col-r")[0]; o.voll = voll() && !document.getElementById("app-nav").getClientRects().length && hoert(b) && b.getBoundingClientRect().left < karten("#col-l")[0].getBoundingClientRect().left; b.click(); o.ton = gesagt === b.textContent; document.querySelector(".pw-nicht").click(); o.still = !hoert(b); document.querySelector(".pw-nicht").click(); o.wieder = hoert(b); }
+    o.runden = S.waves.every((x) => x.length > 2 && x.length < 5) || S.queue.length < 6;
+    for (const x of S.waves[0]) for (const [id, k] of [["#col-r", "en"], ["#col-l", "de"]]) { const b = karten(id).find((y) => y.textContent === x[k]); if (!b.classList.contains("state-selected")) b.click(); }
+    o.ende = !!document.querySelector(".pw-ende"); await w(900); document.querySelector(".pw-weiter").click(); o.weiter = S.wave === 1 && !document.querySelector(".pw-ende"); document.querySelector(".pw-kopf button").click(); o.zu = !voll() && document.getElementById("app-nav").getClientRects().length > 0;
+    // stumm: Text statt Tonspur und kein ungewolltes Einschalten; Melden und X nach gelöster Runde
+    const loesen = () => { for (const x of S.waves[S.wave]) for (const [id, k] of [["#col-r", "en"], ["#col-l", "de"]]) { const b = karten(id).find((y) => y.textContent === x[k]); if (!b.classList.contains("state-selected")) b.click(); } };
+    document.querySelector('.mode-pill[data-mode="match"]').click(); setMuted(true); o.stumm = !hoert(karten("#col-r")[0]); setMuted(false); o.stumm = o.stumm && hoert(karten("#col-r")[0]);
+    loesen(); { const xp = S.xp; document.querySelector(".pw-lob button").click(); await w(100); o.melden = !document.getElementById("modal").classList.contains("hidden") && +getComputedStyle(document.querySelector(".pw-ende")).zIndex < +getComputedStyle(document.getElementById("modal")).zIndex; dismissModal(); o.melden = o.melden && S.xp === xp && !karten("#col-l").length && !!document.querySelector(".pw-ende"); }
+    document.querySelector(".pw-kopf button").click(); await w(150); o.xEnde = !voll() && !document.querySelector(".pw-ende")?.getClientRects().length && (vtEinfach() || S.wave === 1);
+    document.querySelector('.mode-pill[data-mode="match"]').click(); await w(50); history.back(); await w(200); o.zurueck = !voll();
+    for (const t of ["dark", "light"]) {
+      document.documentElement.dataset.theme = t; S.mode = "match"; startSession(RUBRICS[0].id); await w(150);
+      const l = karten("#col-l")[0], q = S.waves[S.wave].find((x) => x.de === l.textContent), r = karten("#col-r"), gut = r.find((x) => x.textContent === q.en), schlecht = r.find((x) => x !== gut), f = [farbe(l)], offen = getComputedStyle(l).color;
+      l.click(); await w(250); f.push(farbe(l)); schlecht.click(); await w(250); f.push(farbe(l) + farbe(schlecht)); await w(900);
+      l.click(); gut.click(); await w(250); f.push(farbe(l) + farbe(gut)); await w(900); f.push(l.matches(".state-matched") && gut.matches(".state-matched") && farbe(l) === "neutral" && getComputedStyle(l).color !== offen ? "blass" : "nein"); o[t] = f.join(" ");
+    }
+    if (thema) document.documentElement.dataset.theme = thema; else delete document.documentElement.dataset.theme;
+    speech.speak = sprich; userStats = JSON.parse(alt); save.stats(); S.mode = modus; startSession(RUBRICS[0].id); vtHeute(); return o;
+  });
+  check(["voll", "ton", "still", "wieder", "runden", "ende", "weiter", "zu", "stumm", "melden", "xEnde", "zurueck"].every((k) => paare[k]), "Paare: ganzer Bildschirm, Hörkarten, ohne Ton lesbar, Weiter und Beenden", JSON.stringify(paare));
+  check(paare.dark === "neutral blau rotrot grüngrün blass" && paare.light === paare.dark, "Paare: blau, rot, grün und blass in beiden Designs", JSON.stringify(paare));
   check(await noHScroll(page), "„Heute“ passt in die Breite");
   check(!errors.length, "„Heute“ ohne Skriptfehler", errors.join("; ").slice(0, 300));
   await ctx.close();
