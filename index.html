@@ -655,18 +655,32 @@ body.heute-offen:not(.course-open) #heute{display:grid;gap:12px;padding-top:8px}
 [data-theme="light"] .match-grid .state-wrong{--pf:#ffdfe0;--pr:#ffb2b2;--ps:#c01818}
 [data-theme="light"] .match-grid .state-matched{--ps:#afafaf}
 /* Paare im Aufbau wie bei Duolingo: links hören, rechts Deutsch; die Übung füllt den Bildschirm */
-#col-l{order:2}
-.match-grid .state-correct{transform:none!important;overflow:visible;isolation:isolate;animation:paarHoch .8s ease both}
-.match-grid .state-correct::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:13px;pointer-events:none;background:linear-gradient(115deg,transparent 42%,var(--gl,rgba(150,175,185,.45)) 42% 58%,transparent 58%) no-repeat;background-size:300% 100%;animation:paarGlanz .6s .12s linear both}
-@keyframes paarHoch{0%{translate:0 3px}25%{translate:0 -11px;box-shadow:0 11px 0 -1px var(--sch,#37464f)}70%{translate:0 -6px;box-shadow:0 6px 0 -1px var(--sch,#37464f)}100%{translate:0 0;box-shadow:0 0 0 0 var(--sch,#37464f)}}
-@keyframes paarGlanz{from{background-position:100% 0}to{background-position:0 0}}
-.match-grid .state-matched{transition:color .3s,border-color .3s,background-color .3s}
+.match-grid > :first-child{order:2}
+/* Zeiten Bild für Bild aus dem Vorbild: eindrücken, hochspringen (Sockel bleibt stehen), Glanz und Sterne, landen, nachfedern */
+.match-grid{--gf:#1f2d36;--gr:#5f8428;--gs:#84ba3d;--nf:#131f24;--nr:#37464f;--ns:#f1f7fb;--stern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%236d818b' d='M0 0L6 2.5 12 0 9.5 6 12 12 6 9.5 0 12 2.5 6z'/%3E%3C/svg%3E")}
+.match-grid .state-correct{transform:none!important;transform-origin:50% 100%;overflow:visible;isolation:isolate;transition:none;animation:paarHoch .73s linear both}
+.match-grid .state-correct::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--stern),var(--stern);background-repeat:no-repeat;animation:paarStern .5s .1s linear both;opacity:0}
+.match-grid .state-correct::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:13px;pointer-events:none;background:linear-gradient(115deg,transparent 46%,var(--gl,#50646d) 46% 54%,transparent 54%) no-repeat;background-size:300% 100%;background-position:100% 0;animation:paarGlanz .36s .1s linear both}
+@keyframes paarHoch{
+0%{--pf:var(--nf);--pr:var(--nr);--ps:var(--ns);translate:0 0;scale:1.02 .92;box-shadow:0 0 0 0 var(--sch,#37464f)}
+13%{--pf:var(--nf);--pr:var(--nr);--ps:var(--ns);translate:0 0;scale:1.03 .89;box-shadow:0 0 0 0 var(--sch,#37464f)}
+14%{--pf:var(--gf);--pr:var(--gr);--ps:var(--gs);translate:0 -17px;scale:.96 1.03;box-shadow:0 21px 0 -4px var(--sch,#37464f)}
+20%{translate:0 -20px;scale:1;box-shadow:0 24px 0 -4px var(--sch,#37464f)}
+45%{translate:0 -21px;scale:1;box-shadow:0 25px 0 -4px var(--sch,#37464f)}
+56%{translate:0 -17px;scale:1;box-shadow:0 21px 0 -4px var(--sch,#37464f)}
+63%{translate:0 0;scale:1.02 .93;box-shadow:0 0 0 0 var(--sch,#37464f)}
+70%{translate:0 -4px;scale:1;box-shadow:0 7px 0 -3px var(--sch,#37464f)}
+80%,88%{translate:0 -7px;scale:1;box-shadow:0 10px 0 -3px var(--sch,#37464f)}
+100%{--pf:var(--gf);--pr:var(--gr);--ps:var(--gs);translate:0 0;scale:1;box-shadow:0 0 0 0 var(--sch,#37464f)}}
+@keyframes paarGlanz{from{background-position:88% 0}to{background-position:12% 0}}
+@keyframes paarStern{0%{opacity:1;background-size:0 0,0 0;background-position:12px 12px,calc(100% - 9px) calc(100% - 9px)}40%,65%{opacity:1;background-size:12px 12px,8px 8px;background-position:6px 6px,calc(100% - 6px) calc(100% - 6px)}100%{opacity:1;background-size:0 0,0 0;background-position:12px 12px,calc(100% - 9px) calc(100% - 9px)}}
+.match-grid .state-matched{transition:color .16s,border-color .16s,background-color .16s}
 .pw-ton{display:none;align-items:center;gap:clamp(6px,3vw,12px);min-width:0;max-width:100%;color:#49c0f8}
 .pw-ton svg{height:26px;width:auto;flex:0 0 auto}
 .pw-ton svg:last-child{flex:0 1 76px;min-width:0}
 .hoeren .duo-card:not(.state-correct):not(.state-matched) .pw-ton{display:flex}
 .hoeren .duo-card:not(.state-correct):not(.state-matched) .pw-text{display:none}
-[data-theme="light"] .match-grid{--sch:#d5dadd;--gl:rgba(255,255,255,.6)}
+[data-theme="light"] .match-grid{--gf:#d7ffb8;--gr:#a5ed6e;--gs:#3a7000;--nf:#fff;--nr:#e5e5e5;--ns:#3c3c3c;--sch:#d5dadd;--gl:rgba(255,255,255,.6);--stern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%238fce5a' d='M0 0L6 2.5 12 0 9.5 6 12 12 6 9.5 0 12 2.5 6z'/%3E%3C/svg%3E")}
 [data-theme="light"] .pw-ton{color:#1482b8}
 .match-grid .state-wrong .pw-ton{color:var(--ps)}
 .pw-nicht[hidden]{display:none}
@@ -686,9 +700,9 @@ body.paare-voll .pw-kopf{display:flex;align-items:center;gap:12px;padding-top:14
 .pw-bahn i{display:block;height:100%;width:0;min-width:18px;border-radius:9px;background:linear-gradient(#93d333,#93d333) , #93d333;box-shadow:inset 0 5px 0 -1px #93d333,inset 0 8px 0 -1px #a9dc5a;transition:width .4s ease}
 .pw-runde{color:#49c0f8;font-size:15px;font-weight:800}
 body.paare-voll .pw-titel{display:block;font-size:23px;font-weight:800;line-height:1.25;color:#f1f7fb;margin-top:8px}
-body.paare-voll .match-grid{margin:auto 0!important;column-gap:23px}
+body.paare-voll .match-grid,.pw-alt .match-grid{margin:auto 0!important;column-gap:23px}
 /* Karten wachsen mit großer Schrift; gleich hohe Reihen halten beide Spalten auf einer Linie */
-body.paare-voll .match-grid > div{display:grid;grid-auto-rows:1fr;gap:15px}
+body.paare-voll .match-grid > div,.pw-alt .match-grid > div{display:grid;grid-auto-rows:1fr;gap:15px}
 body.paare-voll .match-grid > div > *{margin:0!important}
 body.paare-voll .match-grid .duo-card{height:auto;min-height:68px;font-size:17px;border-radius:16px}
 body.paare-voll .pw-nicht{margin:0 auto 88px!important}
@@ -697,25 +711,41 @@ body.paare-voll .pw-nicht{margin:0 auto 88px!important}
 [data-theme="light"] .pw-bahn i{background:#58cc02;box-shadow:inset 0 5px 0 -1px #58cc02,inset 0 8px 0 -1px #79d635}
 [data-theme="light"] .pw-runde{color:#0f6d99}
 [data-theme="light"] .pw-titel{color:#3c3c3c!important}
-.pw-ende{--eg:#1f3526;--et:#79b933;position:fixed;left:0;right:0;bottom:0;z-index:46;background:var(--eg);padding:16px 15px calc(18px + env(safe-area-inset-bottom));animation:pwEnde .3s ease-out both}
-.pw-ende > div{position:relative;max-width:570px;margin:0 auto}
-.pw-ende .pw-lob{display:flex;align-items:center;gap:10px;color:var(--et);font-size:22px;font-weight:800}
-.pw-lob svg{width:26px;height:26px}
-.pw-lob button{margin-left:auto;width:48px;height:48px;display:grid;place-items:center;background:none;border:0;border-radius:12px;color:var(--et);cursor:pointer}
-.pw-weiter{width:100%;min-height:50px;margin-top:4px;border:0;border-radius:15px;background:#93d333;box-shadow:0 4px 0 #79b933;color:#1f3526;font-size:15px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
+.pw-ende{--eg:#1f3526;--et:#79b933;position:fixed;left:0;right:0;bottom:0;z-index:46;padding:66px 15px calc(18px + env(safe-area-inset-bottom));pointer-events:none}
+.pw-grund{position:absolute;inset:0;background:var(--eg);padding:14px 15px 0;pointer-events:auto;animation:pwEnde .3s .2s cubic-bezier(.2,.8,.3,1) both}
+.pw-lob{display:flex;align-items:center;gap:10px;max-width:570px;margin:0 auto;color:var(--et);font-size:22px;font-weight:800}
+.pw-lob svg{width:26px;height:26px;flex:0 0 auto}
+.pw-lob button{margin-left:auto;margin-right:-11px;width:48px;height:48px;display:grid;place-items:center;background:none;border:0;border-radius:12px;color:var(--et);cursor:pointer}
+.pw-weiter{position:relative;display:block;width:100%;max-width:570px;min-height:50px;margin:0 auto;border:0;border-radius:15px;background:#93d333;box-shadow:0 4px 0 #79b933;color:#1f3526;font-size:15px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;pointer-events:auto;animation:pwDa .1s steps(1) both}
 .pw-weiter:active{transform:translateY(4px);box-shadow:none}
-.pw-huegel{position:absolute;left:0;right:0;bottom:100%;height:44px;overflow:hidden;pointer-events:none}
-.pw-huegel i{position:absolute;bottom:-90px;width:34%;height:120px;border:3px solid #5f8428;border-radius:50%;background:var(--eg);animation:pwHuegel 1s ease-in-out both}
-.pw-huegel i:nth-child(1){left:14%}.pw-huegel i:nth-child(2){left:54%}.pw-huegel i:nth-child(3){left:30%;width:42%;height:134px}
-.pw-funke{position:absolute;bottom:100%;width:11px;height:11px;border-radius:3px;background:#5f8428;pointer-events:none;animation:pwFunke 1s ease-out both}
+.pw-huegel{position:absolute;left:0;right:0;bottom:100%;height:60px;overflow:hidden;pointer-events:none;animation:pwRand .9s .2s steps(1) both}
+.pw-huegel i{position:absolute;border:3px solid #5f8428;border-radius:50%;background:var(--eg);animation:pwHuegel .85s .2s ease-in-out both}
+.pw-huegel i:nth-child(1){left:13%;width:28%;height:120px;bottom:-101px}
+.pw-huegel i:nth-child(2){left:57%;width:27%;height:120px;bottom:-96px}
+.pw-huegel i:nth-child(3){left:29%;width:42%;height:140px;bottom:-105px}
+.pw-huegel i:nth-child(4){left:55%;width:17%;height:70px;bottom:-52px;border-color:transparent;box-shadow:inset 0 7px 0 #5f8428}
+.pw-funke{position:absolute;bottom:0;width:12px;height:12px;border-radius:3px;background:#5f8428;pointer-events:none;animation:pwFunke .95s .13s both}
+.pw-funke.dunkel{width:10px;height:10px;background:#294a30}
+/* Wechsel zur nächsten Runde: alte Karten nach links hinaus, neue von rechts herein */
+.pw-alt{position:fixed;inset:0;z-index:45;overflow:hidden;pointer-events:none;animation:pwRaus .3s ease-in-out both}
+.pw-alt > *{position:absolute!important;margin:0!important}
+.pw-alt *{animation:none!important}
+.pw-rein > :is(.match-grid,.pw-titel,.pw-nicht){animation:pwRein .3s ease-in-out both}
+@keyframes pwRaus{to{transform:translateX(-100vw);opacity:.2}}
+@keyframes pwRein{from{transform:translateX(100vw);opacity:.2}to{transform:none;opacity:1}}
+@keyframes pwDa{from{opacity:0}to{opacity:1}}
+[data-theme="light"] .pw-huegel{--rand:#8fdc55}
 [data-theme="light"] .pw-ende{--eg:#d7ffb8;--et:#3a7000}
 [data-theme="light"] .pw-weiter{background:#58cc02;box-shadow:0 4px 0 #46a302;color:#12330a}
-[data-theme="light"] .pw-huegel i{border-color:#a5ed6e}
+[data-theme="light"] .pw-huegel i{border-color:#8fdc55}
+[data-theme="light"] .pw-huegel i:nth-child(4){border-color:transparent;box-shadow:inset 0 7px 0 #8fdc55}
+[data-theme="light"] .pw-funke.dunkel{background:#b9ea94}
 [data-theme="light"] .pw-funke{background:#58cc02}
-@keyframes pwEnde{from{transform:translateY(100%)}to{transform:none}}
-@keyframes pwHuegel{0%{translate:0 60px}35%{translate:0 0}100%{translate:0 70px}}
-@keyframes pwFunke{0%{transform:none;opacity:1}40%{transform:translate(var(--fx),-110px) rotate(50deg);opacity:1}100%{transform:translate(var(--fx),20px) rotate(120deg);opacity:0}}
-@media (prefers-reduced-motion:reduce){.match-grid .state-correct,.match-grid .state-correct::before,.pw-ende,.pw-huegel i,.pw-funke{animation:none!important}.match-grid .state-correct::before,.pw-huegel,.pw-funke{display:none}}
+@keyframes pwEnde{from{transform:translateY(calc(100% + 62px))}to{transform:none}}
+@keyframes pwHuegel{0%{translate:0 14px}30%,55%{translate:0 0}100%{translate:0 48px}}
+@keyframes pwRand{0%{box-shadow:inset 0 -3px 0 var(--rand,#5f8428)}65%{box-shadow:none}}
+@keyframes pwFunke{0%{transform:translate(0,20px) rotate(0);opacity:1;animation-timing-function:cubic-bezier(.1,.7,.3,1)}45%{transform:translate(var(--fx),var(--fy)) rotate(40deg);opacity:1;animation-timing-function:cubic-bezier(.6,0,.9,.5)}99%{transform:translate(calc(var(--fx)*1.6),-60px) rotate(130deg);opacity:1}100%{transform:translate(calc(var(--fx)*1.6),0);opacity:0}}
+@media (prefers-reduced-motion:reduce){.match-grid .state-correct,.match-grid .state-correct::before,.match-grid .state-correct::after,.pw-grund,.pw-weiter,.pw-huegel i,.pw-funke,.pw-rein > *{animation:none!important}.pw-alt,.match-grid .state-correct::before,.match-grid .state-correct::after,.pw-huegel,.pw-funke{display:none}}
 @media (max-height:620px){body.paare-voll .pw-nicht{margin-bottom:12px!important}body.paare-voll .match-grid{margin:12px 0!important}}
 .porsche-font{font-family:'Michroma','Orbitron','Bank Gothic','Eurostile','Arial Narrow',sans-serif;letter-spacing:.16em;text-transform:uppercase;font-weight:500}
 .lvl-btn{font-size:12px;padding:8px 4px;min-width:0;white-space:nowrap}
@@ -5468,7 +5498,7 @@ const paareHoeren = () => matchVoice("en") && !window.vtMuted && Date.now() > pa
 const PW = {
   x: '<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 2l18 18M20 2L2 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
   ok: '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="currentColor"/><path d="M7.5 13.5l4 4 7.5-8" fill="none" stroke="var(--eg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  fahne: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 21V4h12l-3 5 3 5H6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  fahne: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M19 21V3.5h-7.5V6H7.5a3 3 0 00-3 3v1.5a3 3 0 003 3H19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   ton: '<svg viewBox="0 0 26 22" aria-hidden="true"><path d="M1 8.5C1 7 2 6 3.5 6H6l6-4.6v19.2L6 16H3.5C2 16 1 15 1 13.5z" fill="currentColor"/><path d="M16 7.6a4.6 4.6 0 010 6.800M19.5 3a10.5 10.5 0 010 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
   /* Balken wie eine Tonspur, je Wort etwas anders, aber immer gleich für dasselbe Wort */
   welle(t) { let z = 7; for (const c of t) z = (z * 31 + c.charCodeAt(0)) % 9973; let o = ""; for (let i = 0; i < 14; i++) { z = (z * 137 + 29) % 9973; const h = Math.max(3, Math.round((1 - Math.abs(i - 6.5) / 7.5) * (13 + z % 14))); o += `<rect x="${i * 5.6}" y="${13 - h / 2}" width="2.8" height="${h}" rx="1.4"/>`; } return `<svg viewBox="0 0 76 26" fill="currentColor" aria-hidden="true">${o}</svg>`; }
@@ -5484,7 +5514,7 @@ function paareZu() {
   paareVoll = false; document.body.classList.remove("paare-voll");
   if (vtEinfach()) return vtHeute();
   speech.stop();
-  if (document.querySelector(".pw-ende")) { TimerManager.clearAll(); S.wave += 1; renderMatch(); }
+  if (document.querySelector("#stage .pw-ende")) { TimerManager.clearAll(); S.wave += 1; renderMatch(); }
   window.scrollTo(0, 0);
   try { if (history.state && history.state.paare) { paareRueck = true; history.back(); } } catch (_) {}
 }
@@ -5504,6 +5534,19 @@ function paareRunden(liste) {
   return w;
 }
 const paareKlang = (en) => { const e = cleanSpeakableText(en).toLowerCase(); return KLANG[e] || e; };
+/* Bild der gelösten Runde stehen lassen und hinausschieben, während die nächste schon hereinkommt */
+function paareWechsel() {
+  document.querySelectorAll(".pw-alt").forEach((x) => x.remove());
+  const st = $("stage"), alt = document.createElement("div");
+  alt.className = "pw-alt"; alt.setAttribute("aria-hidden", "true"); alt.inert = true;
+  st.querySelectorAll(":scope > .match-grid, :scope > .pw-titel, :scope > .pw-ende").forEach((x) => {
+    const k = x.cloneNode(true), b = x.getBoundingClientRect();
+    [k, ...k.querySelectorAll("[id]")].forEach((y) => y.removeAttribute("id")); k.querySelectorAll(".state-correct").forEach((y) => { y.classList.remove("state-correct"); y.classList.add("state-matched"); }); k.querySelectorAll(".pw-funke,.pw-huegel,[role=status]").forEach((y) => y.matches("[role=status]") ? y.removeAttribute("role") : y.remove());
+    k.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;right:auto;bottom:auto`; alt.appendChild(k);
+  });
+  renderMatch(); if (!document.body.classList.contains("paare-voll")) return;
+  document.body.appendChild(alt); st.classList.add("pw-rein"); setTimeout(() => { alt.remove(); st.classList.remove("pw-rein"); }, 320);
+}
 function renderMatch() {
   if (!S.waves.length) S.waves = paareRunden(S.queue);
   if (S.wave >= S.waves.length) return finish();
@@ -5565,19 +5608,21 @@ function renderMatch() {
     if (ok && open === 0) ende(p);
     TimerManager.set(() => {
       [l.b, r.b].forEach((x) => { x.classList.remove("state-correct", "state-wrong"); if (ok) x.classList.add("state-matched"); });
-    }, ok ? 800 : 450);
+    }, ok ? 730 : 450);
   };
   const ende = (p) => {
     const lob = ["Fantastisch!", "Super!", "Toll gemacht!", "Sehr gut!"][S.wave % 4], d = document.createElement("div");
     d.className = "pw-ende";
-    d.innerHTML = `<span class="pw-huegel" aria-hidden="true"><i></i><i></i><i></i></span>${[[18, -30], [36, 14], [58, -12], [78, 30]].map(([x, f], i) => `<span class="pw-funke" aria-hidden="true" style="left:${x}%;--fx:${f}px;animation-delay:${i * 40}ms"></span>`).join("")}<div><div class="pw-lob">${PW.ok}<span role="status">${lob}</span></div></div>`;
+    d.innerHTML = `${[[8, -12, -205, 1], [36, 6, -215], [66, -8, -235, 1], [86, 14, -200]].map(([x, f, h, dunkel]) => `<span class="pw-funke${dunkel ? " dunkel" : ""}" aria-hidden="true" style="left:${x}%;--fx:${f}px;--fy:${h}px"></span>`).join("")}<div class="pw-grund"><span class="pw-huegel" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div class="pw-lob">${PW.ok}<span role="status">${lob}</span></div></div>`;
     const fahne = btn("", () => openReport(p), ""); fahne.innerHTML = PW.fahne; fahne.setAttribute("aria-label", "Fehler melden"); d.querySelector(".pw-lob").appendChild(fahne);
-    const weiter = btn("Weiter", () => { if (S.waves[S.wave] !== wave || !weiter.isConnected) return; TimerManager.clearAll(); S.wave += 1; renderMatch(); }, "pw-weiter");
-    d.lastElementChild.appendChild(weiter); $("stage").appendChild(d); weiter.focus({ preventScroll: true });
+    const weiter = btn("Weiter", () => { if (S.waves[S.wave] !== wave || !weiter.isConnected) return; TimerManager.clearAll(); S.wave += 1; paareWechsel(); }, "pw-weiter");
+    /* zweiter Tipp eines Doppeltippens auf die letzte Karte zählt nicht als „Weiter“ (quer liegt der Knopf über ihr) */
+    const seit = performance.now(); weiter.addEventListener("click", (e) => { if (e.detail > 0 && performance.now() - seit < 300) e.stopImmediatePropagation(); }, true);
+    d.appendChild(weiter); $("stage").appendChild(d); weiter.focus({ preventScroll: true });
   };
   let l = shuffle(wave), r = shuffle(wave);
   if (wave.length > 1 && l.every((x, i) => x.uid === r[i].uid)) r.push(r.shift());
-  const karte = (p, side) => { const t = p[side], b = btn(t, () => tap(b, p, side), "duo-card wave-enter"); if (t.length > 22) b.style.fontSize = t.length > 34 ? ".78rem" : ".88rem"; if (side === "en") b.innerHTML = `<span class="pw-text">${esc(t)}</span><span class="pw-ton">${PW.ton}${PW.welle(t)}</span>`; return b; };
+  const karte = (p, side) => { const t = p[side], b = btn(t, () => tap(b, p, side), "duo-card"); if (t.length > 22) b.style.fontSize = t.length > 34 ? ".78rem" : ".88rem"; if (side === "en") b.innerHTML = `<span class="pw-text">${esc(t)}</span><span class="pw-ton">${PW.ton}${PW.welle(t)}</span>`; return b; };
   l.forEach((p) => $("col-l").appendChild(karte(p, "de")));
   r.forEach((p) => $("col-r").appendChild(karte(p, "en")));
   window.paareZeigen = () => { if (nicht.isConnected) zeigen(); };
@@ -8346,7 +8391,7 @@ function dismissModal() {
   closeModal();
   stopEverything();
   /* Paare: Eine gelöste Runde bleibt gelöst und wird nicht neu gezeichnet */
-  if (S.mode === "match" && document.querySelector(".pw-ende")) { document.querySelectorAll(".match-grid .state-correct").forEach((b) => { b.classList.remove("state-correct"); b.classList.add("state-matched"); }); return; }
+  if (S.mode === "match" && document.querySelector("#stage .pw-ende")) { document.querySelectorAll(".match-grid .state-correct").forEach((b) => { b.classList.remove("state-correct"); b.classList.add("state-matched"); }); return; }
   if (vtHeuteOffen() || document.querySelector("main.extended") || $("end-actions")) return;
   if (S.locked) {
     if (!(S.mode === "grammar" && GR.sub === "text")) S.idx += 1;
@@ -10174,6 +10219,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-26", "Übung „Paare“ bewegt sich jetzt: Richtige Karten springen hoch und funkeln, unten erscheinen Wolken und Konfetti, die nächste Runde kommt von rechts herein."],
   ["2026-12-26", "Übung „Paare“ im neuen Aussehen: Sie füllt den Bildschirm, links hörst du das englische Wort, rechts steht Deutsch. Angetippt blau, richtig grün, falsch rot, gelöst blass. Ohne Ton: „Kann jetzt nicht hören“ antippen, dann steht das Wort da."],
   ["2026-12-25", "Das Design „HUD“ ist entfernt, dein Lernstand daraus steht im English Club. Ist der VokabelTrainer in zwei Fenstern offen, gilt beim Wechseln der neuere Lernstand. So überschreibt kein Fenster mehr das andere."],
   ["2026-12-25", "Der English Club hat im Browser jetzt ein Symbol neben dem Titel."],
