@@ -109,6 +109,7 @@ jobs:
           - { name: "English Club Aufbau (Reiter, Big pack, Lautstudio, Duelle, Lernstand)", datei: club_aufbau }
           - { name: "English Club Inhalt (Rechtschreibung, Grammatik, Übersetzung)", datei: club_inhalt }
           - { name: "Eigene Listen (beide Designs)", datei: listen }
+          - { name: "Wechsel zwischen allen Übungen und Bereichen", datei: wechsel }
           - { name: "Lernstand sicher (zwei Fenster, beschädigte Daten)", datei: club_robust }
           - { name: "English Club Darstellung (alle Ansichten, 8 Größen)", datei: club_ansicht }
           - { name: "English Club Zufallsklicks", datei: club_zufall }

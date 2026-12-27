@@ -621,7 +621,7 @@ await step("Heute", async () => {
     userStats = JSON.parse(alt); save.stats(); vtHeute(); return o;
   });
   check(!woche.vorher && woche.gram && woche.dran && woche.gut && /Ergebnis/.test(woche.titel) && woche.eintrag && woche.schwach && woche.nichtMehr && woche.zaehltNicht && woche.wieder && woche.balken && woche.heil, "Wochen-Check: 10 Fragen, einmal in sieben Tagen gewertet, Schwaches kommt wieder", JSON.stringify(woche));
-  // Paare wie bei Duolingo: angetippt blau, falsch rot, richtig grün, gelöst blass – dunkel und hell
+  // Paare: angetippt blau, falsch rot, richtig grün, gelöst blass – dunkel und hell
   const paare = await page.evaluate(async () => {
     const w = (ms) => new Promise((r) => setTimeout(r, ms)), o = {}, alt = JSON.stringify(userStats), modus = S.mode, thema = document.documentElement.dataset.theme;
     const farbe = (e) => { const [r, g, b] = getComputedStyle(e).color.match(/\d+/g).map(Number); return Math.max(r, g, b) - Math.min(r, g, b) < 25 ? "neutral" : r > g && r > b ? "rot" : g > r && g > b ? "grün" : "blau"; };
@@ -637,6 +637,9 @@ await step("Heute", async () => {
     loesen(); { const xp = S.xp; document.querySelector(".pw-lob button").click(); await w(100); o.melden = !document.getElementById("modal").classList.contains("hidden") && +getComputedStyle(document.querySelector("#stage .pw-ende")).zIndex < +getComputedStyle(document.getElementById("modal")).zIndex; dismissModal(); o.melden = o.melden && S.xp === xp && !karten("#col-l").length && !!document.querySelector("#stage .pw-ende"); }
     document.querySelector(".pw-kopf button").click(); await w(150); o.xEnde = !voll() && !document.querySelector("#stage .pw-ende")?.getClientRects().length && (vtEinfach() || S.wave === 1);
     document.querySelector('.mode-pill[data-mode="match"]').click(); await w(50); history.back(); await w(200); o.zurueck = !voll();
+    // anderer Bereich, während „Paare“ den Bildschirm füllt: Er muss zu sehen sein (sonst leere Seite) · Escape beendet
+    document.querySelector('.mode-pill[data-mode="match"]').click(); await w(50); vtCourse.open("course"); await w(200); o.bereich = !voll() && [...document.querySelectorAll("#vp button")].filter((x) => x.getClientRects().length).length > 2; document.querySelector('#app-nav [data-nav="practice"]').click(); await w(150);
+    document.querySelector('.mode-pill[data-mode="match"]').click(); await w(50); document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await w(200); o.escape = !voll();
     for (const t of ["dark", "light"]) {
       document.documentElement.dataset.theme = t; S.mode = "match"; startSession(RUBRICS[0].id); await w(150);
       const l = karten("#col-l")[0], q = S.waves[S.wave].find((x) => x.de === l.textContent), r = karten("#col-r"), gut = r.find((x) => x.textContent === q.en), schlecht = r.find((x) => x !== gut), f = [farbe(l)], offen = getComputedStyle(l).color;
@@ -646,7 +649,7 @@ await step("Heute", async () => {
     if (thema) document.documentElement.dataset.theme = thema; else delete document.documentElement.dataset.theme;
     speech.speak = sprich; userStats = JSON.parse(alt); save.stats(); S.mode = modus; startSession(RUBRICS[0].id); vtHeute(); return o;
   });
-  check(["voll", "ton", "still", "wieder", "runden", "ende", "weiter", "wechsel", "zu", "stumm", "melden", "xEnde", "zurueck"].every((k) => paare[k]), "Paare: ganzer Bildschirm, Hörkarten, ohne Ton lesbar, Weiter und Beenden", JSON.stringify(paare));
+  check(["voll", "ton", "still", "wieder", "runden", "ende", "weiter", "wechsel", "zu", "stumm", "melden", "xEnde", "zurueck", "bereich", "escape"].every((k) => paare[k]), "Paare: ganzer Bildschirm, Hörkarten, ohne Ton lesbar, Weiter und Beenden", JSON.stringify(paare));
   check(paare.dark === "neutral blau rotrot grüngrün blass" && paare.light === paare.dark, "Paare: blau, rot, grün und blass in beiden Designs", JSON.stringify(paare));
   check(await noHScroll(page), "„Heute“ passt in die Breite");
   check(!errors.length, "„Heute“ ohne Skriptfehler", errors.join("; ").slice(0, 300));

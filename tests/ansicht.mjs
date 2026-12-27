@@ -47,6 +47,8 @@ function pruefe([touch, sehrGross]) {
   const sichtbar = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.opacity !== "0" && (!e.checkVisibility || e.checkVisibility()); };
   const rollt = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (/(auto|scroll)/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 1) return true; return false; };
   if (document.scrollingElement.scrollWidth > VW + 1) out.push(["seitliches Wischen", `Seite ist ${document.scrollingElement.scrollWidth - VW} Pixel zu breit`]);
+  // Fenster, die nach unten rollen, dürfen nicht auch seitlich rollen (nur eigens dafür gebaute Leisten und Tabellen)
+  for (const e of document.querySelectorAll("dialog[open], [role=dialog], [role=dialog] > *, #modal")) if (sichtbar(e) && e.scrollWidth > e.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(e).overflowX)) out.push(["seitliches Wischen", `Fenster ${e.id || e.className || e.tagName} ist ${e.scrollWidth - e.clientWidth} Pixel zu breit`]);
   // oberstes Fenster (falls offen) oder ganze Seite
   const fenster = [...document.querySelectorAll("dialog[open], [role=dialog], #modal")].filter(sichtbar).pop(), wurzel = fenster || document.body;
   const alle = [...wurzel.querySelectorAll("*")].filter((e) => !/^(SCRIPT|STYLE|SVG|PATH|OPTION|BR)$/i.test(e.tagName) && !e.closest("svg"));
@@ -103,6 +105,12 @@ function hoverAn() {
   const e = document.createElement("style"); e.id = "vt-hover-test"; e.textContent = css.join("\n") + "\n*{transition:none!important}"; document.head.append(e);
   document.querySelectorAll("button, a, summary, .duo-card, .chip, .btn, .row, .item, .word").forEach((x) => x.classList.add("vt-hover-test"));
 }
+// Eingeklappte Abschnitte öffnen und danach wieder schließen: Auch was darin steht, muss passen und lesbar sein
+function klappen(auf) {
+  if (!auf) { document.querySelectorAll("details[data-vt-auf]").forEach((d) => { d.open = false; d.removeAttribute("data-vt-auf"); }); return 0; }
+  let n = 0; for (let i = 0; i < 3; i++) for (const d of document.querySelectorAll("details:not([open])")) if (d.getClientRects().length) { d.dataset.vtAuf = "1"; d.open = true; n++; }
+  return n;
+}
 function hoverAus() { document.querySelectorAll(".vt-hover-test").forEach((x) => x.classList.remove("vt-hover-test")); document.querySelectorAll("#vt-hover-test").forEach((e) => e.remove()); }
 
 const funde = new Map(); let ansichten = 0; const fehler = [];
@@ -124,12 +132,16 @@ async function groesse(g) {
     const r = await page.evaluate(pruefe, [!!g.touch, g.schrift > 1.5]); ansichten++;
     await page.evaluate(hoverAn); r.push(...(await page.evaluate(pruefe, [false, true])).filter(([art, was]) => /lesbar|Kontrast/.test(art) && !r.some((x) => x[1].split(" (")[0] === was.split(" (")[0])).map(([art, was]) => [art, was.replace(/\)$/, ", beim Antippen)")])); await page.evaluate(hoverAus);
     if (BILDER) { fs.mkdirSync(BILDER, { recursive: true }); await page.screenshot({ path: path.join(BILDER, `${g.w}x${g.h}${g.hell ? "h" : ""}${g.schrift || g.basis ? "s" + (g.schrift || g.basis) : ""}_${name.replace(/[^\wäöüß-]+/gi, "_")}.png`) }); }
+    if (await page.evaluate(klappen, true)) { r.push(...(await page.evaluate(pruefe, [!!g.touch, g.schrift > 1.5])).filter(([art, was]) => !r.some((x) => x[0] === art && x[1].split(" (")[0] === was.split(" (")[0])).map(([art, was]) => [art, was + " (aufgeklappt)"])); ansichten++; await page.evaluate(klappen, false); }
     for (const [art, was] of r) { const k = art + " | " + was.replace(/\(.*\)$/, "").trim(); if (!funde.has(k)) funde.set(k, { art, was, ort: name, g: new Set() }); funde.get(k).g.add(g.name); }
   };
   const zuUeben = () => { try { closeModal(); } catch (_) {} try { halt(); } catch (_) {} const n = [...document.querySelectorAll("#app-nav button")].find((x) => x.innerText.trim() === "Üben"); if (n) n.click(); const a = [...document.querySelectorAll("button.mode-cat")].find((x) => x.innerText.trim() === "Alle"); if (a) a.click(); };
   await ansicht("Üben", zuUeben);
   const n = await page.locator("button.mode-pill").count();
   for (let i = 0; i < n; i++) { await page.evaluate(zuUeben); await page.waitForTimeout(150); const name = await page.evaluate((i) => document.querySelectorAll("button.mode-pill")[i].innerText.trim().replace(/\s+/g, " "), i); await ansicht("Modus " + name, (i) => document.querySelectorAll("button.mode-pill")[i].click(), i, 500); }
+  // Alle Grammatikregeln untereinander und das Hilfeblatt zum Satzbau (im Modus erscheint sonst nur ein zufälliges Thema)
+  await page.evaluate(zuUeben); await ansicht("Alle Grammatikregeln", () => { document.getElementById("stage").innerHTML = GRAMMAR_TOPICS.map((t) => ruleControl(t).replace(' id="grammar-help"', "").replace("<details", "<details open")).join(""); }, null, 200);
+  await page.evaluate(zuUeben); await page.evaluate(() => document.querySelector('.mode-pill[data-mode="satzbau"]').click()); await page.waitForTimeout(300); await ansicht("Hilfeblatt Satzteile & Regeln", () => document.getElementById("sb-help").click());
   // Rückmeldung nach einer falschen Antwort (Lösung, Beispielsatz, Melden, Abtippen)
   await page.evaluate(zuUeben); await ansicht("Schreiben: falsche Antwort", () => { [...document.querySelectorAll("button.mode-pill")].find((b) => /Schreiben/.test(b.innerText)).click(); const a = document.getElementById("answer"); a.value = "qqqq"; const b = [...document.querySelectorAll("#stage button")].find((x) => /Prüfen/.test(x.innerText)); if (b) b.click(); }, null, 700);
   await page.evaluate(zuUeben);

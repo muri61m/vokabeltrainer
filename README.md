@@ -105,7 +105,8 @@ Die Sprachausgabe wird dabei simuliert: geprüft wird, was die App an das Gerät
 | `tests/robust.mjs` | Störfälle: Speicher, kaputte Daten, Uhrzeit, großer Lernstand (läuft auf GitHub) |
 | `tests/gegenprobe.mjs` | misst, wie viele eingebaute Fehler der Selbsttest findet |
 | `tests/lernen.mjs` | 60 Lerntage, Sicherung, Update von alten Versionen, Antworten aller Karten |
-| `tests/ansicht.mjs` | alle Ansichten auf 10 Bildschirmgrößen |
+| `tests/ansicht.mjs` | alle Ansichten auf 10 Bildschirmgrößen, auch mit aufgeklappten Abschnitten |
+| `tests/wechsel.mjs` | VokabelTrainer: Wechsel von jeder Übung in jeden Bereich, normale und einfache Ansicht; keine leere Seite |
 | `tests/club.mjs` | Übungen, Medaillen, Sammelkarten, eigene Listen und Sicherung im English Club |
 | `tests/club_aufbau.mjs` | Aufbau des English Club: Reiter, Paket, Lautpaare, Töne und Vorlesen, Lernstand, Duelle, Gastrunde, Urkunden, Boutique, Schatztruhen, Alben, Modenschau, fünf Breiten |
 | `tests/listen.mjs` | „Eigene Listen“ im VokabelTrainer und Abgleich mit dem English Club, mit einer erfundenen Beispielliste |

@@ -72,7 +72,7 @@ body.sb-focus main{padding-top:6px}
 .sb-fbarline i{display:block;height:100%;background:#58cc02;border-radius:99px}
 .sb-sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.7);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto}
 .sb-sheet[hidden]{display:none}
-.sb-sheet-box{width:100%;max-width:760px;background:#1a2a32;border:1px solid #334652;border-radius:16px;padding:12px;display:grid;gap:10px}
+.sb-sheet-box{width:100%;max-width:760px;background:#1a2a32;border:1px solid #334652;border-radius:16px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .sb-sheet-head{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:-12px;background:#1a2a32;padding:4px 0}
 .sb-sheet-head .chip{min-height:44px}
 
@@ -642,7 +642,7 @@ body.heute-offen:not(.course-open) #heute{display:grid;gap:12px;padding-top:8px}
 .mem{min-height:78px;font-size:.85rem}
 .match-grid .duo-card{height:84px;min-height:84px;padding:6px 10px;overflow:hidden;line-height:1.2;box-sizing:border-box}
 @media (min-width:640px){.match-grid .duo-card{height:92px;min-height:92px}}
-/* „Paare“: Farben wie bei Duolingo (dunkel aus Murats Bildschirmaufnahme vom 26.12.2026 gemessen). Offen schlicht, angetippt blau, richtig grün, falsch rot, gelöst blass.
+/* „Paare“: Farben. Offen schlicht, angetippt blau, richtig grün, falsch rot, gelöst blass.
    --pf Fläche, --pr Rand, --ps Schrift. Im hellen Design ist die Schrift etwas dunkler als dort, damit sie gut lesbar bleibt. */
 .match-grid .duo-card{--pf:#131f24;--pr:#37464f;--ps:#f1f7fb;background:var(--pf)!important;border-color:var(--pr)!important;color:var(--ps)!important}
 .match-grid .state-selected{--pf:#1f2d36;--pr:#4685a4;--ps:#49c0f8}
@@ -654,7 +654,7 @@ body.heute-offen:not(.course-open) #heute{display:grid;gap:12px;padding-top:8px}
 [data-theme="light"] .match-grid .state-correct{--pf:#d7ffb8;--pr:#a5ed6e;--ps:#3a7000}
 [data-theme="light"] .match-grid .state-wrong{--pf:#ffdfe0;--pr:#ffb2b2;--ps:#c01818}
 [data-theme="light"] .match-grid .state-matched{--ps:#afafaf}
-/* Paare im Aufbau wie bei Duolingo: links hören, rechts Deutsch; die Übung füllt den Bildschirm */
+/* Paare: links hören, rechts Deutsch; die Übung füllt den Bildschirm */
 .match-grid > :first-child{order:2}
 /* Zeiten Bild für Bild aus dem Vorbild: eindrücken, hochspringen (Sockel bleibt stehen), Glanz und Sterne, landen, nachfedern */
 .match-grid{--gf:#1f2d36;--gr:#5f8428;--gs:#84ba3d;--nf:#131f24;--nr:#37464f;--ns:#f1f7fb;--stern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%236d818b' d='M0 0L6 2.5 12 0 9.5 6 12 12 6 9.5 0 12 2.5 6z'/%3E%3C/svg%3E")}
@@ -4997,7 +4997,7 @@ function vtTagschritt() { if (vtEinfach()) { document.body.classList.add("tagsch
 window.vtTagBalken = (i, n) => { if ($("lern-balken")) $("lern-balken").firstElementChild.style.width = Math.max(3, Math.round((i / Math.max(1, n)) * 100)) + "%"; };
 const vtImTagschritt = () => document.body.classList.contains("tagschritt");
 window.vtImTagschritt = vtImTagschritt;
-function vtHeute() { paareVoll = false; document.body.classList.remove("tagschritt", "paare-voll"); if (vtEinfach() && document.body.classList.contains("focus-mode")) toggleFocusMode(false, false); closeModal(); window.hideExtra?.(); stopEverything(); document.body.classList.add("heute-offen"); vtHeuteZeichnen(); window.scrollTo(0, 0); }
+function vtHeute() { paareVoll = false; document.body.classList.remove("tagschritt", "paare-voll", "sb-focus"); if (vtEinfach() && document.body.classList.contains("focus-mode")) toggleFocusMode(false, false); closeModal(); window.hideExtra?.(); stopEverything(); document.body.classList.add("heute-offen"); vtHeuteZeichnen(); window.scrollTo(0, 0); }
 window.vtUniFertig = () => { userStats.uniTag = dayStamp(); save.stats(); }; /* nur noch heute falsch beantwortete Sätze übrig: morgen weiter */
 window.vtPfadFertig = (n) => { if (n > 0) { userStats.pfadTag = dayStamp(); save.stats(); } };
 const vtHeuteKnopf = () => (vtImTagschritt() ? `<button type="button" class="duo-btn-primary w-full py-3" data-ansicht="weiter">${esc(vtWeiterText())}</button>` : vtEinfach() ? '<button type="button" class="duo-btn-primary w-full py-3" data-ansicht="heute">☀️ Weiter mit Heute</button>' : "");
@@ -5491,7 +5491,7 @@ function setMuted(v, persist = true) {
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(".mute-btn"); if (b) { e.preventDefault(); setMuted(!window.vtMuted); } });
 /* Ton bei „Paare“: Deutsch und Englisch getrennt an/aus (Standard: an) */
 const matchVoice = (side) => userStats[side === "de" ? "matchDe" : "matchEn"] !== false;
-/* Aufbau wie bei Duolingo: Bildschirm nur für die Paare, links das englische Wort zum Anhören, rechts Deutsch.
+/* Aufbau: Bildschirm nur für die Paare, links das englische Wort zum Anhören, rechts Deutsch.
    Voll wird er erst durch Antippen (Übung „Paare“ oder eine Karte), damit die normale Ansicht die Startansicht bleibt. */
 let paareVoll = false, paareStillBis = 0, paareRueck = false;
 const paareHoeren = () => matchVoice("en") && !window.vtMuted && Date.now() > paareStillBis && "speechSynthesis" in window;
@@ -8745,7 +8745,7 @@ function openStats() {
     ${topConf.length ? `<div class="space-y-1"><div class="muted">🔀 Häufige Verwechslungen (werden im Quiz gezielt trainiert)</div>${topConf.join("")}</div>` : ""}
     ${(() => { const g = userStats.gr || {}, rows = GRAMMAR_TOPICS.filter((t) => g[t.id] && g[t.id][1] >= 3).map((t) => [t.title, Math.round((g[t.id][0] / g[t.id][1]) * 100), g[t.id][1]]).sort((a, b) => a[1] - b[1]).slice(0, 6); return `<div class="space-y-1"><div class="muted">📐 Grammatik: schwächste Themen · 📒 ${(userStats.book || []).length} im Fehlerheft</div>${rows.length ? rows.map((r) => `<div class="row"><span>${esc(r[0])}</span><span style="color:${r[1] < 70 ? "#ff7373" : "#7ee32f"}">${r[1]}% (${r[2]}×)</span></div>`).join("") : '<div class="muted">Übe Grammatik, dann erscheinen hier deine Themen.</div>'}</div>`; })()}
     <div class="muted">Richtige Antworten, letzte 14 Tage</div>
-    <div class="flex items-end gap-1 h-28">${days.map((d) => `<div class="flex-1 flex flex-col justify-end items-center h-full" title="${d.label}: ${d.n}"><span class="text-[9px] text-[#9bb0ba]">${d.n || ""}</span><div class="w-full bg-[#58cc02] rounded-t" style="height:${(d.n / max) * 80}%"></div><span class="text-[8px] text-[#8aa0aa]">${d.label}</span></div>`).join("")}</div>
+    <div class="flex items-end gap-1 h-28">${days.map((d) => `<div class="flex-1 min-w-0 flex flex-col justify-end items-center h-full" title="${d.label}: ${d.n}"><span class="text-[9px] text-[#9bb0ba]">${d.n || ""}</span><div class="w-full bg-[#58cc02] rounded-t" style="height:${(d.n / max) * 80}%"></div><span class="text-[10px] text-[#8aa0aa]">${d.label.split(".")[0]}.</span></div>`).join("")}</div>
     <div class="muted">Fortschritt je Niveau (sicher / begonnen)</div>${LEVELS.map((l) => { const all = ALL.filter((p) => p.level === l), n = all.filter(isSure).length, nb = all.filter(isMastered).length; return `<div class="row"><span class="w-7">${l}</span><span class="flex-1 h-2 bg-[#131f24] rounded-full overflow-hidden"><span class="block h-full bg-[#58cc02]" style="width:${(n / all.length) * 100}%"></span></span><span class="muted">${n} / ${nb} von ${all.length}</span></div>`; }).join("")}
     <div class="muted">Abzeichen</div><div class="grid grid-cols-3 gap-2">${badges.map(([i, t, got]) => `<div class="row !block text-center" style="opacity:${got ? 1 : 0.3}"><div class="text-2xl">${i}</div><div class="text-[10px]">${t}</div></div>`).join("")}</div>
     <div id="st-foot"></div>`);
@@ -10219,6 +10219,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-27", "Beide Apps noch einmal ganz geprüft. Behoben: leere Seite nach „Paare“ und nach der Zurück-Taste beim Satzbau, abgeschnittene Tage in der Statistik, zu breite Fenster „Stimmen“ und „Satzteile & Regeln“ auf dem Handy."],
   ["2026-12-26", "Übung „Paare“ bewegt sich jetzt: Richtige Karten springen hoch und funkeln, unten erscheinen Wolken und Konfetti, die nächste Runde kommt von rechts herein."],
   ["2026-12-26", "Übung „Paare“ im neuen Aussehen: Sie füllt den Bildschirm, links hörst du das englische Wort, rechts steht Deutsch. Angetippt blau, richtig grün, falsch rot, gelöst blass. Ohne Ton: „Kann jetzt nicht hören“ antippen, dann steht das Wort da."],
   ["2026-12-25", "Das Design „HUD“ ist entfernt, dein Lernstand daraus steht im English Club. Ist der VokabelTrainer in zwei Fenstern offen, gilt beim Wechseln der neuere Lernstand. So überschreibt kein Fenster mehr das andere."],
@@ -10465,9 +10466,9 @@ function openVoicesModal() {
     <div class="panel space-y-2 text-left">
       <button id="v-check" type="button" class="chip w-full">🩺 Ton-Check – wenn nichts zu hören ist</button>
       <div class="muted">🇬🇧 Englische Stimme (${enV.length} im System gefunden)</div>
-      <div class="flex gap-2"><select id="v-en" class="select flex-1"><option value="">Automatisch (beste Stimme)</option>${enV.map((v) => `<option value="${esc(v.name)}"${userStats.voiceEn === v.name ? " selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select><button id="v-en-test" type="button" class="chip">🔊 Test</button></div>
+      <div class="flex gap-2"><select id="v-en" class="select flex-1 min-w-0"><option value="">Automatisch (beste Stimme)</option>${enV.map((v) => `<option value="${esc(v.name)}"${userStats.voiceEn === v.name ? " selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select><button id="v-en-test" type="button" class="chip">🔊 Test</button></div>
       <div class="muted mt-2">🇩🇪 Deutsche Stimme (${deV.length} im System gefunden)</div>
-      <div class="flex gap-2"><select id="v-de" class="select flex-1"><option value="">Automatisch (beste Stimme)</option>${deV.map((v) => `<option value="${esc(v.name)}"${userStats.voiceDe === v.name ? " selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select><button id="v-de-test" type="button" class="chip">🔊 Test</button></div>
+      <div class="flex gap-2"><select id="v-de" class="select flex-1 min-w-0"><option value="">Automatisch (beste Stimme)</option>${deV.map((v) => `<option value="${esc(v.name)}"${userStats.voiceDe === v.name ? " selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select><button id="v-de-test" type="button" class="chip">🔊 Test</button></div>
       <label class="row mt-2"><span>🌐 Google-Stimme als Ersatz (falls Systemstimme fehlt; sendet den Text an Google)</span><input id="v-fb" type="checkbox"${fallbackOn() ? " checked" : ""}></label>
       <label class="row mt-2"><span>🎙️ Echte Aussprache von Menschen für einzelne Wörter + 🌐 Wörterbuch-Infos (online; sendet nur das englische Wort an dictionaryapi.dev · Aufnahmen: Wiktionary, CC BY-SA)</span><input id="v-ha" type="checkbox"${humanAudioOn() ? " checked" : ""}></label>
     </div>
@@ -10712,10 +10713,12 @@ function bind() {
   $("btn-sound").addEventListener("click", (e) => { sfx.enabled = !sfx.enabled; e.currentTarget.textContent = sfx.enabled ? "🔔" : "🔕"; });
   document.addEventListener("pointerdown", () => speech.unlock(), { once: true, passive: true });
   document.addEventListener("keydown", (e) => {
+    const paare = document.body.classList.contains("paare-voll");
+    if (e.key === "Escape" && paare && $("modal").classList.contains("hidden")) { e.preventDefault(); return paareZu(); }
     if (e.key === "Escape") { dismissModal(); setPanel(false); if($("tools-drawer"))$("tools-drawer").classList.add("hidden"); if($("btn-tools-menu")){$("btn-tools-menu").classList.remove("on");$("btn-tools-menu").setAttribute("aria-expanded","false");} if($("quick-audio-bar"))$("quick-audio-bar").classList.add("hidden"); if($("btn-audio-bar")){$("btn-audio-bar").classList.remove("on");$("btn-audio-bar").setAttribute("aria-expanded","false");} return; }
     if (!$("modal").classList.contains("hidden") || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.target.tagName === "BUTTON" && (e.key === " " || e.key === "Enter")) return;
-    if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleFocusMode(); return; }
+    if ((e.key === "f" || e.key === "F") && !paare && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleFocusMode(); return; }
     if (e.key === "?" && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openVoicesModal(); return; }
     if (keyHandler) keyHandler(e);
   });
@@ -11505,6 +11508,8 @@ window.vtHost = {
     if(userStats.beginnerMode&&!['A1','A2'].includes(l)){applyBeginnerMode(false,true);wordOfDay()}
     D.level=l
     if(root.hidden) previous=S.mode
+    /* „Paare“ füllt sonst weiter den Bildschirm und verdeckt den neuen Bereich */
+    paareVoll=false;document.body.classList.remove('paare-voll')
     if(!document.body.classList.contains('course-open')){
       halt();stopEverything();aiSession?.model.destroy();aiSession=null;lesson=null
       document.body.classList.remove('sb-focus')
@@ -12089,7 +12094,7 @@ document.addEventListener("keydown",(e)=>{ if(e.key!=="Escape") return; const m=
 .irr-slot input{min-height:36px}
 #modal-body summary{min-height:28px}
 /* lange Knopftexte brechen auf schmalen Bildschirmen und bei großer Schrift um, statt aus dem Knopf zu laufen */
-#tools-drawer .btn,#v-check,#bld-acts>*,#ms-nav>*,#rep-save,#rep-cancel{white-space:normal;overflow-wrap:anywhere;hyphens:auto;min-width:0}
+#tools-drawer .btn,#v-check,#bld-acts>*,#sync-acts>*,#ms-nav>*,#rep-save,#rep-cancel{white-space:normal;overflow-wrap:anywhere;hyphens:auto;min-width:0}
 #tr-acts>*{overflow-wrap:anywhere;hyphens:auto;min-width:0;padding-left:8px;padding-right:8px}
 .duo-card{overflow-wrap:anywhere;hyphens:auto}
 /* Kopfzeile der Übung und Navigation: bei sehr großer Schrift umbrechen bzw. rollen statt abgeschnitten */
@@ -12098,7 +12103,7 @@ document.addEventListener("keydown",(e)=>{ if(e.key!=="Escape") return; const m=
 div:has(>#mode-title){min-width:0}
 @media (max-width:340px){#tools-drawer .btn{padding-left:7px;padding-right:7px;gap:4px}}
 </style>
-<style>[data-theme="light"] .rate-again{color:#a31b1b;border-color:#c53030;background:#fde8e8}</style>
+<style>[data-theme="light"] .rc h4{color:color-mix(in srgb,var(--c) 45%,#000)}[data-theme="light"] .rate-again{color:#a31b1b;border-color:#c53030;background:#fde8e8}</style>
 <script>
 /* Fehler-Diagnose: Fehlerarten, häufigste Problemwörter, gezielter Übungsstart (alles lokal) */
 (function(){

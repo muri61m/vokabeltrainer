@@ -334,7 +334,7 @@ Für Fehler, die nicht im Lerntext stecken. Reihenfolge im Lauf: zuerst Inhaltsf
 3. Kontrolle 1, hier vollständig. Alle Prüfungen müssen mit Rückgabe 0 enden. Fällt eine nur unter Last durch, sie einzeln wiederholen:
    ```bash
    l() { n=$1; shift; node "$@" > /tmp/t_$n.txt 2>&1; echo "$n: Rückgabe $?"; }
-   l inhalt tests/inhalt.mjs & l pc tests/pruefung.mjs chromium pc & l samsung tests/pruefung.mjs chromium samsung & l ansicht tests/ansicht.mjs & l lernen tests/lernen.mjs & wait
+   l inhalt tests/inhalt.mjs & l pc tests/pruefung.mjs chromium pc & l samsung tests/pruefung.mjs chromium samsung & l ansicht tests/ansicht.mjs & l wechsel tests/wechsel.mjs & l lernen tests/lernen.mjs & wait
    l gegenprobe tests/gegenprobe.mjs & l robust tests/robust.mjs chromium & wait
    ```
 4. Kontrolle 2: Der Zweitprüfer bekommt Meldung, Begründung und Diff und prüft: Ist die Ursache wirklich behoben? Geht Lernfortschritt verloren? Entsteht ein neuer Fehler? Wurde eine Grenze aus T2 verletzt? Bei NICHT OK höchstens einmal nachbessern, sonst verwerfen und melden.
