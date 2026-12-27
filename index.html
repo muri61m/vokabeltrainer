@@ -691,6 +691,52 @@ body.heute-offen:not(.course-open) #heute{display:grid;gap:12px;padding-top:8px}
 .pw-zeile{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 8px}
 body.paare-voll .pw-zeile{justify-content:space-between;margin-top:8px}
 body.paare-voll .pw-lang{display:none}
+/* A1-Grundlagen: kleine, ruhige Schalter und das Haus aus Lernsteinen */
+.a1-schalter{display:flex;align-items:center;gap:2px;margin-top:4px;min-width:0}
+.a1-roll{display:flex;gap:2px;overflow-x:auto;min-width:0;flex:1;position:relative;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 26px),transparent);padding:0 22px 0 8px}
+.a1-roll::-webkit-scrollbar{display:none}
+.a1-klein{position:relative;flex:none;min-height:44px;padding:0 9px;background:none;border:0;border-radius:10px;color:#8aa0ab;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.a1-klein:not(.a1-heim)::before,.a1-klein:not(.a1-heim)::after{content:"";position:absolute;left:9px;bottom:7px;height:2px;border-radius:2px;width:calc(100% - 18px);background:#37464f;opacity:.7}
+.a1-klein:not(.a1-heim)::after{width:calc((100% - 18px) * var(--n,0));background:var(--f);opacity:1}
+.a1-klein.on{color:#f1f7fb;font-weight:800}
+.a1-klein.on::before{background:var(--f)!important;opacity:.38!important}
+.a1-heim{font-size:17px;padding:0 6px}
+.a1-klein:focus-visible,.a1-stock:focus-visible{outline:3px solid #49c0f8;outline-offset:-3px}
+.a1-haus{width:100%;max-width:400px;margin:0 auto}
+.a1-dach{position:relative;height:40px;margin:0 -2px}
+.a1-dach svg{display:block;width:100%;height:100%}
+.a1-dach path{fill:#26363f;stroke:#4b5f6a;stroke-width:2;stroke-linejoin:round}
+.a1-dach span{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:18px;line-height:24px;filter:grayscale(1);opacity:.45}
+.a1-haus.fertig .a1-dach span{filter:none;opacity:1}
+.a1-haus.fertig .a1-dach path{fill:#6b4a00;stroke:#ffc800}
+.a1-wand{border:2px solid #4b5f6a;border-top:0;border-radius:0 0 6px 6px;padding:3px 0;background:rgba(75,95,106,.12)}
+.a1-stock{display:grid;grid-template-columns:minmax(0,7.4em) 1fr 4em;align-items:center;gap:8px;width:100%;min-height:30px;padding:2px 8px;background:none;border:0;color:#9bb0ba;font-size:13px;font-weight:600;text-align:left;cursor:pointer}
+.a1-name{line-height:1.15}
+.a1-zahl{text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
+.a1-stock.voll,.a1-stock.voll .a1-zahl{color:var(--f);font-weight:800}
+.a1-steine{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;margin-right:7px}
+.a1-stock:nth-child(even) .a1-steine{margin:0 0 0 7px}
+.a1-steine i{height:15px;border-radius:3px;background:#2b3a43;overflow:hidden}
+.a1-steine b{display:block;height:100%;background:var(--f)}
+.a1-steine i.neu{animation:a1stein .9s cubic-bezier(.2,1.6,.4,1) .35s backwards}
+@keyframes a1stein{0%{transform:translateY(-16px);opacity:0}55%{transform:none;opacity:1;box-shadow:0 0 0 3px var(--f)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.a1-steine i.neu{animation:none}}
+.a1-boden{margin-top:8px;text-align:center;font-size:14px;color:#9bb0ba}
+.a1-boden b{color:#ffc800}
+[data-theme="light"] .a1-klein{color:#5b6b73}
+[data-theme="light"] .a1-klein.on{color:#3c3c3c}
+[data-theme="light"] .a1-klein:not(.a1-heim)::before{background:#d5dadd}
+[data-theme="light"] .a1-dach path{fill:#eef1f3;stroke:#b9c2c7}
+[data-theme="light"] .a1-haus.fertig .a1-dach path{fill:#fff3c4;stroke:#e0a800}
+[data-theme="light"] .a1-wand{border-color:#b9c2c7;background:#f7f9fa}
+[data-theme="light"] .a1-steine i{background:#e2e7ea}
+[data-theme="light"] :is(.a1-stock,.a1-boden){color:#4b5960}
+[data-theme="light"] .a1-stock.voll,[data-theme="light"] .a1-stock.voll .a1-zahl{color:#2f6b00}
+[data-theme="light"] .a1-boden b{color:#8a5a00}
+.panel:has(> .a1-haus) > .text-4xl{display:none}
+@media (min-width:700px) and (hover:hover) and (pointer:fine){.a1-roll{flex-wrap:wrap;overflow:visible;padding:0;-webkit-mask-image:none;mask-image:none}}
+.pw-kurz{display:none}
+body.paare-voll .pw-kurz{display:inline}
 .match-vbtn.pw-a1{color:#ffc800}
 body.paare-voll .match-vbtn.pw-a1{color:#ffc800;padding:0 10px;white-space:nowrap}
 body.paare-voll .match-vbtn.pw-a1.on{border-color:#ffc800;background:rgba(255,200,0,.14)}
@@ -3076,81 +3122,560 @@ const exampleFor = (p) => {
   return e ? { en: e[0], de: e[1] } : null;
 };
 const SMART = {
-  a1_wichtig: ["⭐", "Wichtigste A1-Wörter"], daily: ["🌟", "Tagesmix"], all_mixed: ["🌍", "Alle gemischt"], unlearned_only: ["🎯", "Noch ungelernt"], due: ["⏰", "Fällig zur Wiederholung"],
+  a1_wichtig: ["⭐", "A1-Grundlagen"], daily: ["🌟", "Tagesmix"], all_mixed: ["🌍", "Alle gemischt"], unlearned_only: ["🎯", "Noch ungelernt"], due: ["⏰", "Fällig zur Wiederholung"],
   mistakes_only: ["🔥", "Schwache Wörter"], favorites_only: ["⭐", "Favoriten"], custom_only: ["✏️", "Eigene Vokabeln"], examples: ["💬", "Mit Beispielsatz"]
 };
-/* WICHTIGSTE A1-WÖRTER: kleine Wörter, die in fast jedem Satz vorkommen, die wichtigsten zuerst. Die Karten sind die vorhandenen
+/* A1-GRUNDLAGEN: 500 Paare (Wörter und kurze Sätze), die man als Anfänger braucht, die wichtigsten zuerst. Die Karten sind die vorhandenen
    (gleiche Karten-ID, der Lernstand zählt überall mit); „Paare“ zeigt in dieser Liste nur einfacheres Deutsch.
-   Je Zeile: Karten-ID|Deutsch in „Paare“|Englisch in „Paare“ (nur wenn anders). Je zehn Wörter sind gemischt, damit ähnliche nicht alle zusammen kommen. */
-const A1_WICHTIG = `ich::i|ich
-du::you|du / Sie
-bin (i am)::am|bin (ich …)
-bist / sind / seid::are|bist / sind / seid
-ist::is|ist
-er::he|er
-sie (einzahl)::she|sie (eine Frau)
-und::and|und
-ja::yes|ja
-nein::no|nein
-wir::we|wir
-sie (mehrzahl)::they|sie (mehrere)
-es::it|es
-mein::my|mein / meine
-dein::your|dein / Ihr
-haben::to have|haben
-nicht::not|nicht
-was?::what?|was?
-in / hinein::in|in
-der / die / das::the|der / die / das
-sein (possessiv)::his|sein / seine (von ihm)
-ihr (possessiv, weiblich)::her (possessive)|ihr / ihre (von ihr)|her
-unser::our|unser / unsere
-ihr (possessiv, mehrzahl)::their|ihr / ihre (von mehreren)
-hat::has|hat
-dieser::this|dieser / diese / dieses
-wo?::where?|wo?|where?
-nach / zu::to|nach / zu
-von / aus::from|von / aus (woher)
-aber::but|aber
-ein::a|ein / eine
-ein / eine (vor vokal-laut: an apple, an hour)::an|ein / eine (vor apple, hour)
-können::can|können
-machen / tun::to do|machen / tun
-wer?::who?|wer?
-wann?::when?|wann?|when?
-mit::with|mit
-für::for|für
-hier::here|hier
-oder::or|oder
-mich::me|mich / mir
-ihn::him|ihn / ihm
-ihnen::them|sie / ihnen (mehrere: wen? wem?)
-uns::us|uns
-müssen::must|müssen
-tut / macht (he/she/it)::does|macht / tut
-auf / an::on|auf / an
-an / bei / um (uhrzeit)::at|um / an / bei
-wie?::how?|wie?
-weil::because|weil
-jener::that|das da
-diese (mehrzahl)::these|diese (mehrere)
-war::was|war
-warst / waren / wart::were|warst / waren / wart
-es gibt (einzahl)::there is|es gibt
-werden (zukunft)::will|werden (Zukunft)
-warum?::why?|warum?
-einige::some|einige
-viele::many|viele (z. B. Leute)
-dort::there|dort
-sie (ihr, objekt)::her|sie / ihr (wen? wem?)
-wenn / falls / ob::if|wenn / falls
-sehr::very|sehr
-von::of|von (gehört zu)`.split("\n").map((z) => { const [id, de, en] = z.split("|"); return { id, de, en }; });
+   Je Zeile: Karten-ID|Deutsch in „Paare“|Englisch in „Paare“ (nur wenn anders)|Thema (A1_THEMEN). Themen sind gemischt, damit ähnliche Wörter nicht alle zusammen kommen. */
+const A1_WICHTIG = `ich::i|ich||g
+du::you|du / Sie||g
+bin (i am)::am|bin (ich …)||v
+bist / sind / seid::are|bist / sind / seid||v
+ist::is|ist||v
+er::he|er||g
+sie (einzahl)::she|sie (eine Frau)||g
+und::and|und||g
+ja::yes|ja||g
+nein::no|nein||g
+wir::we|wir||g
+sie (mehrzahl)::they|sie (mehrere)||g
+es::it|es||g
+mein::my|mein / meine||g
+dein::your|dein / Ihr||g
+haben::to have|haben||v
+nicht::not|nicht||g
+was?::what?|was?||f
+in / hinein::in|in||g
+der / die / das::the|der / die / das||g
+sein (possessiv)::his|sein / seine (von ihm)||g
+ihr (possessiv, weiblich)::her (possessive)|ihr / ihre (von ihr)|her|g
+unser::our|unser / unsere||g
+ihr (possessiv, mehrzahl)::their|ihr / ihre (von mehreren)||g
+hat::has|hat||v
+dieser::this|dieser / diese / dieses||g
+wo?::where?|wo?|where?|f
+nach / zu::to|nach / zu||g
+von / aus::from|von / aus (woher)||g
+aber::but|aber||g
+ein::a|ein / eine||g
+ein / eine (vor vokal-laut: an apple, an hour)::an|ein / eine (vor apple, hour)||g
+können::can|können||v
+machen / tun::to do|machen / tun||v
+wer?::who?|wer?||f
+wann?::when?|wann?|when?|f
+mit::with|mit||g
+für::for|für||g
+hier::here|hier||g
+oder::or|oder||g
+mich::me|mich / mir||g
+ihn::him|ihn / ihm||g
+ihnen::them|sie / ihnen (mehrere: wen? wem?)||g
+uns::us|uns||g
+müssen::must|müssen||v
+tut / macht (he/she/it)::does|macht / tut||v
+auf / an::on|auf / an||g
+an / bei / um (uhrzeit)::at|um / an / bei||g
+wie?::how?|wie?||f
+weil::because|weil||g
+jener::that|das da||g
+diese (mehrzahl)::these|diese (mehrere)||g
+war::was|war||v
+warst / waren / wart::were|warst / waren / wart||v
+es gibt (einzahl)::there is|es gibt||v
+werden (zukunft)::will|werden (Zukunft)||v
+warum?::why?|warum?||f
+einige::some|einige||g
+viele::many|viele (z. B. Leute)||g
+dort::there|dort||g
+sie (ihr, objekt)::her|sie / ihr (wen? wem?)||g
+wenn / falls / ob::if|wenn / falls||g
+sehr::very|sehr||g
+von::of|von (gehört zu)||g
+hallo::hello|hallo||s
+bitte::please|bitte||s
+danke::thank you|danke||s
+sein::to be|sein||v
+gehen::to go|gehen||v
+hallo, ich heiße …::hello, my name is …|Hallo, ich heiße …||s
+gut::good|gut||w
+jetzt::now|jetzt||z
+heute::today|heute||z
+eins::one|eins||z
+alle::all|alle||g
+wollen::to want|wollen||v
+mögen::to like|mögen||v
+kommen::to come|kommen||v
+schlecht::bad|schlecht||w
+groß::big|groß||w
+mir geht es gut, danke.::i'm fine, thank you.|Mir geht es gut, danke.||s
+klein::small|klein||w
+morgen (tag)::tomorrow|morgen||z
+zwei::two|zwei||z
+entschuldigung / tut mir leid::sorry|tut mir leid / Entschuldigung||s
+dann::then|dann||g
+sehen::to see|sehen||v
+wissen / kennen::to know|wissen / kennen||v
+sagen::to say|sagen||v
+neu::new|neu||w
+alt::old|alt||w
+und dir?::and you?|Und dir?||f
+gestern::yesterday|gestern||z
+drei::three|drei||z
+auch::also|auch||g
+nur::only|nur||g
+mann::man|Mann||m
+bekommen::to get|bekommen||v
+machen / herstellen::to make|machen / herstellen||v
+essen::to eat|essen||v
+trinken::to drink|trinken||v
+frau::woman|Frau||m
+freut mich, dich kennenzulernen.::nice to meet you.|Freut mich, dich kennenzulernen.||s
+kind::child|Kind||m
+immer::always|immer||g
+nie::never|nie||g
+heiß::hot|heiß||w
+kalt::cold|kalt||w
+brauchen::to need|brauchen||v
+geben::to give|geben||v
+nehmen::to take|nehmen||v
+wasser::water|Wasser||e
+essen::food|das Essen||e
+ich komme aus deutschland.::i'm from germany.|Ich komme aus Deutschland.||s
+freund (kumpel)::friend|Freund / Freundin||m
+haus::house|Haus||h
+mehr::more|mehr||g
+guten morgen::good morning|guten Morgen||s
+unter::under|unter||g
+denken::to think|denken||v
+finden::to find|finden||v
+arbeiten::to work|arbeiten||v
+zeit::time|Zeit||z
+tag::day|Tag||z
+sprechen sie deutsch?::do you speak german?|Sprechen Sie Deutsch?||f
+name::name|Name||m
+vor (zeit)::before|vor (Zeit)||g
+nach (zeit)::after|nach (Zeit)||g
+oft::often|oft||g
+jene (mehrzahl)::those|die da / jene (mehrere)||g
+helfen::to help|helfen||v
+fragen::to ask|fragen||v
+sprechen::to speak|sprechen||v
+hatte / gehabt::had|hatte||v
+tat / machte::did|machte / tat||v
+ich spreche nur ein bisschen englisch.::i only speak a little english.|Ich spreche nur ein bisschen Englisch.||s
+konnte/-n / könnte/-n::could|konnte / könnte||v
+woche::week|Woche||z
+jahr::year|Jahr||z
+geld::money|Geld||u
+auto::car|Auto||u
+nicht (i/you/we/they)::don't|nicht (bei I, you, we, they)||v
+nicht (he/she/it)::doesn't|nicht (bei he, she, it)||v
+nicht können::can't|nicht können||v
+ist nicht::isn't|ist nicht||v
+es gibt (mehrzahl)::there are|es gibt (mehrere)||v
+bitte sprechen sie langsamer.::please speak more slowly.|Bitte sprechen Sie langsamer.||s
+meins::mine|meins||g
+deins::yours|deins / Ihres||g
+sein / seine (von dingen und tieren)::its|sein / seine (von Dingen und Tieren)||g
+etwas::something|etwas||g
+nichts::nothing|nichts||g
+hinauf / (nach) oben::up|nach oben||g
+hinunter / nach unten::down|nach unten||g
+hinaus / draußen::out|hinaus / draußen||g
+in … hinein::into|in … hinein||g
+hinter::behind|hinter||g
+was bedeutet das?::what does that mean?|Was bedeutet das?||f
+ohne::without|ohne||g
+zwischen::between|zwischen||g
+nah::near|nah||g
+links::left|links||u
+rechts::right|rechts||u
+leben / wohnen::to live|leben / wohnen||v
+lernen::to learn|lernen||v
+spielen::to play|spielen||v
+lesen::to read|lesen||v
+schreiben::to write|schreiben||v
+können sie das bitte wiederholen?::can you repeat that, please?|Können Sie das bitte wiederholen?||f
+hören::to hear|hören||v
+schön::beautiful|schön||w
+einfach / leicht::easy|einfach / leicht||w
+glücklich::happy|glücklich||w
+schule::school|Schule||u
+vier::four|vier||z
+fünf::five|fünf||z
+mutter::mother|Mutter||m
+vater::father|Vater||m
+leute::people|Leute||m
+wie sagt man … auf englisch?::how do you say … in english?|Wie sagt man … auf Englisch?||f
+kaufen::to buy|kaufen||v
+bezahlen::to pay|bezahlen||v
+viel::much|viel (z. B. Zeit)||g
+ein bisschen::a little|ein bisschen||g
+wieder::again|wieder||g
+sechs::six|sechs||z
+sieben::seven|sieben||z
+öffnen::to open|öffnen||v
+schließen::to close|schließen||v
+falsch::wrong|falsch||w
+wie schreibt man das?::how do you spell that?|Wie schreibt man das?||f
+richtig::correct|richtig||w
+jeder / jede / jedes::every|jeder / jede / jedes||g
+auch / zu (zu viel)::too|auch / zu (zu viel)||g
+brot::bread|Brot||e
+smartphone / handy::phone|Handy||h
+acht::eight|acht||z
+neun::nine|neun||z
+zehn::ten|zehn||z
+schlafen::to sleep|schlafen||v
+müde::tired|müde||w
+bitte schön (beim geben).::here you are.|Bitte schön (beim Geben).||s
+stunde::hour|Stunde||z
+abend::evening|Abend||z
+nacht::night|Nacht||z
+zuhause::home|Zuhause||h
+wie viel?::how much?|wie viel?||f
+wie viele?::how many?|wie viele?||f
+welcher?::which?|welcher / welche / welches?||f
+verstehen::to understand|verstehen||v
+lieben::to love|lieben||v
+warten::to wait|warten||v
+ich hätte gern einen kaffee, bitte.::i'd like a coffee, please.|Ich hätte gern einen Kaffee, bitte.||s
+auf wiedersehen::goodbye|auf Wiedersehen||s
+hallo / hi::hi|hallo (locker)||s
+beginnen::to start|beginnen||v
+erzählen::to tell|erzählen||v
+lang::long|lang||w
+erste::first|erste / erster / erstes||z
+junge::boy|Junge||m
+familie::family|Familie||m
+noch::still|noch||g
+wie geht's?::how are you?|Wie geht's?||f
+die rechnung, bitte.::can i have the bill, please?|Die Rechnung, bitte.||f
+würde::would|würde||v
+benutzen::to use|benutzen||v
+jung::young|jung||w
+letzte::last|letzte / letzter / letztes||z
+mädchen::girl|Mädchen||m
+zimmer::room|Zimmer||h
+schon::already|schon||g
+tschüss::bye|tschüss||s
+zuhören::to listen|zuhören||v
+kurz::short|kurz||w
+kann ich mit karte zahlen?::can i pay by card?|Kann ich mit Karte zahlen?||f
+nächste::next|nächste / nächster / nächstes||z
+bruder::brother|Bruder||m
+tür::door|Tür||h
+vielleicht::maybe|vielleicht||g
+entschuldigung::excuse me|Entschuldigung (darf ich …?)||s
+sollte / solltest / sollten / solltet::should|sollte||v
+nett::nice|nett||w
+andere::other|andere / anderer||g
+schwester::sister|Schwester||m
+tisch::table|Tisch||h
+entschuldigung, wo ist die toilette?::excuse me, where is the toilet?|Entschuldigung, wo ist die Toilette?||f
+manchmal::sometimes|manchmal||g
+wie heißt du?::what's your name?|Wie heißt du?||f
+müssen::to have to|müssen (nicht „must“)||v
+laufen / gehen (zu fuß)::to walk|laufen / gehen (zu Fuß)||v
+teuer::expensive|teuer||w
+ein anderer::another|noch ein / ein anderer||g
+sohn::son|Sohn||m
+stuhl::chair|Stuhl||h
+normalerweise::usually|normalerweise / meistens||g
+guten abend::good evening|guten Abend||s
+kein problem.::no problem.|Kein Problem.||s
+rennen::to run|rennen||v
+billig::cheap|billig||w
+beide::both|beide||g
+tochter::daughter|Tochter||m
+bett::bed|Bett||h
+als (bei vergleichen)::than|als (größer als)||g
+gern geschehen::you're welcome|gern geschehen||s
+sitzen::to sit|sitzen||v
+schnell::fast|schnell||w
+eltern::parents|Eltern||m
+es tut mir leid::i'm sorry|es tut mir leid||s
+tüte / tasche::bag|Tasche / Tüte||h
+etwa::about|etwa / ungefähr||g
+gute nacht::good night|gute Nacht||s
+stehen::to stand|stehen||v
+langsam::slow|langsam||w
+am meisten::most|am meisten||g
+baby::baby|Baby||m
+schlüssel::key|Schlüssel||h
+bis::until|bis||g
+ich verstehe das nicht.::i don't understand.|Ich verstehe das nicht.||s
+natürlich::of course|natürlich||g
+anrufen::to call|anrufen||v
+wichtig::important|wichtig||w
+weniger::less|weniger||g
+buch::book|Buch||h
+stadt::city|Stadt||u
+über::over|über||g
+bringen::to bring|bringen||v
+schwierig::difficult|schwierig||w
+wenige::few|wenige||g
+straße::street|Straße||u
+wie alt bist du?::how old are you?|Wie alt bist du?||f
+neben::next to|neben||g
+zeigen::to show|zeigen||v
+spät::late|spät||w
+genug::enough|genug||g
+beruf / job::job|Beruf||h
+geschäft / laden::shop|Geschäft / Laden||u
+vor (ort)::in front of|vor (Ort)||g
+treffen::to meet|treffen||v
+früh::early|früh||w
+jemand::someone|jemand||g
+viel / viele::a lot of|viel / viele||g
+morgen (tageszeit)::morning|der Morgen||z
+bus::bus|Bus||u
+zusammen::together|zusammen||g
+legen / stellen::to put|legen / stellen||v
+hungrig::hungry|hungrig||w
+jeder::everyone|jeder (alle Leute)||g
+nachmittag::afternoon|Nachmittag||z
+zug::train|Zug||u
+bald::soon|bald||z
+versuchen::to try|versuchen||v
+einen moment, bitte.::just a moment, please.|Einen Moment, bitte.||s
+durstig::thirsty|durstig||w
+alles::everything|alles||g
+minute::minute|Minute||z
+bahnhof::station|Bahnhof||u
+später::later|später||z
+bleiben::to stay|bleiben||v
+bereit::ready|bereit||w
+monat::month|Monat||z
+abfahren::to leave|weggehen / abfahren||v
+wirklich::really|wirklich||g
+ich auch.::me too.|Ich auch.||s
+sich fühlen::to feel|sich fühlen||v
+aufstehen::to get up|aufstehen||v
+kostenlos::free|kostenlos / frei||w
+wochenende::weekend|Wochenende||z
+auto fahren::to drive|Auto fahren||v
+elf::eleven|elf||z
+montag::monday|Montag||z
+rot::red|rot||w
+kaffee::coffee|Kaffee||e
+kopf::head|Kopf||m
+guten tag::good afternoon|guten Tag||s
+küche::kitchen|Küche||h
+hemd::shirt|Hemd||h
+woher kommst du?::where are you from?|Woher kommst du?||f
+zwölf::twelve|zwölf||z
+dienstag::tuesday|Dienstag||z
+blau::blue|blau||w
+tee::tea|Tee||e
+hand::hand|Hand||m
+badezimmer::bathroom|Badezimmer||h
+hose::trousers|Hose||h
+lass uns gehen::let's go|Lass uns gehen||s
+kannst du mir helfen?::can you help me?|Kannst du mir helfen?||f
+zwanzig::twenty|zwanzig||z
+mittwoch::wednesday|Mittwoch||z
+grün::green|grün||w
+milch::milk|Milch||e
+auge::eye|Auge||m
+schlafzimmer::bedroom|Schlafzimmer||h
+schuhe::shoes|Schuhe||h
+wie viel kostet das?::how much is it?|Wie viel kostet das?||f
+dreißig::thirty|dreißig||z
+werden (geplant)::going to|werden (Plan: ich werde …)||v
+donnerstag::thursday|Donnerstag||z
+gelb::yellow|gelb||w
+saft::juice|Saft||e
+ohr::ear|Ohr||m
+wohnzimmer::living room|Wohnzimmer||h
+jacke::jacket|Jacke||h
+wie spät ist es?::what time is it?|Wie spät ist es?||f
+fünfzig::fifty|fünfzig||z
+freitag::friday|Freitag||z
+schwarz::black|schwarz||w
+ich suche den bahnhof.::i'm looking for the station.|Ich suche den Bahnhof.||s
+ei::egg|Ei||e
+nase::nose|Nase||m
+toilette::toilet|Toilette||h
+mantel::coat|Mantel||h
+ich weiß nicht::i don't know|Ich weiß nicht||s
+hundert::hundred|hundert||z
+samstag::saturday|Samstag||z
+weiß::white|weiß||w
+käse::cheese|Käse||e
+mund::mouth|Mund||m
+ist es weit von hier?::is it far from here?|Ist es weit von hier?||f
+fenster::window|Fenster||h
+kleid::dress|Kleid||h
+tausend::thousand|tausend||z
+sonntag::sunday|Sonntag||z
+braun::brown|braun||w
+fleisch::meat|Fleisch||e
+arm::arm|Arm||m
+garten::garden|Garten||h
+frühling::spring|Frühling||z
+fisch::fish|Fisch||e
+halb (half past nine = halb zehn)::half past|halb (9:30 = halb zehn)||z
+bein::leg|Bein||m
+stockwerk / boden::floor|Boden / Stockwerk||h
+kleidung::clothes|Kleidung||h
+sommer::summer|Sommer||z
+hähnchen::chicken|Hähnchen||e
+fuß::foot|Fuß||m
+herbst::autumn|Herbst||z
+hell::light|hell||w
+reis::rice|Reis||e
+haar::hair|Haar||m
+ich brauche einen arzt.::i need a doctor.|Ich brauche einen Arzt.||s
+vierzig::forty|vierzig||z
+winter::winter|Winter||z
+dunkel::dark|dunkel||w
+kartoffel::potato|Kartoffel||e
+gesicht::face|Gesicht||m
+geburtstag::birthday|Geburtstag||z
+apfel::apple|Apfel||e
+tasse::cup|Tasse||e
+datum::date|Datum||z
+banane::banana|Banane||e
+viertel nach::quarter past|Viertel nach||z
+armbanduhr::watch|Armbanduhr||h
+tomate::tomato|Tomate||e
+messer::knife|Messer||e
+kugelschreiber::pen|Kugelschreiber||h
+gemüse::vegetables|Gemüse||e
+frühstück::breakfast|Frühstück||e
+obst::fruit|Obst||e
+mittagessen::lunch|Mittagessen||e
+zucker::sugar|Zucker||e
+abendessen::dinner|Abendessen||e
+vielen dank für ihre hilfe.::thank you for your help.|Vielen Dank für Ihre Hilfe.||s
+salz::salt|Salz||e
+frage::question|Frage||h
+wort::word|Wort||h
+suppe::soup|Suppe||e
+wetter::weather|Wetter||u
+hund::dog|Hund||u
+arzt::doctor|Arzt / Ärztin||m
+traurig::sad|traurig||w
+problem::problem|Problem||h
+englisch::english|englisch||u
+viertel vor::quarter to|Viertel vor||z
+sonne::sun|Sonne||u
+katze::cat|Katze||u
+lehrer::teacher|Lehrer / Lehrerin||m
+aufhören / stoppen::to stop|aufhören / stoppen||v
+stark::strong|stark||w
+deutsch::german|deutsch||u
+regen::rain|Regen||u
+schüler / student::student|Schüler / Schülerin||m
+verkaufen::to sell|verkaufen||v
+adresse::address|Adresse||u
+telefonnummer::telephone number|Telefonnummer||u
+deutschland::germany|Deutschland||u
+baum::tree|Baum||u
+senden / schicken::to send|senden / schicken||v
+sprache::language|Sprache||u
+musik::music|Musik||h
+ehemann::husband|Ehemann||m
+putzen / reinigen::to clean|putzen / reinigen||v
+ehefrau::wife|Ehefrau||m
+waschen::to wash|waschen||v
+krank::sick|krank||w
+bis morgen!::see you tomorrow!|Bis morgen!||s
+spiel::game|Spiel||h
+tragen (kleidung)::to wear|tragen (Kleidung)||v
+gesund::healthy|gesund||w
+kochen::to cook|kochen||v
+urlaub::holiday|Urlaub / Ferien||z
+tier::animal|Tier||u
+großmutter::grandmother|Großmutter||m
+dreckig / schmutzig::dirty|dreckig / schmutzig||w
+ding / sache::thing|Ding / Sache||h
+großvater::grandfather|Großvater||m
+hotel::hotel|Hotel||u
+land::country|Land||u
+schwimmen::to swim|schwimmen||v
+lustig::funny|lustig||w
+hilfe::help|Hilfe||u
+flughafen::airport|Flughafen||u
+krankenhaus::hospital|Krankenhaus||u
+vergessen::to forget|vergessen||v
+interessant::interesting|interessant||w
+restaurant::restaurant|Restaurant||u
+sich erinnern::to remember|sich erinnern||v
+super::great|super||w
+supermarkt::supermarket|Supermarkt||u
+fahrkarte / ticket::ticket|Fahrkarte / Eintrittskarte||u
+polizei::police|Polizei||u
+fahrrad::bike|Fahrrad||u
+januar::january|Januar||z
+februar::february|Februar||z
+märz::march|März||z
+april::april|April||z
+lachen::to laugh|lachen||v
+mai::may|Mai||z
+weinen::to cry|weinen||v
+juni::june|Juni||z
+juli::july|Juli||z
+verschieden::different|anders / verschieden||w
+august::august|August||z
+september::september|September||z
+ankommen::to arrive|ankommen||v
+voll::full|voll||w
+oktober::october|Oktober||z
+november::november|November||z
+aufwachen::to wake up|aufwachen||v
+beschäftigt::busy|beschäftigt||w
+dezember::december|Dezember||z`.split("\n").map((z) => { const [id, de, en, t] = z.split("|"); return { id, de, en, t }; });
+/* Themen der A1-Grundlagen: kleine Schalter in „Paare“ und Stockwerke im „A1-Haus“ (die erste Zeile ist unten: das Fundament) */
+const A1_THEMEN = [["g", "Kleine Wörter", "#ffc800"], ["v", "Verben", "#ff9600"], ["f", "Fragen", "#ff7a59"], ["s", "Sätze", "#ff86d0"], ["m", "Menschen", "#ce82ff"], ["z", "Zahlen & Zeit", "#8f9bff"], ["w", "Eigenschaften", "#49c0f8"], ["h", "Alltag", "#2fd1c5"], ["e", "Essen", "#93d333"], ["u", "Unterwegs", "#b5c94c"]];
 const A1_TEXT = new Map(A1_WICHTIG.map((w) => [w.id, w]));
 /* Text einer Karte in „Paare“: in der A1-Liste das einfachere Deutsch, sonst wie überall */
 const paareText = (p, side) => (S.mode === "match" && S.rubric === "a1_wichtig" && A1_TEXT.get(makePairId(p))?.[side]) || p[side];
+/* gewähltes Thema: "" = alle, "x" = meine Fehler (nur solange es genug davon gibt) */
+const a1Fehler = () => A1_WICHTIG.filter((w) => srsMap[w.id] && srsMap[w.id].errors > 0).length;
+function a1Thema() { const t = userStats.a1Thema; return A1_THEMEN.some((x) => x[0] === t) || (t === "x" && a1Fehler() >= 3) ? t : ""; }
+/* Stand je Thema: wie viele Paare schon sitzen (mindestens einmal richtig) */
+function a1Stand() {
+  const o = { alle: { n: A1_WICHTIG.length, ok: 0 } };
+  for (const [k] of A1_THEMEN) o[k] = { n: 0, ok: 0 };
+  for (const w of A1_WICHTIG) { const ok = srsMap[w.id] && srsMap[w.id].level >= 1 ? 1 : 0; o[w.t].n += 1; o[w.t].ok += ok; o.alle.ok += ok; }
+  return o;
+}
+function a1Wahl(thema) { userStats.a1Thema = thema; try { save.stats(); } catch (_) {} if (S.mode !== "match") S.mode = "match"; paareAuf(); startSession("a1_wichtig"); }
+/* A1-HAUS: Jedes Thema ist ein Stockwerk aus zehn Steinen. Jedes richtige Paar füllt ein Stück Stein; neue Stücke leuchten kurz auf */
+function a1Haus(vor) {
+  const st = a1Stand(), fertig = st.alle.ok >= st.alle.n;
+  const stock = ([k, name, farbe]) => {
+    const { n, ok } = st[k], alt = vor ? Math.min(ok, vor[k].ok) : ok, stein = (i, z) => Math.round(Math.max(0, Math.min(1, z / n * 10 - i)) * 100);
+    return `<button type="button" class="a1-stock${ok >= n ? " voll" : ""}" data-a1="${k}" style="--f:${farbe}" aria-label="${esc(name)}: ${ok} von ${n} Paaren. Tippen zum Üben"><span class="a1-name">${esc(name)}</span><span class="a1-steine" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${stein(i, ok) > stein(i, alt) ? "neu" : ""}"><b style="width:${stein(i, ok)}%"></b></i>`).join("")}</span><span class="a1-zahl">${ok >= n ? "✓" : `${ok}/${n}`}</span></button>`;
+  };
+  return `<div class="a1-haus${fertig ? " fertig" : ""}" role="group" aria-label="Dein A1-Haus"><div class="a1-dach" aria-hidden="true"><svg viewBox="0 0 200 46" preserveAspectRatio="none"><path d="M100 2 198 44H2Z"/></svg><span>${fertig ? "🏆" : "⭐"}</span></div><div class="a1-wand">${A1_THEMEN.map(stock).reverse().join("")}</div><div class="a1-boden">${fertig ? "Dein A1-Haus steht. Alle 500 Paare sitzen!" : `Dein A1-Haus: <b>${st.alle.ok}</b> von ${st.alle.n} Paaren`}</div></div>`;
+}
+const a1HausTippen = (e) => e.querySelectorAll("[data-a1]").forEach((b) => { b.onclick = () => { closeModal(); a1Wahl(b.dataset.a1); }; });
+function openA1Haus() {
+  openModal("🏠 Dein A1-Haus", `<p class="muted">Jedes richtige Paar legt ein Stück Stein. Unten ist das Fundament. Tippe auf ein Stockwerk, um es zu üben.</p>${a1Haus()}`);
+  a1HausTippen($("modal-body"));
+}
+/* kleine Schalter über den Karten: Haus, Alle, Themen, eigene Fehler. Die Linie darunter zeigt, wie viel vom Thema schon sitzt */
+function a1Schalter() {
+  const st = a1Stand(), jetzt = a1Thema(), z = document.createElement("div"), roll = document.createElement("div");
+  z.className = "a1-schalter"; z.setAttribute("role", "group"); z.setAttribute("aria-label", "Thema wechseln");
+  const haus = btn("🏠", openA1Haus, "a1-klein a1-heim"); haus.title = "Dein A1-Haus ansehen"; haus.setAttribute("aria-label", `Dein A1-Haus ansehen: ${st.alle.ok} von ${st.alle.n} Paaren`);
+  roll.className = "a1-roll";
+  const einer = (k, name, farbe, s) => {
+    const b = btn(name, () => { if (k !== a1Thema()) a1Wahl(k); }, "a1-klein" + (k === jetzt ? " on" : "")); b.dataset.thema = k; b.style.setProperty("--f", farbe); b.setAttribute("aria-pressed", String(k === jetzt));
+    if (s) { b.style.setProperty("--n", s.ok / s.n); b.title = `${s.ok} von ${s.n} Paaren sitzen`; } roll.appendChild(b);
+  };
+  einer("", "Alle", "#ffc800", st.alle);
+  if (a1Fehler() >= 3) einer("x", `Meine Fehler`, "#ff6b6b");
+  A1_THEMEN.forEach(([k, name, farbe]) => einer(k, name, farbe, st[k]));
+  z.append(haus, roll);
+  return z;
+}
 function a1Liste() {
-  const alle = new Map(ALL.map((p) => [makePairId(p), p])), da = A1_WICHTIG.map((w) => alle.get(w.id)).filter(Boolean), offen = da.filter((p) => !vtPaused(p));
+  const alle = new Map(ALL.map((p) => [makePairId(p), p])), karten = (l) => l.map((w) => alle.get(w.id)).filter(Boolean), thema = a1Thema(), da = thema === "x" ? karten(A1_WICHTIG).filter(isWeak) : karten(A1_WICHTIG.filter((w) => !thema || w.t === thema)), offen = da.filter((p) => !vtPaused(p));
   /* zuerst Fälliges, dann neue Wörter der Reihe nach; dazwischen gerade Geübtes noch einmal, damit nicht nur Neues kommt */
   const faellig = shuffle(offen.filter(isDue)), neu = offen.filter((p) => !rec(p));
   const geuebt = shuffle(offen.filter((p) => rec(p) && !isDue(p))).sort((a, b) => isWeak(b) - isWeak(a) || rec(a).level - rec(b).level);
@@ -5221,6 +5746,7 @@ function stopEverything() {
   keyHandler = null;
 }
 function restartMode() {
+  S.a1Vor = S.rubric === "a1_wichtig" ? a1Stand() : null; /* für das A1-Haus: Was kam in dieser Runde dazu? */
   document.body.classList.remove("heute-offen");
   if (S.mode !== "match") { paareVoll = false; document.body.classList.remove("paare-voll"); }
   window.hideExtra?.();
@@ -5524,11 +6050,12 @@ function finish(extra = "") {
   const acc = S.tries ? Math.round((S.ok / S.tries) * 100) : 100;
   const sec = Math.max(1, Math.round((Date.now() - S.start) / 1000));
   const wrong = [...S.wrong.values()];
-  el(`${S.mode === "match" ? paareKopf() : ""}<div class="panel space-y-3"><div class="text-4xl">🏆</div><div class="big">${vtEinfach() ? "Geschafft!" : "Runde geschafft!"}</div>${extra}
+  el(`${S.mode === "match" ? paareKopf() : ""}<div class="panel space-y-3"><div class="text-4xl">🏆</div><div class="big">${vtEinfach() ? "Geschafft!" : "Runde geschafft!"}</div>${extra}${S.mode === "match" && S.rubric === "a1_wichtig" ? a1Haus(S.a1Vor) : ""}
     <div class="${vtEinfach() ? "hidden" : "grid grid-cols-3 gap-2"}"><div class="row justify-center">+${S.xp} XP</div><div class="row justify-center">${acc}% richtig</div><div class="row justify-center">${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} min</div></div>
     ${wrong.length ? `<div class="text-left space-y-2"><div class="muted">${vtEinfach() ? "" : `Deine Fehler in dieser Runde: ${wrong.length} · `}So sagt man es richtig:</div>${wrong.slice(0, 8).map((p) => { const ex = exampleFor(p); return `<div class="row !block"><div>${esc(paareText(p, "de"))} → <b class="text-[#49c0f8]">${esc(paareText(p, "en"))}</b></div>${ex ? `<div class="text-xs muted">${esc(ex.en)}<br>${esc(ex.de)}</div>` : ""}</div>`; }).join("")}${wrong.length > 8 ? `<div class="muted text-xs">… und ${wrong.length - 8} weitere</div>` : ""}</div>` : ""}
     <div id="end-actions" class="grid gap-2"></div></div>`);
   if ($("pw-fill")) $("pw-fill").style.width = "100%";
+  a1HausTippen($("stage"));
   const a = $("end-actions");
   if (vtEinfach()) { /* nur ein Weg weiter: der nächste Schritt von heute */
     if (S.planStep === "sent") { vtPlan().sent = true; save.stats(); }
@@ -5667,9 +6194,13 @@ function renderMatch() {
       S.a1Tipp = Date.now(); paareAuf();
       if (!startSession(an ? S.vorA1 || "cat_01_start" : "a1_wichtig") && an) startSession("cat_01_start"); /* voriges Thema ist inzwischen leer */
     }, "match-vbtn pw-a1" + (an ? " on" : ""));
-    a1.innerHTML = '⭐ <span class="pw-lang">Wichtigste </span>A1-Wörter'; a1.setAttribute("aria-pressed", String(an));
-    a1.title = an ? "Du übst die wichtigsten A1-Wörter – tippen für das vorige Thema" : `Die ${A1_WICHTIG.length} wichtigsten kleinen Wörter üben`;
+    a1.innerHTML = '⭐ <span class="pw-lang">500 Paare für Anfänger</span><span class="pw-kurz">A1 · 500</span>'; a1.setAttribute("aria-pressed", String(an));
+    a1.title = an ? "Du übst die A1-Grundlagen – tippen für das vorige Thema" : `Die ${A1_WICHTIG.length} wichtigsten Paare für Anfänger üben`;
     document.querySelector("#stage .pw-zeile").appendChild(a1);
+    if (an) {
+      const s = a1Schalter(); document.querySelector("#stage .pw-zeile").after(s);
+      const roll = s.lastChild, on = roll.querySelector(".on"); if (on) roll.scrollLeft = on.offsetLeft - (roll.clientWidth - on.offsetWidth) / 2;
+    }
   }
   const zeigen = () => {
     const h = paareHoeren();
@@ -9053,6 +9584,9 @@ function vtContentTexts(cc) {
     (cc.tutor || []).forEach((r) => { const src = "Tutor-Regel „" + (r || [])[1] + "“"; M(src, (r || [])[1]); M(src, (r || [])[2], true); });
   }
   (has(() => A12_STORIES) || []).forEach((s) => A("Geschichte „" + s.title + "“", "en", s.title));
+  // Einfacheres Deutsch auf den Karten der A1-Grundlagen („Paare“); einzelne Karten nennen englische Wörter in Klammern
+  (has(() => A1_WICHTIG) || []).forEach((w) => { const src = "Paare A1 „" + w.id + "“"; A(src, /\b(you|she|apple|must)\b/.test(w.de) ? "mix" : "de", w.de); A(src, "en", w.en); });
+  (has(() => A1_THEMEN) || []).forEach((x) => A("Themen-Schalter in Paare", "de", x[1]));
   (has(() => FS_PAIRS) || []).forEach((x) => M("Erste Schritte „" + x[0] + "“", x[4], true));
   // Grammatik-Lektionskarten: englische Beispiele, Übersetzungen, Erklärungen (durchgestrichene Fehlerbeispiele nicht)
   for (const [src, el] of vtRuleParts()) {
@@ -9216,6 +9750,7 @@ const VT_REVIEWED = {
     "Störung", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
     "gebeten", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
     "langer", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
+    "woher", "wen", "locker", "erstes", "nächster", "Schülerin", "Eigenschaften", "Unterwegs", // richtig geschrieben, fehlten im Wortbestand (Karten und Schalter der A1-Grundlagen, geprüft am 27.12.2026)
     "Landtier", // richtig geschrieben, fehlte im Wortbestand (Beispielsatz zu „cheetah“, geprüft am 27.12.2026)
     "aufgebaut", // richtig geschrieben, fehlte im Wortbestand (Grammatikthema „Passiv“, geprüft am 27.12.2026)
   ]
@@ -10357,6 +10892,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-27", "Übung „Paare“: Der Knopf „⭐ A1 · 500“ hat jetzt die 500 wichtigsten Paare für Anfänger, auch kurze Sätze. Kleine Schalter wechseln das Thema, „Meine Fehler“ übt nur deine Fehler. Und mit jedem Paar wächst dein A1-Haus 🏠."],
   ["2026-12-27", "Neu in „Paare“: Mit „⭐ A1-Wörter“ übst du die 64 wichtigsten kleinen Wörter wie they, are, their. Die wichtigsten kommen zuerst, das Deutsche ist einfacher geschrieben. Noch ein Tipp bringt dich zurück zu deinem Thema."],
   ["2026-12-27", "Übung „Paare“: Mit „Seiten tauschen“ steht Englisch links oder rechts. Mit „Text zeigen“ siehst du das englische Wort und hörst es beim Antippen trotzdem. Den Ton schaltest du für DE und EN getrennt ein und aus."],
   ["2026-12-27", "VokabelTrainer: Alles ganz gelesen, 16 Textstellen verbessert. English Club: 33 Textstellen verbessert, zum Beispiel Beispielsätze."],
@@ -12186,7 +12722,7 @@ document.addEventListener("keydown",(e)=>{ if(e.key!=="Escape") return; const m=
     if(document.documentElement.getAttribute("data-theme")!=="light") return;
     document.querySelectorAll("#app-nav, #view-today, #stage, #ctrl-panel, #modal, main, #modal *, #stage *, #ctrl-panel *").forEach((root)=>{});
     document.querySelectorAll("body *").forEach((el)=>{
-      if(el.id==="splash"||el.closest("#splash,#vp,#pop,.match-grid .duo-card,.pw-ende,.pw-kopf,.pw-zeile,.pw-nicht,.match-voice")) return;
+      if(el.id==="splash"||el.closest("#splash,#vp,#pop,.match-grid .duo-card,.pw-ende,.pw-kopf,.pw-zeile,.pw-nicht,.match-voice,.a1-schalter,.a1-haus")) return;
       const cs=getComputedStyle(el);
       const bgc=cs.backgroundColor||"", gm=bgc.match(/[\d.]+/g);
       const isGreen=!!(gm&&gm.length>=3&&+gm[1]>+gm[0]+40&&+gm[1]>+gm[2]+40);

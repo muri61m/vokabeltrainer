@@ -670,6 +670,28 @@ await step("Heute", async () => {
     paareZu(); for (const k of Object.keys(srsMap)) delete srsMap[k]; Object.assign(srsMap, JSON.parse(srs)); save.srs(); userStats = JSON.parse(alt); save.stats(); speech.speak = sprich; S.mode = modus; startSession(rubrik); vtHeute(); return o;
   });
   check(Object.values(a1).every(Boolean), "Paare: wichtigste A1-Wörter, Reihenfolge, Wiederholung, einfaches Deutsch, zurück zum Thema", JSON.stringify(a1));
+  // A1-Grundlagen: 500 Paare, kleine Themen-Schalter, „Meine Fehler“ und das A1-Haus
+  const haus = await page.evaluate(async () => {
+    const w = (ms) => new Promise((r) => setTimeout(r, ms)), o = {}, alt = JSON.stringify(userStats), srs = JSON.stringify(srsMap), modus = S.mode, rubrik = S.rubric, sprich = speech.speak; speech.speak = () => {};
+    const leer = () => { for (const k of Object.keys(srsMap)) delete srsMap[k]; }, karte = (x, level, errors) => { srsMap[x.id] = { level, errors, ease: 2.5, nextDue: Date.now() + 9e7 }; };
+    const thema = new Map(A1_WICHTIG.map((x) => [x.id, x.t])), alle = (q) => [...document.querySelectorAll(q)], tippe = () => { S.a1Tipp = 0; document.querySelector("#stage .pw-a1").click(); }, schalter = (k) => alle("#stage .a1-klein[data-thema]").find((b) => b.dataset.thema === k);
+    o.anzahl = A1_WICHTIG.length === 500 && A1_THEMEN.length === 10 && A1_WICHTIG.every((x) => A1_THEMEN.some((t) => t[0] === x.t)) && A1_THEMEN.every((t) => A1_WICHTIG.filter((x) => x.t === t[0]).length >= 20);
+    o.deutsch = A1_WICHTIG.every((x) => x.de.trim()) && new Set(A1_WICHTIG.map((x) => x.de)).size === 500;
+    leer(); userStats.size = 10; userStats.a1Thema = ""; userStats.matchText = true; S.mode = "match"; startSession(RUBRICS[1].id); o.ohne = !document.querySelector("#stage .a1-schalter");
+    tippe(); o.leiste = alle("#stage .a1-klein[data-thema]").length === 11 && schalter("").getAttribute("aria-pressed") === "true";
+    o.themen = A1_THEMEN.every(([k]) => { schalter(k).click(); return S.queue.length === 10 && S.queue.every((p) => thema.get(makePairId(p)) === k) && schalter(k).getAttribute("aria-pressed") === "true" && alle("#stage .a1-klein.on").length === 1; });
+    o.gemerkt = userStats.a1Thema === "u" && startSession(RUBRICS[1].id); tippe(); o.wieder = a1Thema() === "u" && S.queue.every((p) => thema.get(makePairId(p)) === "u");
+    schalter("v").click(); [...S.queue].forEach((p) => judge(p, true, 5)); finish(); await w(60);
+    const reihe = alle("#stage .a1-stock"), verben = reihe.find((b) => b.dataset.a1 === "v"), neu = verben.querySelectorAll("i.neu").length;
+    o.haus = reihe.length === 10 && reihe[9].dataset.a1 === "g" && a1Stand().v.ok === 10 && a1Stand().alle.ok === 10 && neu >= 1 && alle("#stage i.neu").length === neu && /10/.test(document.querySelector("#stage .a1-boden").textContent);
+    reihe.find((b) => b.dataset.a1 === "e").click(); o.stock = a1Thema() === "e" && S.queue.every((p) => thema.get(makePairId(p)) === "e");
+    o.keineFehler = !schalter("x"); const vier = A1_WICHTIG.slice(20, 24); vier.forEach((x) => karte(x, 0, 2)); startSession("a1_wichtig"); schalter("x").click(); o.fehler = S.queue.length === 4 && S.queue.every(isWeak);
+    vier.forEach((x) => karte(x, 1, 0)); o.fehlerWeg = a1Thema() === "" && startSession("a1_wichtig") && S.queue.length === 10; userStats.a1Thema = "<kaputt>"; o.robust = a1Thema() === "" && startSession("a1_wichtig");
+    document.querySelector("#stage .a1-heim").click(); o.fenster = !$("modal").classList.contains("hidden") && alle("#modal-body .a1-stock").length === 10; alle("#modal-body .a1-stock")[9].click(); o.zu = $("modal").classList.contains("hidden") && a1Thema() === "g" && document.body.classList.contains("paare-voll");
+    A1_WICHTIG.forEach((x) => karte(x, 1, 0)); o.fertig = /class="a1-haus fertig"/.test(a1Haus()) && (a1Haus().match(/✓/g) || []).length === 10 && startSession("a1_wichtig");
+    paareZu(); leer(); Object.assign(srsMap, JSON.parse(srs)); save.srs(); userStats = JSON.parse(alt); save.stats(); speech.speak = sprich; S.mode = modus; startSession(rubrik); vtHeute(); return o;
+  });
+  check(Object.values(haus).every(Boolean), "Paare: 500 A1-Grundlagen, zehn Themen-Schalter, Meine Fehler, A1-Haus", JSON.stringify(haus));
   check(paare.dark === "neutral blau rotrot grüngrün blass" && paare.light === paare.dark, "Paare: blau, rot, grün und blass in beiden Designs", JSON.stringify(paare));
   check(await noHScroll(page), "„Heute“ passt in die Breite");
   check(!errors.length, "„Heute“ ohne Skriptfehler", errors.join("; ").slice(0, 300));
