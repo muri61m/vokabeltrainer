@@ -688,6 +688,14 @@ body.heute-offen:not(.course-open) #heute{display:grid;gap:12px;padding-top:8px}
 .pw-nicht{margin:0 auto;min-height:48px;padding:0 14px;background:none;border:0;border-radius:12px;color:#7f97a3;font-size:15px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
 .pw-nicht:focus-visible,.pw-kopf button:focus-visible,.pw-ende button:focus-visible{outline:3px solid #49c0f8;outline-offset:2px}
 .pw-kopf,.pw-titel{display:none}
+.pw-zeile{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 8px}
+body.paare-voll .pw-zeile{justify-content:space-between;margin-top:8px}
+body.paare-voll .pw-lang{display:none}
+.match-vbtn.pw-a1{color:#ffc800}
+body.paare-voll .match-vbtn.pw-a1{color:#ffc800;padding:0 10px;white-space:nowrap}
+body.paare-voll .match-vbtn.pw-a1.on{border-color:#ffc800;background:rgba(255,200,0,.14)}
+.match-vbtn.pw-a1.on{text-decoration:underline;text-underline-offset:4px}
+body.paare-voll .match-vbtn.pw-a1.on{text-decoration:none}
 [data-theme="light"] .pw-nicht{color:#5b6b73}
 body.paare-voll :is(#app-nav,#ctrl-panel,#vt-plan-bar,#focus-bar,#view-today,main > :not(#stage)){display:none!important}
 body.paare-voll main{padding:0 15px;max-width:600px}
@@ -695,9 +703,11 @@ body.paare-voll #stage{display:flex;flex-direction:column;min-height:calc(100vh 
 body.paare-voll .match-voice{justify-content:flex-start;flex-wrap:wrap;gap:8px;margin:12px 0!important}
 body.paare-voll .match-vbtn{padding:0 clamp(5px,3vw,12px);white-space:nowrap;border:2px solid #37464f;border-radius:12px;font-size:14px;font-weight:700;color:#9bb0ba}
 body.paare-voll .match-vbtn.on{color:#f1f7fb}
-@media (max-width:340px){body.paare-voll .match-voice{gap:5px}body.paare-voll .match-vbtn{padding:0 6px;font-size:13px}}
+@media (max-width:340px){body.paare-voll .pw-zeile .pw-titel{font-size:20px}body.paare-voll .match-vbtn.pw-a1{padding:0 6px}body.paare-voll .match-voice{gap:5px}body.paare-voll .match-vbtn{padding:0 6px;font-size:13px}}
 [data-theme="light"] .match-vbtn{color:#5b6b73}
 [data-theme="light"] .match-vbtn.on{color:#3c3c3c}
+[data-theme="light"] :is(.match-vbtn,body.paare-voll .match-vbtn).pw-a1{color:#7a5200}
+[data-theme="light"] body.paare-voll .match-vbtn.pw-a1.on{border-color:#c98a00;background:#fff3cc}
 [data-theme="light"] body.paare-voll .match-vbtn{border-color:#d5dadd;color:#5b6b73}
 [data-theme="light"] body.paare-voll .match-vbtn.on{color:#3c3c3c}
 body.paare-voll .pw-kopf{display:flex;align-items:center;gap:12px;padding-top:14px;min-height:62px}
@@ -706,7 +716,7 @@ body.paare-voll .pw-kopf{display:flex;align-items:center;gap:12px;padding-top:14
 .pw-bahn{flex:1;height:18px;border-radius:9px;background:#37464f;overflow:hidden}
 .pw-bahn i{display:block;height:100%;width:0;min-width:18px;border-radius:9px;background:linear-gradient(#93d333,#93d333) , #93d333;box-shadow:inset 0 5px 0 -1px #93d333,inset 0 8px 0 -1px #a9dc5a;transition:width .4s ease}
 .pw-runde{color:#49c0f8;font-size:15px;font-weight:800}
-body.paare-voll .pw-titel{display:block;font-size:23px;font-weight:800;line-height:1.25;color:#f1f7fb;margin-top:8px}
+body.paare-voll .pw-titel{display:block;font-size:23px;font-weight:800;line-height:1.25;color:#f1f7fb;margin:0}
 body.paare-voll .match-grid,.pw-alt .match-grid{margin:auto 0!important;column-gap:23px}
 /* Karten wachsen mit großer Schrift; gleich hohe Reihen halten beide Spalten auf einer Linie */
 body.paare-voll .match-grid > div,.pw-alt .match-grid > div{display:grid;grid-auto-rows:1fr;gap:15px}
@@ -737,7 +747,7 @@ body.paare-voll .pw-nicht{margin:0 auto 88px!important}
 .pw-alt{position:fixed;inset:0;z-index:45;overflow:hidden;pointer-events:none;animation:pwRaus .3s ease-in-out both}
 .pw-alt > *{position:absolute!important;margin:0!important}
 .pw-alt *{animation:none!important}
-.pw-rein > :is(.match-grid,.pw-titel,.pw-nicht){animation:pwRein .3s ease-in-out both}
+.pw-rein > :is(.match-grid,.pw-zeile,.pw-nicht){animation:pwRein .3s ease-in-out both}
 @keyframes pwRaus{to{transform:translateX(-100vw);opacity:.2}}
 @keyframes pwRein{from{transform:translateX(100vw);opacity:.2}to{transform:none;opacity:1}}
 @keyframes pwDa{from{opacity:0}to{opacity:1}}
@@ -3066,9 +3076,87 @@ const exampleFor = (p) => {
   return e ? { en: e[0], de: e[1] } : null;
 };
 const SMART = {
-  daily: ["🌟", "Tagesmix"], all_mixed: ["🌍", "Alle gemischt"], unlearned_only: ["🎯", "Noch ungelernt"], due: ["⏰", "Fällig zur Wiederholung"],
+  a1_wichtig: ["⭐", "Wichtigste A1-Wörter"], daily: ["🌟", "Tagesmix"], all_mixed: ["🌍", "Alle gemischt"], unlearned_only: ["🎯", "Noch ungelernt"], due: ["⏰", "Fällig zur Wiederholung"],
   mistakes_only: ["🔥", "Schwache Wörter"], favorites_only: ["⭐", "Favoriten"], custom_only: ["✏️", "Eigene Vokabeln"], examples: ["💬", "Mit Beispielsatz"]
 };
+/* WICHTIGSTE A1-WÖRTER: kleine Wörter, die in fast jedem Satz vorkommen, die wichtigsten zuerst. Die Karten sind die vorhandenen
+   (gleiche Karten-ID, der Lernstand zählt überall mit); „Paare“ zeigt in dieser Liste nur einfacheres Deutsch.
+   Je Zeile: Karten-ID|Deutsch in „Paare“|Englisch in „Paare“ (nur wenn anders). Je zehn Wörter sind gemischt, damit ähnliche nicht alle zusammen kommen. */
+const A1_WICHTIG = `ich::i|ich
+du::you|du / Sie
+bin (i am)::am|bin (ich …)
+bist / sind / seid::are|bist / sind / seid
+ist::is|ist
+er::he|er
+sie (einzahl)::she|sie (eine Frau)
+und::and|und
+ja::yes|ja
+nein::no|nein
+wir::we|wir
+sie (mehrzahl)::they|sie (mehrere)
+es::it|es
+mein::my|mein / meine
+dein::your|dein / Ihr
+haben::to have|haben
+nicht::not|nicht
+was?::what?|was?
+in / hinein::in|in
+der / die / das::the|der / die / das
+sein (possessiv)::his|sein / seine (von ihm)
+ihr (possessiv, weiblich)::her (possessive)|ihr / ihre (von ihr)|her
+unser::our|unser / unsere
+ihr (possessiv, mehrzahl)::their|ihr / ihre (von mehreren)
+hat::has|hat
+dieser::this|dieser / diese / dieses
+wo?::where?|wo?|where?
+nach / zu::to|nach / zu
+von / aus::from|von / aus (woher)
+aber::but|aber
+ein::a|ein / eine
+ein / eine (vor vokal-laut: an apple, an hour)::an|ein / eine (vor apple, hour)
+können::can|können
+machen / tun::to do|machen / tun
+wer?::who?|wer?
+wann?::when?|wann?|when?
+mit::with|mit
+für::for|für
+hier::here|hier
+oder::or|oder
+mich::me|mich / mir
+ihn::him|ihn / ihm
+ihnen::them|sie / ihnen (mehrere: wen? wem?)
+uns::us|uns
+müssen::must|müssen
+tut / macht (he/she/it)::does|macht / tut
+auf / an::on|auf / an
+an / bei / um (uhrzeit)::at|um / an / bei
+wie?::how?|wie?
+weil::because|weil
+jener::that|das da
+diese (mehrzahl)::these|diese (mehrere)
+war::was|war
+warst / waren / wart::were|warst / waren / wart
+es gibt (einzahl)::there is|es gibt
+werden (zukunft)::will|werden (Zukunft)
+warum?::why?|warum?
+einige::some|einige
+viele::many|viele (z. B. Leute)
+dort::there|dort
+sie (ihr, objekt)::her|sie / ihr (wen? wem?)
+wenn / falls / ob::if|wenn / falls
+sehr::very|sehr
+von::of|von (gehört zu)`.split("\n").map((z) => { const [id, de, en] = z.split("|"); return { id, de, en }; });
+const A1_TEXT = new Map(A1_WICHTIG.map((w) => [w.id, w]));
+/* Text einer Karte in „Paare“: in der A1-Liste das einfachere Deutsch, sonst wie überall */
+const paareText = (p, side) => (S.mode === "match" && S.rubric === "a1_wichtig" && A1_TEXT.get(makePairId(p))?.[side]) || p[side];
+function a1Liste() {
+  const alle = new Map(ALL.map((p) => [makePairId(p), p])), da = A1_WICHTIG.map((w) => alle.get(w.id)).filter(Boolean), offen = da.filter((p) => !vtPaused(p));
+  /* zuerst Fälliges, dann neue Wörter der Reihe nach; dazwischen gerade Geübtes noch einmal, damit nicht nur Neues kommt */
+  const faellig = shuffle(offen.filter(isDue)), neu = offen.filter((p) => !rec(p));
+  const geuebt = shuffle(offen.filter((p) => rec(p) && !isDue(p))).sort((a, b) => isWeak(b) - isWeak(a) || rec(a).level - rec(b).level);
+  const n = userStats.size || da.length, frei = Math.max(0, n - faellig.length), erst = Math.max(Math.ceil(frei * 0.6), frei - geuebt.length), alt = Math.max(0, frei - Math.min(erst, neu.length));
+  return [...faellig, ...neu.slice(0, erst), ...geuebt.slice(0, alt), ...neu.slice(erst), ...geuebt.slice(alt)];
+}
 // ===== ÜBUNGSMODI =====
 const MODES = {
   firststeps: ["👣 Erste Schritte", "Erste Schritte: Alphabet, Buchstabieren, Laute & Zahlen"],
@@ -5069,6 +5157,7 @@ function listFor(key) {
     case "unlearned_only": return shuffle(byLevel(ALL).filter((p) => !isMastered(p)));
     case "due": return shuffle(byLevel(combined()).filter(isDue));
     case "mistakes_only": return byLevel(combined()).filter(isWeak).sort((a, b) => rec(b).errors - rec(a).errors);
+    case "a1_wichtig": return a1Liste();
     case "favorites_only": return shuffle(combined().filter((p) => favoriteIds.has(makePairId(p))));
     case "custom_only": return shuffle(customPairs);
     case "examples": return prioritized(byLevel(ALL).filter(exampleFor));
@@ -5114,10 +5203,12 @@ function startSession(key, fixedList, planStep) {
     if (key === "custom_only") openDictionary("own");
     return false;
   }
+  if (key === "a1_wichtig" && S.rubric !== key) S.vorA1 = S.rubric;
   S.rubric = key;
   S.fixed = Boolean(fixedList);
   const size = fixedList ? list.length : userStats.size || list.length;
-  S.pool = interleave(list.slice(0, size));
+  /* A1-Liste: nur innerhalb von zehn Wörtern mischen, damit das Wichtigste auch in langen Runden zuerst kommt */
+  S.pool = key === "a1_wichtig" && !fixedList ? list.slice(0, size).reduce((z, p, i) => { if (i % 10 === 0) z.push([]); z[z.length - 1].push(p); return z; }, []).flatMap(shuffle) : interleave(list.slice(0, size));
   setPanel(false);
   restartMode();
   return true;
@@ -5147,7 +5238,7 @@ function restartMode() {
   document.querySelectorAll(".lvl-btn").forEach((b) => b.classList.toggle("lvl-on", b.dataset.level === S.level));
   $("stage").classList.toggle('office-practice',S.rubric==='frontoffice');
   $("mode-title").textContent = MODES[S.mode][1];
-  $("rubric-current").textContent = `${rubricName(S.rubric)}${S.level !== "alle" && SMART[S.rubric] ? " · " + (S.level === "A1A2" ? "A1 + A2" : S.level) : ""}`;
+  $("rubric-current").textContent = `${rubricName(S.rubric)}${S.level !== "alle" && SMART[S.rubric] && S.rubric !== "a1_wichtig" ? " · " + (S.level === "A1A2" ? "A1 + A2" : S.level) : ""}`;
   $("session-label").textContent = S.mode === "verbs" ? `${irrItems().length} Verben im Training` : S.mode === "pics" ? `${picAll().length} Wörter mit Bild` : S.mode === "daily" ? `16 gemischte Aufgaben${userStats.dailyDone === dayStamp() ? " · ✅ heute erledigt" : ""}` : S.mode === "book" ? `${(userStats.book || []).length} Aufgaben im Fehlerheft` : S.mode === "path" ? `${A12_PATH.length} Lektionen: ${A12_PATH.filter((l) => l.lv === "A1").length} × A1, ${A12_PATH.filter((l) => l.lv === "A2").length} × A2` : S.mode === "builder" ? `${A12_BUILDER.length} A1/A2 Sätze zum Bauen` : S.mode === "numbers" ? "Uhrzeit · Preise · Datum · Zahlen · Telefon" : S.mode === "firststeps" ? "Alphabet · Buchstabieren · Laute th/w/v/r · Zahlen" : S.mode === "opposites" ? `${A12_OPPOSITES.length} Gegenteile · ${A12_PLURALS.length} Plurale` : S.mode === "ministories" ? `${A12_STORIES.length} kurze Hörgeschichten (A1/A2)` : S.mode === "phrases" ? "A1/A2 Alltag · Aussprache · Service Desk" : S.mode === "dialog" ? `${A12_DIALOGS.length} Alltag · ${DIALOGS.length} Service Desk` : S.mode === "tenses" ? `${tenseItems().length} Aufgaben` : S.mode === "errors" ? `${errItems().length} Sätze mit Fehler` : S.mode === "satzbau" ? `${SB_ITEMS.length} Sätze · S-V-O · Ort vor Zeit · Fragen · 4 Zeiten` : S.mode === "pronouns" ? `${PRON_ROWS.length} Pronomen-Reihen · je 5 Formen` : S.mode === "grammar" ? "" : `${rubricName(S.rubric)} · ${S.pool.length} Wörter`;
   if(S.rubric==='frontoffice' && ['cards','quiz','listen','write','match','dictate'].includes(S.mode))$('session-label').textContent='B1 · Beispiel · '+(officePart<0?'Alle Bereiche':officeGroups[officePart].title)+' · '+S.pool.length+' Lernpaare'
   RENDER[S.mode]();
@@ -5435,13 +5526,13 @@ function finish(extra = "") {
   const wrong = [...S.wrong.values()];
   el(`${S.mode === "match" ? paareKopf() : ""}<div class="panel space-y-3"><div class="text-4xl">🏆</div><div class="big">${vtEinfach() ? "Geschafft!" : "Runde geschafft!"}</div>${extra}
     <div class="${vtEinfach() ? "hidden" : "grid grid-cols-3 gap-2"}"><div class="row justify-center">+${S.xp} XP</div><div class="row justify-center">${acc}% richtig</div><div class="row justify-center">${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} min</div></div>
-    ${wrong.length ? `<div class="text-left space-y-2"><div class="muted">${vtEinfach() ? "" : `Deine Fehler in dieser Runde: ${wrong.length} · `}So sagt man es richtig:</div>${wrong.slice(0, 8).map((p) => { const ex = exampleFor(p); return `<div class="row !block"><div>${esc(p.de)} → <b class="text-[#49c0f8]">${esc(p.en)}</b></div>${ex ? `<div class="text-xs muted">${esc(ex.en)}<br>${esc(ex.de)}</div>` : ""}</div>`; }).join("")}${wrong.length > 8 ? `<div class="muted text-xs">… und ${wrong.length - 8} weitere</div>` : ""}</div>` : ""}
+    ${wrong.length ? `<div class="text-left space-y-2"><div class="muted">${vtEinfach() ? "" : `Deine Fehler in dieser Runde: ${wrong.length} · `}So sagt man es richtig:</div>${wrong.slice(0, 8).map((p) => { const ex = exampleFor(p); return `<div class="row !block"><div>${esc(paareText(p, "de"))} → <b class="text-[#49c0f8]">${esc(paareText(p, "en"))}</b></div>${ex ? `<div class="text-xs muted">${esc(ex.en)}<br>${esc(ex.de)}</div>` : ""}</div>`; }).join("")}${wrong.length > 8 ? `<div class="muted text-xs">… und ${wrong.length - 8} weitere</div>` : ""}</div>` : ""}
     <div id="end-actions" class="grid gap-2"></div></div>`);
   if ($("pw-fill")) $("pw-fill").style.width = "100%";
   const a = $("end-actions");
   if (vtEinfach()) { /* nur ein Weg weiter: der nächste Schritt von heute */
     if (S.planStep === "sent") { vtPlan().sent = true; save.stats(); }
-    a.append(btn(vtWeiterText(), vtWeiter, "duo-btn-primary py-3")); if (vtListen.rubrik(S.rubric) && !S.planStep) vtListeWeiter(a); vtRefreshPlanBar(); return;
+    a.append(btn(vtWeiterText(), vtWeiter, "duo-btn-primary py-3")); if (vtListen.rubrik(S.rubric) && !S.planStep) vtListeWeiter(a); if (S.rubric === "a1_wichtig") a.appendChild(btn("Neue Runde", () => startSession(S.rubric), "duo-btn-secondary py-3")); vtRefreshPlanBar(); return;
   }
   const isRubricMode = RUBRIC_MODES.has(S.mode);
   if (wrong.length && isRubricMode) a.appendChild(btn("🔥 Nur die Fehler wiederholen", () => { S.pool = wrong; restartMode(); }, "duo-btn-secondary py-3"));
@@ -5469,7 +5560,7 @@ function buildWaves(pool, size) {
   while (rest.length) {
     const wave = [], de = new Set(), en = new Set();
     for (let i = 0; i < rest.length && wave.length < size;) {
-      const d = cleanSpeakableText(rest[i].de).toLowerCase(), e = paareKlang(rest[i].en);
+      const d = cleanSpeakableText(paareText(rest[i], "de")).toLowerCase(), e = paareKlang(rest[i].en);
       if (!de.has(d) && !en.has(e) && !wave.some((x) => vtListen.gleich(x, rest[i]))) { de.add(d); en.add(e); wave.push({ ...rest[i], uid: `${waves.length}-${wave.length}` }); rest.splice(i, 1); }
       else i++;
     }
@@ -5533,10 +5624,10 @@ window.addEventListener("popstate", () => {
 /* Klingen zwei Wörter gleich („two“ und „too“), stehen sie nicht in derselben Runde: Beim Hören wären sie nicht zu unterscheiden */
 const KLANG = Object.fromEntries("two too to|their there they're|see sea|meet meat|by buy bye|know no|week weak|for four|one won|new knew|hear here|wear where|son sun|eight ate|mail male|wait weight|piece peace|whole hole|flour flower|hour our|write right|your you're|its it's|break brake|pair pear|plane plain|sale sail|steal steel|tale tail|would wood|road rode|board bored|fair fare|cell sell|scent cent sent|principal principle|check cheque|threw through|allowed aloud|blue blew|red read|which witch|weather whether".split("|").flatMap((g) => g.split(" ").map((w) => [w, g])));
 function paareRunden(liste) {
-  const w = buildWaves(liste, 4), letzte = w[w.length - 1], c = (t) => cleanSpeakableText(t).toLowerCase();
+  const w = buildWaves(liste, 4), letzte = w[w.length - 1], c = (p) => cleanSpeakableText(paareText(p, "de")).toLowerCase();
   /* nicht mit ein oder zwei Karten enden, wenn frühere Runden etwas abgeben können */
   for (let i = w.length - 2; i >= 0 && letzte.length < 3; i--) {
-    const k = w[i].length > 3 ? w[i].findIndex((p) => !letzte.some((x) => c(x.de) === c(p.de) || paareKlang(x.en) === paareKlang(p.en) || vtListen.gleich(x, p))) : -1;
+    const k = w[i].length > 3 ? w[i].findIndex((p) => !letzte.some((x) => c(x) === c(p) || paareKlang(x.en) === paareKlang(p.en) || vtListen.gleich(x, p))) : -1;
     if (k >= 0) letzte.push(...w[i].splice(k, 1));
   }
   return w;
@@ -5547,7 +5638,7 @@ function paareWechsel() {
   document.querySelectorAll(".pw-alt").forEach((x) => x.remove());
   const st = $("stage"), alt = document.createElement("div");
   alt.className = "pw-alt"; alt.setAttribute("aria-hidden", "true"); alt.inert = true;
-  st.querySelectorAll(":scope > .match-grid, :scope > .pw-titel, :scope > .pw-ende").forEach((x) => {
+  st.querySelectorAll(":scope > .match-grid, :scope > .pw-zeile, :scope > .pw-ende").forEach((x) => {
     const k = x.cloneNode(true), b = x.getBoundingClientRect();
     [k, ...k.querySelectorAll("[id]")].forEach((y) => y.removeAttribute("id")); k.querySelectorAll(".state-correct").forEach((y) => { y.classList.remove("state-correct"); y.classList.add("state-matched"); }); k.querySelectorAll(".pw-funke,.pw-huegel,[role=status]").forEach((y) => y.matches("[role=status]") ? y.removeAttribute("role") : y.remove());
     k.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;right:auto;bottom:auto`; alt.appendChild(k);
@@ -5561,7 +5652,7 @@ function renderMatch() {
   const wave = S.waves[S.wave];
   let open = wave.length, left = null, right = null;
   document.body.classList.toggle("paare-voll", paareVoll);
-  el(`${paareKopf()}<h2 class="pw-titel">Tippe die Paare an</h2><div id="match-voice" class="match-voice" role="group" aria-label="Seiten und Ton bei Paaren"></div><div class="match-grid${userStats.matchTausch ? " tausch" : ""} grid grid-cols-2 gap-2.5"><div id="col-l" class="space-y-2.5"></div><div id="col-r" class="space-y-2.5"></div></div>`);
+  el(`${paareKopf()}<div class="pw-zeile"><h2 class="pw-titel">Tippe die Paare an</h2></div><div id="match-voice" class="match-voice" role="group" aria-label="Seiten und Ton bei Paaren"></div><div class="match-grid${userStats.matchTausch ? " tausch" : ""} grid grid-cols-2 gap-2.5"><div id="col-l" class="space-y-2.5"></div><div id="col-r" class="space-y-2.5"></div></div>`);
   const nicht = btn("", () => {
     if (document.querySelector(".match-grid").classList.contains("hoeren")) userStats.matchText = true;
     else { paareStillBis = 0; userStats.matchText = false; userStats.matchEn = true; if (window.vtMuted) setMuted(false); ton(); }
@@ -5569,6 +5660,17 @@ function renderMatch() {
     zeigen();
   }, "pw-nicht");
   $("stage").appendChild(nicht);
+  /* ein Tipp: die wichtigsten A1-Wörter üben; noch ein Tipp: zurück zum vorigen Thema. Nicht bei fester Wortliste (Tagesplan, Lernpfad) */
+  if (!S.planStep && !S.fixed) {
+    const an = S.rubric === "a1_wichtig", a1 = btn("", () => {
+      if (Date.now() - (S.a1Tipp || 0) < 400) return; /* zweiter Tipp eines Doppeltippens */
+      S.a1Tipp = Date.now(); paareAuf();
+      if (!startSession(an ? S.vorA1 || "cat_01_start" : "a1_wichtig") && an) startSession("cat_01_start"); /* voriges Thema ist inzwischen leer */
+    }, "match-vbtn pw-a1" + (an ? " on" : ""));
+    a1.innerHTML = '⭐ <span class="pw-lang">Wichtigste </span>A1-Wörter'; a1.setAttribute("aria-pressed", String(an));
+    a1.title = an ? "Du übst die wichtigsten A1-Wörter – tippen für das vorige Thema" : `Die ${A1_WICHTIG.length} wichtigsten kleinen Wörter üben`;
+    document.querySelector("#stage .pw-zeile").appendChild(a1);
+  }
   const zeigen = () => {
     const h = paareHoeren();
     document.querySelector(".match-grid").classList.toggle("hoeren", h);
@@ -5607,7 +5709,7 @@ function renderMatch() {
   const tap = (b, p, side) => {
     if (/state-(matched|correct|wrong)/.test(b.className)) return;
     speech.unlock(); paareAuf();
-    if (matchVoice(side)) say(p[side], side, true);
+    if (matchVoice(side)) say(paareText(p, side), side, true);
     const col = b.parentElement;
     /* eine englische Karte noch einmal antippen spielt sie noch einmal ab und bleibt gewählt */
     const was = b.classList.contains("state-selected") && !(side === "en" && matchVoice("en") && !window.vtMuted);
@@ -5640,7 +5742,7 @@ function renderMatch() {
   };
   let l = shuffle(wave), r = shuffle(wave);
   if (wave.length > 1 && l.every((x, i) => x.uid === r[i].uid)) r.push(r.shift());
-  const karte = (p, side) => { const t = p[side], b = btn(t, () => tap(b, p, side), "duo-card"); if (t.length > 22) b.style.fontSize = t.length > 34 ? ".78rem" : ".88rem"; if (side === "en") b.innerHTML = `<span class="pw-text">${esc(t)}</span><span class="pw-ton">${PW.ton}${PW.welle(t)}</span>`; return b; };
+  const karte = (p, side) => { const t = paareText(p, side), b = btn(t, () => tap(b, p, side), "duo-card"); if (t.length > 22) b.style.fontSize = t.length > 34 ? ".78rem" : ".88rem"; if (side === "en") b.innerHTML = `<span class="pw-text">${esc(t)}</span><span class="pw-ton">${PW.ton}${PW.welle(t)}</span>`; return b; };
   l.forEach((p) => $("col-l").appendChild(karte(p, "de")));
   r.forEach((p) => $("col-r").appendChild(karte(p, "en")));
   window.paareZeigen = () => { if (nicht.isConnected) { zeigen(); ton(); } };
@@ -8363,7 +8465,7 @@ function renderPanel() {
   pLvls.forEach((l) => $("level-chips").appendChild(btn(l === "alle" ? "Alle Niveaus" : l === "A1A2" ? "🌱 A1 + A2" : l, () => { S.level = l; GR.lvl = l === "alle" ? "all" : l; renderPanel(); }, "chip" + (S.level === l ? " on" : ""))));
   $("smart-grid").innerHTML = "";
   const base = byLevel(ALL), all = byLevel(combined());
-  const counts = { daily: Math.min(base.length, userStats.size || base.length), all_mixed: base.length, unlearned_only: base.filter((p) => !isMastered(p)).length, due: all.filter(isDue).length, mistakes_only: all.filter(isWeak).length, favorites_only: combined().filter((p) => favoriteIds.has(makePairId(p))).length, custom_only: customPairs.length, examples: base.filter(exampleFor).length };
+  const counts = { a1_wichtig: A1_WICHTIG.length, daily: Math.min(base.length, userStats.size || base.length), all_mixed: base.length, unlearned_only: base.filter((p) => !isMastered(p)).length, due: all.filter(isDue).length, mistakes_only: all.filter(isWeak).length, favorites_only: combined().filter((p) => favoriteIds.has(makePairId(p))).length, custom_only: customPairs.length, examples: base.filter(exampleFor).length };
   Object.entries(SMART).forEach(([k, [i, t]]) => $("smart-grid").appendChild(tile(k, i, t, `${counts[k]} Wörter`, null)));
   vtListenKacheln($("eigen-grid"));
   const grid = $("rubric-grid");
@@ -10206,7 +10308,7 @@ function vtReportBadge() { const b = document.getElementById("btn-reports"); if 
 function vtCardTarget(p) {
   if (!p || typeof p.en !== "string" || typeof p.de !== "string") return null;
   let ex = null; try { ex = exampleFor(p); } catch (_) {}
-  return { id: makePairId(p), de: p.de, en: p.en, ex: ex ? ex.en + " — " + ex.de : "", topic: (BY_ID[p.rubric] && BY_ID[p.rubric].title) || (vtListen.info(p) ? "Eigene Liste" : ""), eigen: Boolean(vtListen.info(p)) };
+  return { id: makePairId(p), de: p.de, en: p.en, ex: ex ? ex.en + " — " + ex.de : "", topic: ((BY_ID[p.rubric] && BY_ID[p.rubric].title) || (vtListen.info(p) ? "Eigene Liste" : "")) + (paareText(p, "de") !== p.de ? ` · angezeigt: „${paareText(p, "de")}“ (A1-Liste)` : ""), eigen: Boolean(vtListen.info(p)) };
 }
 function vtModeLabel() { try { return (MODES[S.mode] && MODES[S.mode][0]) || S.mode || ""; } catch (_) { return ""; } }
 function openReport(pref) {
@@ -10255,6 +10357,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-27", "Neu in „Paare“: Mit „⭐ A1-Wörter“ übst du die 64 wichtigsten kleinen Wörter wie they, are, their. Die wichtigsten kommen zuerst, das Deutsche ist einfacher geschrieben. Noch ein Tipp bringt dich zurück zu deinem Thema."],
   ["2026-12-27", "Übung „Paare“: Mit „Seiten tauschen“ steht Englisch links oder rechts. Mit „Text zeigen“ siehst du das englische Wort und hörst es beim Antippen trotzdem. Den Ton schaltest du für DE und EN getrennt ein und aus."],
   ["2026-12-27", "VokabelTrainer: Alles ganz gelesen, 16 Textstellen verbessert. English Club: 33 Textstellen verbessert, zum Beispiel Beispielsätze."],
   ["2026-12-27", "Lektorat: 1 Textstelle verbessert (Beispielsatz zu „glaubhaft“)."],
@@ -12083,7 +12186,7 @@ document.addEventListener("keydown",(e)=>{ if(e.key!=="Escape") return; const m=
     if(document.documentElement.getAttribute("data-theme")!=="light") return;
     document.querySelectorAll("#app-nav, #view-today, #stage, #ctrl-panel, #modal, main, #modal *, #stage *, #ctrl-panel *").forEach((root)=>{});
     document.querySelectorAll("body *").forEach((el)=>{
-      if(el.id==="splash"||el.closest("#splash,#vp,#pop,.match-grid .duo-card,.pw-ende,.pw-kopf,.pw-titel,.pw-nicht,.match-voice")) return;
+      if(el.id==="splash"||el.closest("#splash,#vp,#pop,.match-grid .duo-card,.pw-ende,.pw-kopf,.pw-zeile,.pw-nicht,.match-voice")) return;
       const cs=getComputedStyle(el);
       const bgc=cs.backgroundColor||"", gm=bgc.match(/[\d.]+/g);
       const isGreen=!!(gm&&gm.length>=3&&+gm[1]>+gm[0]+40&&+gm[1]>+gm[2]+40);

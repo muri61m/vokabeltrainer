@@ -652,6 +652,24 @@ await step("Heute", async () => {
     speech.speak = sprich; userStats = JSON.parse(alt); save.stats(); S.mode = modus; startSession(RUBRICS[0].id); vtHeute(); return o;
   });
   check(["voll", "ton", "still", "tausch", "gemerkt", "enAus", "wieder", "runden", "ende", "weiter", "wechsel", "zu", "stumm", "melden", "xEnde", "zurueck", "bereich", "escape"].every((k) => paare[k]), "Paare: ganzer Bildschirm, Hörkarten, Text mit Ton, Seiten tauschen, Weiter und Beenden", JSON.stringify(paare));
+  // Wichtigste A1-Wörter: Liste vollständig, das Wichtigste zuerst, einfaches Deutsch, Lernstand an der vorhandenen Karte
+  const a1 = await page.evaluate(async () => {
+    const w = (ms) => new Promise((r) => setTimeout(r, ms)), o = {}, alt = JSON.stringify(userStats), srs = JSON.stringify(srsMap), modus = S.mode, rubrik = S.rubric, sprich = speech.speak; speech.speak = () => {};
+    const ids = A1_WICHTIG.map((x) => x.id), alle = new Set(ALL.map(makePairId)), tippe = () => { S.a1Tipp = 0; document.querySelector("#stage .pw-a1").click(); }, knopf = () => document.querySelector("#stage .pw-a1"), spalte = (id) => [...document.querySelectorAll(id + " .duo-card")];
+    o.liste = ids.length >= 60 && ids.every((x) => alle.has(x)) && new Set(ids).size === ids.length && new Set(A1_WICHTIG.map((x) => x.de)).size === ids.length;
+    for (const k of Object.keys(srsMap)) delete srsMap[k]; userStats.size = 10; userStats.matchText = true; S.mode = "match"; startSession(RUBRICS[1].id); o.aus = knopf().getAttribute("aria-pressed") === "false"; tippe(); knopf().click(); o.doppelt = S.rubric === "a1_wichtig";
+    const im = () => S.queue.map(makePairId); o.erste = S.rubric === "a1_wichtig" && im().length === 10 && im().every((x) => ids.indexOf(x) < 10) && document.body.classList.contains("paare-voll") && knopf().getAttribute("aria-pressed") === "true";
+    // lange Runden: das Wichtigste zuerst, nie zwei gleiche deutsche Karten und nie nur ein Paar in einer Runde
+    o.lang = true; for (const n of [20, 50, 0]) for (let i = 0; i < 12; i++) { userStats.size = n; startSession("a1_wichtig"); o.lang = o.lang && im().length === (n || ids.length) && im().slice(0, 10).every((x) => ids.indexOf(x) < 10) && S.waves.every((r) => r.length > 1 && new Set(r.map((p) => cleanSpeakableText(paareText(p, "de")))).size === r.length); }
+    userStats.size = 10; startSession("a1_wichtig");
+    const p0 = S.waves[0][0], en = spalte("#col-r").find((b) => b.textContent === paareText(p0, "en")), de = spalte("#col-l").find((b) => b.textContent === paareText(p0, "de")); en.click(); de.click(); o.lernstand = !!srsMap[makePairId(p0)]; await w(800);
+    for (const x of ids.slice(0, 10)) srsMap[x] = { level: 1, errors: 0, ease: 2.5, nextDue: Date.now() + 20 * 3600000 }; startSession("a1_wichtig"); const neu = im().filter((x) => !srsMap[x]); o.zweite = neu.length === 6 && neu.every((x) => ids.indexOf(x) < 16) && im().length === 10;
+    srsMap[ids[40]] = { level: 1, errors: 0, ease: 2.5, nextDue: Date.now() - 1000 }; o.faellig = makePairId(a1Liste()[0]) === ids[40]; userStats.size = 0; o.ganz = a1Liste().length === ids.length && new Set(a1Liste().map(makePairId)).size === ids.length;
+    const their = ALL.find((p) => p.en === "their"); o.einfach = paareText(their, "de") === "ihr / ihre (von mehreren)"; userStats.size = 10; tippe(); o.zurueck = S.rubric === RUBRICS[1].id && paareText(their, "de") === their.de;
+    startSession(RUBRICS[2].id); startSession("a1_wichtig"); tippe(); o.kachel = S.rubric === RUBRICS[2].id; tippe(); S.vorA1 = "due"; for (const k of Object.keys(srsMap)) delete srsMap[k]; tippe(); o.leer = S.rubric === "cat_01_start"; startSession(RUBRICS[0].id, ALL.slice(0, 5)); o.fest = !knopf();
+    paareZu(); for (const k of Object.keys(srsMap)) delete srsMap[k]; Object.assign(srsMap, JSON.parse(srs)); save.srs(); userStats = JSON.parse(alt); save.stats(); speech.speak = sprich; S.mode = modus; startSession(rubrik); vtHeute(); return o;
+  });
+  check(Object.values(a1).every(Boolean), "Paare: wichtigste A1-Wörter, Reihenfolge, Wiederholung, einfaches Deutsch, zurück zum Thema", JSON.stringify(a1));
   check(paare.dark === "neutral blau rotrot grüngrün blass" && paare.light === paare.dark, "Paare: blau, rot, grün und blass in beiden Designs", JSON.stringify(paare));
   check(await noHScroll(page), "„Heute“ passt in die Breite");
   check(!errors.length, "„Heute“ ohne Skriptfehler", errors.join("; ").slice(0, 300));
