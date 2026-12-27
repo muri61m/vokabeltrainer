@@ -688,10 +688,41 @@ await step("Heute", async () => {
     o.keineFehler = !schalter("x"); const vier = A1_WICHTIG.slice(20, 24); vier.forEach((x) => karte(x, 0, 2)); startSession("a1_wichtig"); schalter("x").click(); o.fehler = S.queue.length === 4 && S.queue.every(isWeak);
     vier.forEach((x) => karte(x, 1, 0)); o.fehlerWeg = a1Thema() === "" && startSession("a1_wichtig") && S.queue.length === 10; userStats.a1Thema = "<kaputt>"; o.robust = a1Thema() === "" && startSession("a1_wichtig");
     document.querySelector("#stage .a1-heim").click(); o.fenster = !$("modal").classList.contains("hidden") && alle("#modal-body .a1-stock").length === 10; alle("#modal-body .a1-stock")[9].click(); o.zu = $("modal").classList.contains("hidden") && a1Thema() === "g" && document.body.classList.contains("paare-voll");
-    A1_WICHTIG.forEach((x) => karte(x, 1, 0)); o.fertig = /class="a1-haus fertig"/.test(a1Haus()) && (a1Haus().match(/✓/g) || []).length === 10 && startSession("a1_wichtig");
+    A1_WICHTIG.forEach((x) => karte(x, 1, 0)); o.nurErkannt = !/fertig|✓/.test(a1Haus()) && a1Stand().alle.ok === 500 && a1Stand().alle.fest === 0; A1_WICHTIG.forEach((x) => { srsMap[x.id].act = 1; }); o.fertig = /class="a1-haus fertig"/.test(a1Haus()) && (a1Haus().match(/✓/g) || []).length === 10 && startSession("a1_wichtig");
     paareZu(); leer(); Object.assign(srsMap, JSON.parse(srs)); save.srs(); userStats = JSON.parse(alt); save.stats(); speech.speak = sprich; S.mode = modus; startSession(rubrik); vtHeute(); return o;
   });
   check(Object.values(haus).every(Boolean), "Paare: 500 A1-Grundlagen, zehn Themen-Schalter, Meine Fehler, A1-Haus", JSON.stringify(haus));
+  // Tagesplan aus den A1-Grundlagen, Steine in zwei Stufen, A1-Test mit Ergebnis je Thema
+  const grund = await page.evaluate(async () => {
+    const w = (ms) => new Promise((r) => setTimeout(r, ms)), o = {}, alt = JSON.stringify(userStats), srs = JSON.stringify(srsMap), modus = S.mode, rubrik = S.rubric, sprich = speech.speak, ansicht = vtEinfach() ? "einfach" : "alle", stufe = S.level; speech.speak = () => {};
+    const leer = () => { for (const k of Object.keys(srsMap)) delete srsMap[k]; }, thema = new Map(A1_WICHTIG.map((x) => [x.id, x.t])), ids = [...thema.keys()], alle = (q) => [...document.querySelectorAll(q)], knopf = (t) => alle("#stage button, #modal-body button").find((b) => b.offsetParent && t.test(b.textContent));
+    // Tagesplan: die ersten neuen Wörter kommen alle aus der Liste, in ihrer Reihenfolge, nichts doppelt, nichts verloren
+    vtAnsicht("alle"); S.level = "alle"; leer(); vtOrderCache = null;
+    const plan = vtNewOrder(), woerter = ids.filter((x) => plan.some((p) => makePairId(p) === x)); o.plan = woerter.length > 440 && plan.slice(0, woerter.length).every((p) => thema.has(makePairId(p))) && new Set(plan).size === plan.length;
+    const rest = plan.slice(woerter.length).map((p) => LEVELS.indexOf(p.level)); o.danach = rest.every((s, i) => !i || s >= rest[i - 1]); const pos = plan.slice(15, woerter.length).map((p) => ids.indexOf(makePairId(p))); o.folge = pos.every((x, i) => !i || x > pos[i - 1]);
+    o.angebot = vtNewCandidates(5).every((p) => thema.has(makePairId(p)));
+    // Das Thema gilt nur in „Paare“
+    userStats.size = 10; userStats.a1Thema = "s"; S.mode = "write"; startSession("a1_wichtig"); o.schreibenAlle = new Set(S.queue.map((p) => thema.get(makePairId(p)))).size > 1; S.mode = "match"; startSession("a1_wichtig"); o.paareThema = S.queue.every((p) => thema.get(makePairId(p)) === "s");
+    // Steine: erkannt = blass, selbst geschrieben = kräftig
+    a1Wahl("v"); [...S.queue].forEach((p) => judge(p, true, 5)); finish(); o.blass = a1Stand().v.ok === 10 && a1Stand().v.fest === 0; const k = knopf(/10 Paare selbst schreiben/); o.knopf = !!k; k.click();
+    const sichtbar = () => { const r = $("stage").getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight * 0.6; }; o.obenSchreiben = sichtbar(); o.schreiben = S.mode === "write" && S.queue.length === 10 && S.queue.every((p) => thema.get(makePairId(p)) === "v") && !document.body.classList.contains("paare-voll");
+    [...S.queue].forEach((p) => judge(p, true, 5)); S.idx = S.queue.length; finish(); o.fest = a1Stand().v.fest === 10 && alle("#stage .a1-haus i.neu").length > 0 && !knopf(/selbst schreiben/);
+    // A1-Test: 40 Fragen, vier je Thema, jede einmal; Ungeübtes bleibt ungeübt, außer man tippt es richtig ein
+    leer(); userStats.a1Test = undefined; delete userStats.a1Test; userStats.dir = "de-en"; openA1Haus(); alle("#modal-body .a1-testknopf")[0].click(); const q = S.queue.map((p) => thema.get(makePairId(p)));
+    o.test = S.mode === "exam" && q.length === 40 && A1_THEMEN.every(([t]) => q.filter((x) => x === t).length === 4) && new Set(S.queue.map(makePairId)).size === 40 && $("modal").classList.contains("hidden") && /A1-Test/.test($("stage").textContent);
+    o.obenTest = sichtbar() && $("mode-title").textContent === "A1-Test"; o.kurz = S.queue.every((p, i) => i % 3 !== 2 || (!vtIsPhrase(p) && p.en.split(" ").length <= 2)); const da = S.queue.map((p) => ({ ...p })), tippt = [];
+    // Auswahl für alle 500: vier verschiedene Antworten, falsche aus demselben Thema, keine mit derselben deutschen Bedeutung
+    const karten = new Map(ALL.map((p) => [makePairId(p), p])); o.auswahl = ids.every((x) => { const p = karten.get(x), l = choices(p, "en", 4, a1Falsche(p)); return l.length === 4 && l.includes(p) && new Set(l.map((c) => c.en.toLowerCase())).size === 4 && l.every((c) => c === p || (thema.get(makePairId(c)) === thema.get(x) && ![...a1Teile(c)].some((d) => a1Teile(p).has(d)) && !answerCheck(c.en, p, "de-en", false))); });
+    o.tschuess = !a1Falsche(ALL.find((p) => p.en === "goodbye" && thema.has(makePairId(p)))).some((p) => p.en === "bye") && !a1Falsche(ALL.find((p) => p.en === "man" && thema.has(makePairId(p)))).some((p) => p.en === "husband");
+    for (let i = 0; i < 40; i++) { const p = da[i], falsch = ["f", "w"].includes(thema.get(makePairId(p))); if (S.idx !== i) { o.haengt = false; break; }
+      if ($("answer")) { $("answer").value = falsch ? "qqqq" : cleanSpeakableText(p.en); if (!falsch) tippt.push(makePairId(p)); $("ok").click(); } else { const b = alle("#opts button"), r = b.find((x) => x.textContent === p.en); (falsch ? b.find((x) => x !== r) : r).click(); } await w(230); }
+    o.ergebnis = userStats.a1Test && userStats.a1Test.ok === 32 && userStats.a1Test.n === 40 && /32 von 40 richtig/.test($("stage").textContent) && alle("#stage .a1-ergebnis .a1-stock").length === 10 && ["f", "w"].includes(alle("#stage .a1-ergebnis .a1-stock")[0].dataset.a1) && /Fragen|Eigenschaften/.test((knopf(/^Jetzt üben/) || {}).textContent);
+    o.stand = Object.keys(srsMap).length === tippt.length && tippt.every((x) => srsMap[x] && a1Fest(srsMap[x]));
+    knopf(/^Jetzt üben/).click(); o.ueben = S.mode === "match" && ["f", "w"].includes(a1Thema()) && !S.a1Test; o.dach = /32\/40/.test(a1Haus()); userStats.a1Test = { ok: "<b>", n: 0 }; o.kaputt = a1TestStand() === null && !/NaN|undefined/.test(a1Haus());
+    S.mode = "exam"; startSession("a1_wichtig"); o.normalerTest = !S.a1Test && S.queue.length === 10;
+    paareZu(); leer(); Object.assign(srsMap, JSON.parse(srs)); save.srs(); userStats = JSON.parse(alt); save.stats(); speech.speak = sprich; S.mode = modus; S.level = stufe; vtAnsicht(ansicht); vtOrderCache = null; startSession(rubrik); vtHeute(); return o;
+  });
+  check(Object.values(grund).every(Boolean), "A1-Grundlagen: Tagesplan zuerst aus der Liste, blasse und kräftige Steine, A1-Test je Thema", JSON.stringify(grund));
   check(paare.dark === "neutral blau rotrot grüngrün blass" && paare.light === paare.dark, "Paare: blau, rot, grün und blass in beiden Designs", JSON.stringify(paare));
   check(await noHScroll(page), "„Heute“ passt in die Breite");
   check(!errors.length, "„Heute“ ohne Skriptfehler", errors.join("; ").slice(0, 300));

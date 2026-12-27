@@ -78,7 +78,7 @@ const lerntag = (page, seed, quote) => page.evaluate(({ seed, quote }) => {
     const st = vtPlanState();
     if (st.step === "done" || ++runden > 400) break;
     if (st.step === "due") { const p = st.dueLeft[0], ok = rnd() < quote; antwort(p, "write", "due", ok); if (!ok) antwort(p, "write", "due", true); }
-    else if (st.step === "new") { const p = vtNewCandidates(1)[0]; if (srsMap[id(p)]) bad.push(`„${p.de}“ als neu angeboten, obwohl schon begonnen`); neu.push([id(p), p.level]); const ok = rnd() < quote; antwort(p, "write", "new", ok); if (!ok) antwort(p, "write", "new", true); }
+    else if (st.step === "new") { const p = vtNewCandidates(1)[0]; if (srsMap[id(p)]) bad.push(`„${p.de}“ als neu angeboten, obwohl schon begonnen`); neu.push([id(p), A1_TEXT.has(id(p)) ? "A1" : p.level]); /* die A1-Grundlagen kommen immer zuerst, auch wenn ein Wort im Wortschatz unter A2 steht (orange) */ const ok = rnd() < quote; antwort(p, "write", "new", ok); if (!ok) antwort(p, "write", "new", true); }
     else if (st.step === "sent") { for (const p of vtSentCandidates()) antwort(p, "sentence", "sent", true); vtPlan().sent = true; save.stats(); }
   }
   if (runden > 400) bad.push("Tagesplan wird nicht fertig");
