@@ -39,7 +39,7 @@ if (/^https?:$/.test(location.protocol)) {
 .sb-act-ok:hover{background:rgba(88,204,2,.24);border-color:#58cc02}
 .sb-act:focus-visible{outline:3px solid #49c0f8;outline-offset:2px}
 .match-voice{display:flex;justify-content:flex-end;gap:2px;margin:-6px 0 2px}
-.match-vbtn{min-height:44px;min-width:44px;padding:0 6px;background:none;border:0;border-radius:8px;font-size:11px;font-weight:600;color:#7f97a3;cursor:pointer;letter-spacing:.02em}
+.match-vbtn{min-height:44px;min-width:44px;padding:0 6px;background:none;border:0;border-radius:8px;font-size:13px;font-weight:600;color:#7f97a3;cursor:pointer;letter-spacing:.02em}
 .match-vbtn.on{color:#9bb0ba}
 .match-vbtn:hover{color:#c9d6de}
 .match-vbtn:focus-visible{outline:2px solid #49c0f8;outline-offset:-4px}
@@ -654,8 +654,8 @@ body.heute-offen:not(.course-open) #heute{display:grid;gap:12px;padding-top:8px}
 [data-theme="light"] .match-grid .state-correct{--pf:#d7ffb8;--pr:#a5ed6e;--ps:#3a7000}
 [data-theme="light"] .match-grid .state-wrong{--pf:#ffdfe0;--pr:#ffb2b2;--ps:#c01818}
 [data-theme="light"] .match-grid .state-matched{--ps:#afafaf}
-/* Paare: links hören, rechts Deutsch; die Übung füllt den Bildschirm */
-.match-grid > :first-child{order:2}
+/* Paare: eine Seite Englisch, eine Seite Deutsch; die Übung füllt den Bildschirm */
+.match-grid:not(.tausch) > :first-child{order:2}
 /* Zeiten Bild für Bild aus dem Vorbild: eindrücken, hochspringen (Sockel bleibt stehen), Glanz und Sterne, landen, nachfedern */
 .match-grid{--gf:#1f2d36;--gr:#5f8428;--gs:#84ba3d;--nf:#131f24;--nr:#37464f;--ns:#f1f7fb;--stern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%236d818b' d='M0 0L6 2.5 12 0 9.5 6 12 12 6 9.5 0 12 2.5 6z'/%3E%3C/svg%3E")}
 .match-grid .state-correct{transform:none!important;transform-origin:50% 100%;overflow:visible;isolation:isolate;transition:none;animation:paarHoch .73s linear both}
@@ -692,7 +692,14 @@ body.heute-offen:not(.course-open) #heute{display:grid;gap:12px;padding-top:8px}
 body.paare-voll :is(#app-nav,#ctrl-panel,#vt-plan-bar,#focus-bar,#view-today,main > :not(#stage)){display:none!important}
 body.paare-voll main{padding:0 15px;max-width:600px}
 body.paare-voll #stage{display:flex;flex-direction:column;min-height:calc(100vh - 6px);min-height:calc(100dvh - 6px)}
-body.paare-voll .match-voice{display:none}
+body.paare-voll .match-voice{justify-content:flex-start;flex-wrap:wrap;gap:8px;margin:12px 0!important}
+body.paare-voll .match-vbtn{padding:0 clamp(5px,3vw,12px);white-space:nowrap;border:2px solid #37464f;border-radius:12px;font-size:14px;font-weight:700;color:#9bb0ba}
+body.paare-voll .match-vbtn.on{color:#f1f7fb}
+@media (max-width:340px){body.paare-voll .match-voice{gap:5px}body.paare-voll .match-vbtn{padding:0 6px;font-size:13px}}
+[data-theme="light"] .match-vbtn{color:#5b6b73}
+[data-theme="light"] .match-vbtn.on{color:#3c3c3c}
+[data-theme="light"] body.paare-voll .match-vbtn{border-color:#d5dadd;color:#5b6b73}
+[data-theme="light"] body.paare-voll .match-vbtn.on{color:#3c3c3c}
 body.paare-voll .pw-kopf{display:flex;align-items:center;gap:12px;padding-top:14px;min-height:62px}
 .pw-kopf button{width:48px;height:48px;margin-left:-13px;display:grid;place-items:center;background:none;border:0;border-radius:12px;color:#5c6f79;cursor:pointer}
 .pw-kopf button svg{width:22px;height:22px}
@@ -746,7 +753,7 @@ body.paare-voll .pw-nicht{margin:0 auto 88px!important}
 @keyframes pwRand{0%{box-shadow:inset 0 -3px 0 var(--rand,#5f8428)}65%{box-shadow:none}}
 @keyframes pwFunke{0%{transform:translate(0,20px) rotate(0);opacity:1;animation-timing-function:cubic-bezier(.1,.7,.3,1)}45%{transform:translate(var(--fx),var(--fy)) rotate(40deg);opacity:1;animation-timing-function:cubic-bezier(.6,0,.9,.5)}99%{transform:translate(calc(var(--fx)*1.6),-60px) rotate(130deg);opacity:1}100%{transform:translate(calc(var(--fx)*1.6),0);opacity:0}}
 @media (prefers-reduced-motion:reduce){.match-grid .state-correct,.match-grid .state-correct::before,.match-grid .state-correct::after,.pw-grund,.pw-weiter,.pw-huegel i,.pw-funke,.pw-rein > *{animation:none!important}.pw-alt,.match-grid .state-correct::before,.match-grid .state-correct::after,.pw-huegel,.pw-funke{display:none}}
-@media (max-height:620px){body.paare-voll .pw-nicht{margin-bottom:12px!important}body.paare-voll .match-grid{margin:12px 0!important}}
+@media (max-height:640px){body.paare-voll .pw-nicht{margin-bottom:12px!important}body.paare-voll .match-grid{margin:0 0 12px!important}}
 .porsche-font{font-family:'Michroma','Orbitron','Bank Gothic','Eurostile','Arial Narrow',sans-serif;letter-spacing:.16em;text-transform:uppercase;font-weight:500}
 .lvl-btn{font-size:12px;padding:8px 4px;min-width:0;white-space:nowrap}
 .lvl-btn.lvl-on{background:var(--green);color:var(--bg-main);border-color:var(--green)}
@@ -5491,10 +5498,11 @@ function setMuted(v, persist = true) {
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(".mute-btn"); if (b) { e.preventDefault(); setMuted(!window.vtMuted); } });
 /* Ton bei „Paare“: Deutsch und Englisch getrennt an/aus (Standard: an) */
 const matchVoice = (side) => userStats[side === "de" ? "matchDe" : "matchEn"] !== false;
-/* Aufbau: Bildschirm nur für die Paare, links das englische Wort zum Anhören, rechts Deutsch.
+/* Aufbau: Bildschirm nur für die Paare, links das englische Wort, rechts Deutsch; „Seiten tauschen“ dreht es um (matchTausch).
+   Englisch steht als Tonspur oder als Text da (matchText). Vorgelesen wird es in beiden Fällen, solange der Ton für EN an ist.
    Voll wird er erst durch Antippen (Übung „Paare“ oder eine Karte), damit die normale Ansicht die Startansicht bleibt. */
 let paareVoll = false, paareStillBis = 0, paareRueck = false;
-const paareHoeren = () => matchVoice("en") && !window.vtMuted && Date.now() > paareStillBis && "speechSynthesis" in window;
+const paareHoeren = () => matchVoice("en") && !window.vtMuted && !userStats.matchText && Date.now() > paareStillBis && "speechSynthesis" in window;
 const PW = {
   x: '<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 2l18 18M20 2L2 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
   ok: '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="currentColor"/><path d="M7.5 13.5l4 4 7.5-8" fill="none" stroke="var(--eg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -5553,10 +5561,11 @@ function renderMatch() {
   const wave = S.waves[S.wave];
   let open = wave.length, left = null, right = null;
   document.body.classList.toggle("paare-voll", paareVoll);
-  el(`${paareKopf()}<h2 class="pw-titel">Tippe die Paare an</h2><div id="match-voice" class="match-voice" role="group" aria-label="Ton bei Paaren"></div><div class="match-grid grid grid-cols-2 gap-2.5"><div id="col-l" class="space-y-2.5"></div><div id="col-r" class="space-y-2.5"></div></div>`);
+  el(`${paareKopf()}<h2 class="pw-titel">Tippe die Paare an</h2><div id="match-voice" class="match-voice" role="group" aria-label="Seiten und Ton bei Paaren"></div><div class="match-grid${userStats.matchTausch ? " tausch" : ""} grid grid-cols-2 gap-2.5"><div id="col-l" class="space-y-2.5"></div><div id="col-r" class="space-y-2.5"></div></div>`);
   const nicht = btn("", () => {
-    if (document.querySelector(".match-grid").classList.contains("hoeren")) { paareStillBis = Date.now() + 15 * 60000; speech.stop(); }
-    else { paareStillBis = 0; userStats.matchEn = true; if (window.vtMuted) setMuted(false); try { save.stats(); } catch (_) {} ton(); }
+    if (document.querySelector(".match-grid").classList.contains("hoeren")) userStats.matchText = true;
+    else { paareStillBis = 0; userStats.matchText = false; userStats.matchEn = true; if (window.vtMuted) setMuted(false); ton(); }
+    try { save.stats(); } catch (_) {}
     zeigen();
   }, "pw-nicht");
   $("stage").appendChild(nicht);
@@ -5564,18 +5573,27 @@ function renderMatch() {
     const h = paareHoeren();
     document.querySelector(".match-grid").classList.toggle("hoeren", h);
     nicht.hidden = !("speechSynthesis" in window);
-    nicht.textContent = h ? "Kann jetzt nicht hören" : "Wieder hören";
+    nicht.textContent = h ? "Text zeigen" : "Nur hören";
     [...$("col-r").children].forEach((b, i) => { if (h && !/state-(correct|matched)/.test(b.className)) b.setAttribute("aria-label", `Englisch anhören, Karte ${i + 1}`); else b.removeAttribute("aria-label"); });
   };
-  const ton = () => { $("match-voice").querySelectorAll("button").forEach((b, i) => { const v = matchVoice(i ? "en" : "de"); b.textContent = `${v ? "🔊" : "🔇"} ${i ? "EN" : "DE"}`; b.classList.toggle("on", v); b.setAttribute("aria-pressed", String(v)); b.title = `Ton ${i ? "Englisch" : "Deutsch"} ${v ? "an" : "aus"} – zum Umschalten tippen`; }); };
+  const ton = () => { $("match-voice").querySelectorAll(".match-ton").forEach((b, i) => { const v = matchVoice(i ? "en" : "de") && !window.vtMuted; b.textContent = `${v ? "🔊" : "🔇"} ${i ? "EN" : "DE"}`; b.classList.toggle("on", v); b.setAttribute("aria-pressed", String(v)); b.title = `Ton ${i ? "Englisch" : "Deutsch"} ${v ? "an" : "aus"} – zum Umschalten tippen`; }); };
+  const tausch = btn("⇄ Seiten tauschen", () => {
+    userStats.matchTausch = !userStats.matchTausch; try { save.stats(); } catch (_) {}
+    document.querySelector(".match-grid").classList.toggle("tausch", userStats.matchTausch); seiten();
+  }, "match-vbtn on");
+  const seiten = () => { const t = `Englisch steht ${userStats.matchTausch ? "rechts" : "links"} – tippen zum Tauschen`; tausch.title = t; tausch.setAttribute("aria-label", `Seiten tauschen. ${t}`); };
+  seiten(); $("match-voice").appendChild(tausch);
   [["de", "Deutsch"], ["en", "Englisch"]].forEach(([k, full]) => {
     const b = btn("", () => {
-      const v = !matchVoice(k);
+      const v = !matchVoice(k) || window.vtMuted;
+      /* Ton wieder an: Steht der englische Text da, bleibt er stehen und wird vorgelesen */
+      if (v && (k === "en" || window.vtMuted) && !document.querySelector(".match-grid").classList.contains("hoeren")) userStats.matchText = true;
+      if (window.vtMuted) setMuted(false);
       userStats[k === "de" ? "matchDe" : "matchEn"] = v;
       try { save.stats(); } catch (_) {}
       if (!v) speech.stop();
       ton(); zeigen();
-    }, "match-vbtn");
+    }, "match-vbtn match-ton");
     b.setAttribute("aria-label", `Ton ${full}`);
     $("match-voice").appendChild(b);
   });
@@ -5589,10 +5607,10 @@ function renderMatch() {
   const tap = (b, p, side) => {
     if (/state-(matched|correct|wrong)/.test(b.className)) return;
     speech.unlock(); paareAuf();
-    if (matchVoice(side) && (side === "de" || Date.now() > paareStillBis)) say(p[side], side, true);
+    if (matchVoice(side)) say(p[side], side, true);
     const col = b.parentElement;
-    /* eine Hörkarte noch einmal antippen spielt sie noch einmal ab und bleibt gewählt */
-    const was = b.classList.contains("state-selected") && !(side === "en" && paareHoeren());
+    /* eine englische Karte noch einmal antippen spielt sie noch einmal ab und bleibt gewählt */
+    const was = b.classList.contains("state-selected") && !(side === "en" && matchVoice("en") && !window.vtMuted);
     [...col.children].forEach((c) => c.classList.remove("state-selected"));
     if (!was) b.classList.add("state-selected");
     const sel = was ? null : { b, p };
@@ -5625,7 +5643,7 @@ function renderMatch() {
   const karte = (p, side) => { const t = p[side], b = btn(t, () => tap(b, p, side), "duo-card"); if (t.length > 22) b.style.fontSize = t.length > 34 ? ".78rem" : ".88rem"; if (side === "en") b.innerHTML = `<span class="pw-text">${esc(t)}</span><span class="pw-ton">${PW.ton}${PW.welle(t)}</span>`; return b; };
   l.forEach((p) => $("col-l").appendChild(karte(p, "de")));
   r.forEach((p) => $("col-r").appendChild(karte(p, "en")));
-  window.paareZeigen = () => { if (nicht.isConnected) zeigen(); };
+  window.paareZeigen = () => { if (nicht.isConnected) { zeigen(); ton(); } };
   zeigen(); label();
 }
 window.addEventListener("vt-ton-fehlt", () => { if (!document.querySelector(".match-grid.hoeren")) return; paareStillBis = Date.now() + 15 * 60000; window.paareZeigen?.(); });
@@ -10237,6 +10255,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-27", "Übung „Paare“: Mit „Seiten tauschen“ steht Englisch links oder rechts. Mit „Text zeigen“ siehst du das englische Wort und hörst es beim Antippen trotzdem. Den Ton schaltest du für DE und EN getrennt ein und aus."],
   ["2026-12-27", "VokabelTrainer: Alles ganz gelesen, 16 Textstellen verbessert. English Club: 33 Textstellen verbessert, zum Beispiel Beispielsätze."],
   ["2026-12-27", "Lektorat: 1 Textstelle verbessert (Beispielsatz zu „glaubhaft“)."],
   ["2026-12-27", "Beide Apps noch einmal ganz geprüft. Behoben: leere Seite nach „Paare“ und nach der Zurück-Taste beim Satzbau, abgeschnittene Tage in der Statistik, zu breite Fenster „Stimmen“ und „Satzteile & Regeln“ auf dem Handy."],
@@ -12064,7 +12083,7 @@ document.addEventListener("keydown",(e)=>{ if(e.key!=="Escape") return; const m=
     if(document.documentElement.getAttribute("data-theme")!=="light") return;
     document.querySelectorAll("#app-nav, #view-today, #stage, #ctrl-panel, #modal, main, #modal *, #stage *, #ctrl-panel *").forEach((root)=>{});
     document.querySelectorAll("body *").forEach((el)=>{
-      if(el.id==="splash"||el.closest("#splash,#vp,#pop,.match-grid .duo-card,.pw-ende,.pw-kopf,.pw-titel,.pw-nicht")) return;
+      if(el.id==="splash"||el.closest("#splash,#vp,#pop,.match-grid .duo-card,.pw-ende,.pw-kopf,.pw-titel,.pw-nicht,.match-voice")) return;
       const cs=getComputedStyle(el);
       const bgc=cs.backgroundColor||"", gm=bgc.match(/[\d.]+/g);
       const isGreen=!!(gm&&gm.length>=3&&+gm[1]>+gm[0]+40&&+gm[1]>+gm[2]+40);
