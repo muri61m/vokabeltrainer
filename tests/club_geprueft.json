@@ -2,7 +2,30 @@
  "hinweis": "Von Hand geprüfte Angaben für die Inhaltsprüfung des English Club (node tests/club_inhalt.mjs). „texte“: geprüfte Fehlalarme; „regel“ ist die Überschrift der Liste in der Ausgabe, „text“ steht dort hinter „Text:“. „woerter“: richtige Wörter, die beide Wortlisten nicht kennen. „nieWieder“: behobene Fehler, die nicht zurückkommen dürfen. Neue Einträge nur nach doppelter Kontrolle und mit Grund (siehe KORREKTUR.md); aus „nieWieder“ nichts löschen.",
  "nieWieder": [
   {"text": "Try as Sophie might, they", "anlass": "24.12.2026, Thema 45: zu „they“ gehören beide Namen („Try as Sophie and Oliver might, they …“)"},
-  {"text": "vorausgesetzt dass", "anlass": "24.12.2026, Karte „provided that“: Komma vor „dass“"}
+  {"text": "vorausgesetzt dass", "anlass": "24.12.2026, Karte „provided that“: Komma vor „dass“"},
+  {"text": "deinen Anspitzer leihen", "anlass": "27.12.2026, ganzer Inhalt gelesen: Karte „Spitzer“"},
+  {"text": "Unser Pferd hat drei Wettläufe", "anlass": "27.12.2026, ganzer Inhalt gelesen: Pferde laufen Rennen, keine Wettläufe"},
+  {"text": "The book contains personal messages on my phone", "anlass": "27.12.2026, ganzer Inhalt gelesen: ergab keinen Sinn"},
+  {"text": "We received a lot of positive views", "anlass": "27.12.2026, ganzer Inhalt gelesen: Ansichten bekommt man nicht"},
+  {"text": "detailed messages on my phone", "anlass": "27.12.2026, ganzer Inhalt gelesen: schiefe Verbindung"},
+  {"text": "positive statements about the accident", "anlass": "27.12.2026, ganzer Inhalt gelesen: ergab keinen Sinn"},
+  {"text": "Planänderung in letzter Minute", "anlass": "27.12.2026, ganzer Inhalt gelesen: at short notice = kurzfristig"},
+  {"text": "has published official publications", "anlass": "27.12.2026, ganzer Inhalt gelesen: doppelt gesagt"},
+  {"text": "misleading headlines in the daily papers", "anlass": "27.12.2026, ganzer Inhalt gelesen: eine Website verbreitet nichts in Tageszeitungen"},
+  {"text": "controversial headlines in the daily papers", "anlass": "27.12.2026, ganzer Inhalt gelesen: eine Sendung hat keine Schlagzeilen in Tageszeitungen"},
+  {"text": "In den nächsten Tagen gab es widersprüchliche", "anlass": "27.12.2026, ganzer Inhalt gelesen: Rückblick: in den folgenden Tagen"},
+  {"text": "legten sie ihre Unterschiede bei", "anlass": "27.12.2026, ganzer Inhalt gelesen: Unterschiede kann man nicht beilegen"},
+  {"text": "The new law is meant to reduce persistent biases in the data", "anlass": "27.12.2026, ganzer Inhalt gelesen: ein Gesetz ändert keine Daten"},
+  {"text": "The company is accused of breaching the guidelines", "anlass": "27.12.2026, ganzer Inhalt gelesen: Unterricht gibt die Schule"},
+  {"text": "The magazine presents compelling portrayals", "anlass": "27.12.2026, ganzer Inhalt gelesen: schiefe Verbindung"},
+  {"text": "are looking for original portrayals", "anlass": "27.12.2026, ganzer Inhalt gelesen: schiefe Verbindung"},
+  {"text": "Die Sprache zu lernen ist", "anlass": "27.12.2026, ganzer Inhalt gelesen: Komma nach erweitertem Infinitiv"},
+  {"text": "langjährigen Beschwerden beizulegen", "anlass": "27.12.2026, ganzer Inhalt gelesen: Beschwerden kann man nicht beilegen"},
+  {"text": "langjährigen Widersprüche beizulegen", "anlass": "27.12.2026, ganzer Inhalt gelesen: Widersprüche kann man nicht beilegen"},
+  {"text": "opaque formulations in the contract", "anlass": "27.12.2026, ganzer Inhalt gelesen: ergab keinen Sinn"},
+  {"text": "opaque phrases in her letters", "anlass": "27.12.2026, ganzer Inhalt gelesen: ergab keinen Sinn"},
+  {"text": "der anscheinend unmögliche Sprung", "anlass": "27.12.2026, ganzer Inhalt gelesen: der Sprung gelang: „scheinbar“, nicht „anscheinend“"},
+  {"text": "Er zog näher an die Arbeit", "anlass": "27.12.2026, ganzer Inhalt gelesen: Zeitform und Ausdruck"}
  ],
  "woerter": [
   {"wort": "Vorleseprogramme", "grund": "richtiges Wort (Plural von Vorleseprogramm), Neuigkeit zu Version 41 (geprüft am 27.12.2026)"},
@@ -174,7 +197,9 @@
   {"wort": "vorgelesen", "grund": "richtiges Wort in den Neuigkeiten, Version 34 (geprüft am 24.12.2026)"},
   {"wort": "schaltest", "grund": "richtiges Wort in den Neuigkeiten, Version 34 (geprüft am 24.12.2026)"},
   {"wort": "merkt", "grund": "Form von „merken“"},
-  {"wort": "Standardstimme", "grund": "Zusammensetzung aus „Standard“ und „Stimme“"}
+  {"wort": "Standardstimme", "grund": "Zusammensetzung aus „Standard“ und „Stimme“"},
+  {"wort": "kurzfristige", "grund": "richtig geschrieben, fehlte in den Wortlisten (geprüft am 27.12.2026)"},
+  {"wort": "ruhen", "grund": "richtig geschrieben, fehlte in den Wortlisten (geprüft am 27.12.2026)"}
  ],
  "texte": [
   {"regel": "Grammatik Deutsch", "text": "Um ein Uhr essen wir zu Mittag.", "grund": "„um ein Uhr“ ist die richtige Form der Uhrzeit (geprüft am 24.12.2026)"},
