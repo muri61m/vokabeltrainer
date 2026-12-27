@@ -59,7 +59,7 @@ const lerntag = (page, seed, quote) => page.evaluate(({ seed, quote }) => {
   const davor = faellig(), start = vtPlanState(), soll = faellig(); // zwischen zwei Zählungen kann ein Wort fällig werden (die Uhr läuft)
   if (start.due < davor || start.due > soll) bad.push(`fällig laut App ${start.due}, gezählt ${davor === soll ? soll : davor + " bis " + soll}`);
   const spaet = Object.values(srsMap).reduce((a, r) => Math.max(a, (jetzt - r.nextDue) / 86400000), 0);
-  let richtig = 0, falsch = 0, runden = 0; const neu = [];
+  let richtig = 0, falsch = 0, runden = 0; const neu = [], saetze = [];
   const antwort = (p, mode, step, stimmt) => {
     S.mode = mode; S.planStep = step; S.credit = null; S.queue = [p]; S.idx = 0; S.wrong = S.wrong || new Map(); S.rq = null;
     const vor = srsMap[id(p)] ? { ...srsMap[id(p)] } : null;
@@ -79,8 +79,10 @@ const lerntag = (page, seed, quote) => page.evaluate(({ seed, quote }) => {
     if (st.step === "done" || ++runden > 400) break;
     if (st.step === "due") { const p = st.dueLeft[0], ok = rnd() < quote; antwort(p, "write", "due", ok); if (!ok) antwort(p, "write", "due", true); }
     else if (st.step === "new") { const p = vtNewCandidates(1)[0]; if (srsMap[id(p)]) bad.push(`„${p.de}“ als neu angeboten, obwohl schon begonnen`); neu.push([id(p), A1_TEXT.has(id(p)) ? "A1" : p.level]); /* die A1-Grundlagen kommen immer zuerst, auch wenn ein Wort im Wortschatz unter A2 steht (orange) */ const ok = rnd() < quote; antwort(p, "write", "new", ok); if (!ok) antwort(p, "write", "new", true); }
+    else if (st.step === "satz") { const p = a1SatzHeute(); if (srsMap[id(p)]) bad.push(`Satz „${p.en}“ als neu angeboten, obwohl schon begonnen`); vtPlan().satz = true; antwort(p, "builder", "satz", true); saetze.push(id(p)); }
     else if (st.step === "sent") { for (const p of vtSentCandidates()) antwort(p, "sentence", "sent", true); vtPlan().sent = true; save.stats(); }
   }
+  if (saetze.length > 1) bad.push(`${saetze.length} ganze Sätze an einem Tag`);
   if (runden > 400) bad.push("Tagesplan wird nicht fertig");
   const zaehl = (userStats.history[dayStamp()] || 0) - k0;
   if (zaehl !== richtig) bad.push(`Tageszähler ${zaehl}, richtige Antworten ${richtig}`);

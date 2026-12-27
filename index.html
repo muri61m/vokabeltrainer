@@ -720,6 +720,7 @@ body.paare-voll .pw-lang{display:none}
 .a1-steine :is(b,u){position:absolute;left:0;top:0;height:100%;background:var(--f)}
 .a1-steine b{opacity:.38}
 .a1-schreiben{margin-top:12px}
+.a1-zwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
 #end-actions .a1-schreiben{margin-top:0}
 .a1-ergebnis{width:100%;max-width:400px;margin:0 auto}
 .a1-steine i.neu{animation:a1stein .9s cubic-bezier(.2,1.6,.4,1) .35s backwards}
@@ -863,7 +864,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[role=button]:focu
 .co-count,.co-flow{font-size:.75rem;font-weight:500;color:#9bb0ba}
 .co-count{padding-top:.75rem}
 .co-flow{line-height:1.6;margin:1.25rem 0}
-.co-ctl{display:flex;align-items:center;justify-content:center;gap:.75rem}
+.co-ctl{flex-wrap:wrap;display:flex;align-items:center;justify-content:center;gap:.75rem}
 </style>
 <style>
 .rc{background:#131f24;border:1px solid #334652;border-left:5px solid var(--c);border-radius:.9rem;padding:.8rem .9rem;margin-top:.7rem;text-align:left;color:#e6eff3;font-size:.9rem;line-height:1.6}
@@ -3664,6 +3665,9 @@ const a1HausTippen = (e) => { e.querySelectorAll("[data-a1]").forEach((b) => { b
 function openA1Haus() {
   openModal("🏠 Dein A1-Haus", `<p class="muted">Blasser Stein: Du hast das Paar erkannt. Kräftiger Stein: Du hast es selbst gewusst, zum Beispiel beim Schreiben. Tippe auf ein Stockwerk zum Üben oder ins Dach für den Test.</p>${a1Haus()}`);
   a1HausTippen($("modal-body")); a1SchreibKnopf($("modal-body"), A1_WICHTIG.map((w) => w.id));
+  const z = document.createElement("div"), frei = a1SatzRunde().length >= 5; z.className = "a1-zwei"; a1SatzKnopf(z);
+  const h = btn("🎧 Hören", () => openCoach("a1"), "duo-btn-secondary w-full py-3"); h.title = "Die A1-Grundlagen unterwegs anhören"; h.setAttribute("aria-label", "Die A1-Grundlagen unterwegs anhören"); z.appendChild(h); $("modal-body").appendChild(z);
+  if (!frei) $("modal-body").insertAdjacentHTML("beforeend", `<p class="muted text-center">💬 Nach etwa 20 erkannten Paaren baust du hier Sätze, in denen nur deine Wörter vorkommen.</p>`);
 }
 /* Nächster Schritt nach dem Erkennen: höchstens zehn erkannte Paare selbst schreiben, dann werden ihre Steine fest */
 function a1SchreibKnopf(wo, ids) {
@@ -3691,6 +3695,67 @@ function a1Falsche(p) {
 }
 /* Aufgabe auf Deutsch in den A1-Grundlagen: der einfache, eindeutige Text */
 const a1Frage = (p, s) => (s.f === "de" && S.rubric === "a1_wichtig" && A1_TEXT.get(makePairId(p))?.de) || s.q;
+/* A1-SÄTZE: Beispielsätze der App, die nur aus den A1-Grundlagen bestehen. Frei ist ein Satz, sobald man jedes Wort darin erkannt hat.
+   Je Satz: braucht = je Wort die Karten, von denen eine sitzen muss. Formen wie „drinks“, „keys“ und „I'm“ zählen zum Grundwort */
+const A1_SATZ_KURZ = { "i'm": "i am", "it's": "it is", "he's": "he is", "she's": "she is", "we're": "we are", "they're": "they are", "you're": "you are", "that's": "that is", "what's": "what is", "where's": "where is", "there's": "there is", "i'd": "i would", "i'll": "i will", "isn't": "is not", "aren't": "are not" };
+const A1_SATZ_NAMEN = new Set(["anna", "tom", "ben", "london", "munich", "berlin"]);
+/* Sätze, in denen ein bekanntes Wort etwas anderes heißt als gelernt (leaves = Blätter, spring = Quelle, book = buchen, close = nahe …) */
+const A1_SATZ_NICHT = /leaves are|shorts|spring\.|takes after|sleep in\b|sleep late|\beat (in|up)\b|wash up|the can\b|\btrains three|have a (cold|date)|pay back|try on|take out|to book|get together|close to|only child|the cook\b|be right back|right now|get in\b/i;
+let a1SatzMerk = null;
+function a1SatzAlle() {
+  if (a1SatzMerk && a1SatzMerk.n === ALL.length) return a1SatzMerk.liste;
+  const karten = new Map(ALL.map((p) => [makePairId(p), p])), idx = new Map(), worte = (x) => x.toLowerCase().replace(/’/g, "'").match(/\p{L}+(?:'\p{L}+)?/gu) || [];
+  const dazu = (k, id) => { if (!idx.has(k)) idx.set(k, []); idx.get(k).push(id); };
+  for (const w of A1_WICHTIG) { const p = karten.get(w.id); if (p) cleanSpeakableText(p.en).split("/").forEach((x) => { const l = worte(x.trim().replace(/^to /i, "")); if (l.length === 1 || l.length === 2) dazu(l.join(" "), w.id); }); }
+  const formen = (w) => [w, w === "an" ? "a" : "", /'s$/.test(w) ? w.slice(0, -2) : "", /.{2}ies$/.test(w) ? w.slice(0, -3) + "y" : "", /.{2}es$/.test(w) ? w.slice(0, -2) : "", /.{2}[^s]s$|^.{1,2}[^s]s$/.test(w) ? w.slice(0, -1) : ""].filter(Boolean);
+  const liste = [], da = new Set();
+  for (const e of [...Object.values(DB.examples), ...Object.values(DB.senseExamples || {})]) {
+    if (!Array.isArray(e) || typeof e[0] !== "string" || da.has(e[0])) continue; da.add(e[0]);
+    const n = e[0].split(" ").length; if (n < 3 || n > 9 || / [–-] /.test(e[0]) || /\d/.test(e[0]) || A1_SATZ_NICHT.test(e[0])) continue;
+    const l = worte(e[0]).flatMap((w) => (A1_SATZ_KURZ[w] || w).split(" ")), braucht = []; let ok = true;
+    for (let i = 0; i < l.length && ok; i++) {
+      const zwei = idx.get(l[i] + " " + l[i + 1]); if (zwei) { braucht.push(zwei); i++; continue; }
+      const f = formen(l[i]).find((x) => idx.has(x)); if (f) braucht.push(idx.get(f)); else if (!A1_SATZ_NAMEN.has(l[i])) ok = false;
+    }
+    if (ok) liste.push({ en: e[0], de: e[1], braucht });
+  }
+  a1SatzMerk = { n: ALL.length, liste }; return liste;
+}
+const a1SatzFertig = () => new Set(Array.isArray(userStats.a1Saetze) ? userStats.a1Saetze : []);
+/* einfaches Deutsch und Englisch zu einer Karte der A1-Liste */
+const a1Wort = (id) => { const w = A1_TEXT.get(id), p = vtPairIndex().get(id); return { de: w.de, en: w.en || cleanSpeakableText(p ? p.en : id.split("::")[1]) }; };
+/* frei = alle Wörter erkannt; fast = genau ein A1-Wort fehlt noch (es steht dann dabei) */
+function a1SatzStand() {
+  const sitzt = (id) => Boolean(srsMap[id] && srsMap[id].level >= 1), rang = new Map(A1_WICHTIG.map((w, i) => [w.id, i])), frei = [], fast = [];
+  for (const s of a1SatzAlle()) { const f = s.braucht.filter((ids) => !ids.some(sitzt)); if (!f.length) frei.push(s); else if (new Set(f.map((x) => x[0])).size === 1) fast.push({ ...s, neu: a1Wort(f[0][0]), r: rang.get(f[0][0]) }); }
+  fast.sort((a, b) => a.r - b.r); return { frei, fast };
+}
+function a1SatzRunde() {
+  const { frei, fast } = a1SatzStand(), fertig = a1SatzFertig(), l = shuffle(frei).sort((a, b) => fertig.has(a.en) - fertig.has(b.en)).slice(0, 10);
+  return l.length >= 5 ? l : [...l, ...fast.slice(0, 5 - l.length)];
+}
+function a1SatzLos(items, plan) {
+  const l = items || a1SatzRunde(); if (!l.length) return;
+  closeModal(); if (S.rubric !== "a1_wichtig") S.vorA1 = S.rubric;
+  S.mode = "builder"; S.rubric = "a1_wichtig"; S.fixed = false; S.pool = a1Liste().slice(0, userStats.size || 20); S.a1SatzNeu = { items: l, plan: Boolean(plan) };
+  setPanel(false); restartMode(); a1Hin();
+}
+/* Knopf „Sätze aus deinen Wörtern“: erst, wenn eine kleine Runde zusammenkommt */
+function a1SatzKnopf(wo, klasse = "") {
+  const n = a1SatzStand().frei.length; if (a1SatzRunde().length < 5) return;
+  const b = btn(n >= 5 ? `💬 ${n} Sätze` : "💬 Sätze", () => a1SatzLos(), "duo-btn-secondary w-full py-3 " + klasse); b.title = "Sätze bauen, in denen nur Wörter vorkommen, die du schon kennst"; b.setAttribute("aria-label", n >= 5 ? `${n} Sätze aus deinen Wörtern bauen` : "Sätze aus deinen Wörtern bauen"); wo.appendChild(b);
+}
+function a1SatzEnde() {
+  if (S.a1Satz.plan) return `<div class="muted">Dein Satz für heute. Er kommt zum Wiederholen von selbst wieder.</div>`;
+  const fertig = a1SatzFertig(), { frei } = a1SatzStand(), da = frei.filter((x) => fertig.has(x.en)).length;
+  return `<div class="muted">${frei.length ? `<b>${da}</b> von ${frei.length} freien Sätzen hast du schon gebaut. ` : ""}Mit jedem neuen Wort im A1-Haus kommen Sätze dazu.</div>`;
+}
+/* Ganze Sätze der A1-Grundlagen für den Tagesplan (einer am Tag); einzelne Fragewörter wie „what?“ zählen als Wörter */
+const a1FrageWort = (p) => /^(what|where|who|when|how|why|which|how much|how many)\?$/i.test(p.en);
+function a1SatzHeute() {
+  const alle = vtPairIndex(), w = A1_WICHTIG.find((x) => { const p = alle.get(x.id); return p && !srsMap[x.id] && vtIsPhrase(p) && !a1FrageWort(p) && !vtPaused(p) && byLevel([p]).length; });
+  return w ? alle.get(w.id) : null;
+}
 /* Aus dem ganzen Bildschirm von „Paare“ kommend: Aufgabe nach oben holen, damit man sie auf dem Handy sofort sieht */
 function a1Hin() { const h = $("mode-title").offsetParent ? $("mode-title") : $("stage"); h.style.scrollMarginTop = "72px"; h.scrollIntoView({ block: "start" }); }
 function a1TestErgebnis() {
@@ -3705,7 +3770,8 @@ function a1Ende(a) {
   if (S.a1Test) {
     const s = S.a1Test.schwach; if (s) a.appendChild(btn(`Jetzt üben: ${s.name}`, () => a1Wahl(s.k), "duo-btn-primary py-3"));
     a.appendChild(btn("🏁 A1-Test noch einmal", a1TestLos, "duo-btn-secondary py-3"));
-  } else if (S.mode === "match") a1SchreibKnopf(a, S.pool.map(makePairId));
+  } else if (S.a1Satz) { if (!S.a1Satz.plan) a.appendChild(btn("💬 Nächste Sätze", () => a1SatzLos(), "duo-btn-primary py-3")); }
+  else { if (S.mode === "match") a1SchreibKnopf(a, S.pool.map(makePairId)); if (["match", "write"].includes(S.mode)) a1SatzKnopf(a); }
 }
 /* kleine Schalter über den Karten: Haus, Alle, Themen, eigene Fehler. Die Linie darunter zeigt, wie viel vom Thema schon sitzt */
 function a1Schalter() {
@@ -4558,7 +4624,7 @@ function vtNewOrder() {
   const rk = (p) => {const a=basics.indexOf(p.en.toLowerCase());return a!==-1?a-100:(rank.has(p.rubric)?rank.get(p.rubric):999)};
   const grund = new Map(A1_WICHTIG.map((w, i) => [w.id, i])), a1 = (p) => { const i = grund.get(makePairId(p)); return i === undefined ? 9999 : Math.min(i, rk(p) < 0 ? rk(p) : i); };
   const job = new Map(vtEinfach() ? VT_SCH_WOERTER.map((id, i) => [id, i]) : []), jb = (p) => { const j = job.get(makePairId(p)); return basics.includes(p.en.toLowerCase()) && lv(p) === 0 ? -1 : j === undefined ? 999 : j; };
-  const list = ALL.map((p, i) => [p, i, jb(p), a1(p)]).filter(([p]) => p.rubric !== "frontoffice" && !vtIsPhrase(p)).sort((a, b) => (job.size ? a[2] - b[2] : 0) || a[3] - b[3] || lv(a[0]) - lv(b[0]) || rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(([p]) => p);
+  const list = ALL.map((p, i) => [p, i, jb(p), a1(p)]).filter(([p]) => grund.has(makePairId(p)) ? !vtIsPhrase(p) || a1FrageWort(p) : p.rubric !== "frontoffice" && !vtIsPhrase(p)).sort((a, b) => (job.size ? a[2] - b[2] : 0) || a[3] - b[3] || lv(a[0]) - lv(b[0]) || rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(([p]) => p);
   vtOrderCache = { n: ALL.length, list, ids: list.map(makePairId) };
   return list;
 }
@@ -4595,13 +4661,14 @@ function vtPlanState() {
   const limit = vtNewLimit(), newDone = pl.fresh.length, blocked = due > 100;
   const newLeft = blocked ? 0 : Math.max(0, limit - newDone), nextOk = () => nextNew.length > 0;
   const nextNew = newLeft ? vtNewCandidates(1) : [];
+  const satzN = !blocked && limit > 0 && !pl.satz && a1SatzHeute() ? 1 : 0; /* ein ganzer Satz am Tag aus den A1-Grundlagen */
   const sentN = pl.sent ? 0 : vtSentCandidates().length;
-  const step = dueLeft.length ? "due" : nextNew.length ? "new" : sentN ? "sent" : "done";
+  const step = dueLeft.length ? "due" : nextNew.length ? "new" : satzN ? "satz" : sentN ? "sent" : "done";
   const size = userStats.size || dueLeft.length;
-  const zahl = (n, ein, viele) => `${n} ${n === 1 ? ein : viele}`, jetztN = step === "due" ? Math.min(dueLeft.length, size) : step === "new" ? Math.min(5, newLeft) : sentN;
-  const label = step === "due" ? zahl(jetztN, "fälliges Wort", "fällige Wörter") : step === "new" ? zahl(jetztN, "neues Wort", "neue Wörter") : step === "sent" ? zahl(jetztN, "Lückensatz", "Lückensätze") : "geschafft";
+  const zahl = (n, ein, viele) => `${n} ${n === 1 ? ein : viele}`, jetztN = step === "due" ? Math.min(dueLeft.length, size) : step === "new" ? Math.min(5, newLeft) : step === "satz" ? 1 : sentN;
+  const label = step === "due" ? zahl(jetztN, "fälliges Wort", "fällige Wörter") : step === "new" ? zahl(jetztN, "neues Wort", "neue Wörter") : step === "satz" ? "1 neuer Satz" : step === "sent" ? zahl(jetztN, "Lückensatz", "Lückensätze") : "geschafft";
   /* Was nach diesem Teilschritt heute bei den Wörtern noch kommt */
-  const rest = [step === "due" && dueLeft.length > jetztN ? "noch " + zahl(dueLeft.length - jetztN, "fälliges Wort", "fällige Wörter") : "", step === "due" && nextOk() ? zahl(newLeft, "neues Wort", "neue Wörter") : step === "new" && newLeft > jetztN ? "noch " + zahl(newLeft - jetztN, "neues Wort", "neue Wörter") : "", (step === "due" || step === "new") && !pl.sent ? "Lückensätze" : ""].filter(Boolean);
+  const rest = [step === "due" && dueLeft.length > jetztN ? "noch " + zahl(dueLeft.length - jetztN, "fälliges Wort", "fällige Wörter") : "", step === "due" && nextOk() ? zahl(newLeft, "neues Wort", "neue Wörter") : step === "new" && newLeft > jetztN ? "noch " + zahl(newLeft - jetztN, "neues Wort", "neue Wörter") : "", (step === "due" || step === "new") && satzN ? "1 neuer Satz" : "", (step === "due" || step === "new" || step === "satz") && !pl.sent ? "Lückensätze" : ""].filter(Boolean);
   const short = step === "done" ? "🏆 Tagesplan geschafft" : `Heute: ${dueLeft.length} fällig · ${newDone}/${limit} neu`;
   return { step, due, dueLeft, tomorrow, limit, newDone, newLeft, blocked, newLv: nextNew.length ? nextNew[0].level || "" : "", sentN, label, short, rest, jetztN };
 }
@@ -4626,6 +4693,11 @@ function vtPlanStart(step) {
       if (startSession("unlearned_only", batch, "new") && !vtEinfach()) toast("✍️ Jetzt selbst eintippen – 💡 Tipp zeigt den Anfang.");
     });
     return;
+  }
+  if (step === "satz") {
+    const p = a1SatzHeute(); if (!p) { pl.satz = true; save.stats(); return vtPlanStart(vtPlanState().step); }
+    const w = A1_TEXT.get(makePairId(p));
+    return vtIntroWords([p], () => a1SatzLos([{ en: p.en, de: w.de, p }], true), w.de);
   }
   if (step === "sent") {
     const list = vtSentCandidates();
@@ -4669,6 +4741,7 @@ function vtRefreshPlanBar(st0) {
     parts.push(`⏰ ${st.dueLeft.length} fällig`);
     parts.push(st.blocked ? "🌱 neu: Pause (über 100 fällig)" : `🌱 ${st.newDone}/${st.limit} neu${st.newLv ? " (" + st.newLv + ")" : ""}`);
   }
+  if (st.step === "satz") parts.push("💬 1 neuer Satz");
   if (st.tomorrow) parts.push(`bis morgen +${st.tomorrow}`);
   txt.textContent = parts.join(" · ");
   const started = vtPlan().seen.length || st.newDone;
@@ -4677,31 +4750,31 @@ function vtRefreshPlanBar(st0) {
   if (pw) { const pn = vtProblemWords().length; pw.hidden = !pn; pw.textContent = `🧩 ${pn} Problem${pn === 1 ? "wort" : "wörter"}`; }
   vtRefreshOtherDue();
 }
-function vtIntroWords(batch, onStart) {
+function vtIntroWords(batch, onStart, satz) {
   let i = 0;
   const draw = () => {
     const p = batch[i], ex = exampleFor(p), nt = noteFor(p), lv = String(p.level || "");
-    openModal(`🌱 Neue Wörter (${i + 1}/${batch.length})`, `
+    openModal(satz ? "💬 Dein Satz für heute" : `🌱 Neue Wörter (${i + 1}/${batch.length})`, `
       <div class="intro-card">
-        <span class="path-badge ${esc(lv.toLowerCase())}">${esc(lv || "Neu")} · Neues Wort ${i + 1} von ${batch.length}</span>
+        <span class="path-badge ${esc(lv.toLowerCase())}">${esc(lv || "Neu")} · ${satz ? "Ein ganzer Satz" : `Neues Wort ${i + 1} von ${batch.length}`}</span>
         <div class="big text-[#49c0f8]">${esc(p.en)}</div>
-        <div class="text-lg font-bold text-white">${esc(p.de)}</div>
-        ${ex ? `<div class="muted mt-1">„${esc(ex.en)}“<br><span class="text-[#9bb0ba]">${esc(ex.de)}</span></div>` : ""}
+        <div class="text-lg font-bold text-white">${esc(satz || p.de)}</div>
+        ${ex && !satz ? `<div class="muted mt-1">„${esc(ex.en)}“<br><span class="text-[#9bb0ba]">${esc(ex.de)}</span></div>` : ""}
         ${nt ? `<div class="note-badge">📝 ${esc(nt)}</div>` : ""}
         <div class="flex flex-wrap justify-center gap-2 mt-2" id="vt-in-aud"></div>
       </div>
-      <p class="muted text-center">Lies das Wort, hör es dir an und sprich es nach. Danach tippst du es selbst.</p>
+      <p class="muted text-center">${satz ? "Lies den Satz, hör ihn dir an und sprich ihn nach. Danach setzt du ihn selbst zusammen." : "Lies das Wort, hör es dir an und sprich es nach. Danach tippst du es selbst."}</p>
       <div id="vt-in-nav" class="grid grid-cols-2 gap-2"></div>`);
     $("vt-in-aud").append(
       btn("🔊 Englisch", () => { speech.unlock(); say(p.en, "en", true); }, "chip text-[#49c0f8]"),
       btn("🐢 Langsam", () => { speech.unlock(); speech.speak(p.en, { lang: "en", force: true, rate: 0.65, fromUserGesture: true }); }, "chip text-[#ffc800]"),
-      ...(ex ? [btn("🔊 Satz", () => { speech.unlock(); say(ex.en, "en", true); }, "chip")] : [])
+      ...(ex && !satz ? [btn("🔊 Satz", () => { speech.unlock(); say(ex.en, "en", true); }, "chip")] : [])
     );
     $("vt-in-nav").append(
       btn(i > 0 ? "← Zurück" : "Später", () => { if (i > 0) { i--; draw(); } else closeModal(); }, "duo-btn-secondary py-3"),
       i < batch.length - 1
         ? btn("Nächstes Wort →", () => { i++; draw(); }, "duo-btn-primary py-3")
-        : btn(`✍️ Jetzt ${batch.length === 1 ? "das Wort" : batch.length + " Wörter"} üben`, () => { closeModal(); onStart(); }, "duo-btn-primary py-3")
+        : btn(satz ? "🧱 Bauen" : `✍️ Jetzt ${batch.length === 1 ? "das Wort" : batch.length + " Wörter"} üben`, () => { closeModal(); onStart(); }, "duo-btn-primary py-3")
     );
     if (vtEinfach()) vtVoll(i / batch.length * 0.4);
     TimerManager.set(() => say(p.en, "en", true), 120);
@@ -5635,7 +5708,7 @@ function vtHeuteStand() {
     ...(quellen.length || wdh ? [{ icon: "🔁", titel: vtStunde() < 10 ? "Vor dem Dienst wiederholen" : "Wiederholen", text: quellen.length ? quellen.map((x) => `${x[0]} ${x[1]}`).join(" · ") : "Für heute geschafft", fertig: !quellen.length, kopf: "Wiederholen", satz: vtStunde() < 10 ? "Kurz vor dem Dienst auffrischen, was du schon kannst." : "Auffrischen, was du schon kannst.", min: Math.max(2, Math.ceil(quellen.reduce((a, x) => a + x[0], 0) / 2)), kurz: quellen.length && quellen[0][1] === "aus dem Lernpfad" ? "Lernkarten wiederholen" : "Sätze wiederholen", los: () => { userStats.schalterWdh = dayStamp(); save.stats(); quellen[0][2](); } }] : []),
     { icon: "⚡", titel: "Für den Schalter", text: geuebt ? "Für heute geschafft" : n.text, fertig: geuebt, kopf: n.kopf, satz: n.satz, min: n.min, kurz: n.kurz, los: n.los },
     ...(gr ? [{ icon: "🧩", titel: "Grammatik in 3 Minuten", text: grHeute ? "Für heute geschafft" : gr.titel, fertig: grHeute, kopf: gr.titel, satz: "Ein kurzes Grammatik-Muster aus deinen Sätzen.", min: 3, kurz: "Grammatik", los: () => vtSchGrammatik(gr) }] : []),
-    { icon: "🌱", titel: "Wörter", text: pl.step === "done" ? "Für heute geschafft" : pl.label, fertig: pl.step === "done", kopf: pl.label, satz: pl.step === "new" ? "Erst ansehen und hören, dann selbst schreiben." : pl.step === "sent" ? "Deine Wörter von heute in ganzen Sätzen." : pl.jetztN === 1 ? "Dieses Wort kennst du schon. Schreib es aus dem Kopf." : "Diese Wörter kennst du schon. Schreib sie aus dem Kopf.", min: pl.step === "new" ? 4 : pl.step === "sent" ? 1 : Math.max(1, Math.ceil(Math.min(pl.dueLeft.length, userStats.size || pl.dueLeft.length) / 4)), kurz: pl.label, rest: pl.rest, los: () => vtPlanNext() },
+    { icon: "🌱", titel: "Wörter", text: pl.step === "done" ? "Für heute geschafft" : pl.label, fertig: pl.step === "done", kopf: pl.label, satz: pl.step === "new" ? "Erst ansehen und hören, dann selbst schreiben." : pl.step === "satz" ? "Erst ansehen und hören, dann selbst zusammensetzen." : pl.step === "sent" ? "Deine Wörter von heute in ganzen Sätzen." : pl.jetztN === 1 ? "Dieses Wort kennst du schon. Schreib es aus dem Kopf." : "Diese Wörter kennst du schon. Schreib sie aus dem Kopf.", min: pl.step === "new" ? 4 : pl.step === "sent" || pl.step === "satz" ? 1 : Math.max(1, Math.ceil(Math.min(pl.dueLeft.length, userStats.size || pl.dueLeft.length) / 4)), kurz: pl.label, rest: pl.rest, los: () => vtPlanNext() },
     ...(vtAbendDran() ? [{ icon: "🌙", titel: "Abendrunde", text: userStats.abendTag === dayStamp() ? "Für heute geschafft" : `${vtSchHeuteNeu().length} ${vtSchHeuteNeu().length === 1 ? "Satz" : "Sätze"} von heute, etwa 2 Minuten`, fertig: userStats.abendTag === dayStamp(), kopf: "Abendrunde", satz: "Die Sätze von heute noch einmal, dann schlafen.", min: 2, kurz: "Abendrunde", los: () => vtSchUeben(vtSchHeuteNeu(), "Abendrunde") }] : []),
     ...(woche ? [{ icon: "📈", titel: "Wochen-Check", text: wocheHeute ? `${vtWocheLetzter().p} von 10` : "10 Fragen zu deinen Sätzen", fertig: wocheHeute, kopf: "Wochen-Check", satz: "10 Fragen. Du siehst, was schon sitzt.", min: 4, kurz: "Wochen-Check", los: vtWoche }] : [])
   ];
@@ -5801,7 +5874,8 @@ function restartMode() {
   document.body.classList.remove("heute-offen");
   if (S.mode !== "match") { paareVoll = false; document.body.classList.remove("paare-voll"); }
   window.hideExtra?.();
-  if (!RUBRIC_MODES.has(S.mode)) S.planStep = null;
+  S.a1Satz = S.mode === "builder" ? S.a1SatzNeu || null : null; S.a1SatzNeu = null; /* Sätze aus den A1-Grundlagen */
+  if (!RUBRIC_MODES.has(S.mode)) S.planStep = S.a1Satz && S.a1Satz.plan ? "satz" : null;
   stopEverything();
   if (document.activeElement && document.activeElement.tagName === "BUTTON") document.activeElement.blur();
   S.pool = S.pool.filter((p) => !vtPaused(p));
@@ -5815,9 +5889,9 @@ function restartMode() {
   document.querySelectorAll(".mode-pill").forEach((b) => b.classList.toggle("is-active", b.dataset.mode === S.mode));
   document.querySelectorAll(".lvl-btn").forEach((b) => b.classList.toggle("lvl-on", b.dataset.level === S.level));
   $("stage").classList.toggle('office-practice',S.rubric==='frontoffice');
-  $("mode-title").textContent = S.a1Test ? "A1-Test" : MODES[S.mode][1];
+  $("mode-title").textContent = S.a1Test ? "A1-Test" : S.a1Satz ? (S.a1Satz.plan ? "Satz des Tages" : "A1-Sätze bauen") : MODES[S.mode][1];
   $("rubric-current").textContent = `${rubricName(S.rubric)}${S.level !== "alle" && SMART[S.rubric] && S.rubric !== "a1_wichtig" ? " · " + (S.level === "A1A2" ? "A1 + A2" : S.level) : ""}`;
-  $("session-label").textContent = S.mode === "verbs" ? `${irrItems().length} Verben im Training` : S.mode === "pics" ? `${picAll().length} Wörter mit Bild` : S.mode === "daily" ? `16 gemischte Aufgaben${userStats.dailyDone === dayStamp() ? " · ✅ heute erledigt" : ""}` : S.mode === "book" ? `${(userStats.book || []).length} Aufgaben im Fehlerheft` : S.mode === "path" ? `${A12_PATH.length} Lektionen: ${A12_PATH.filter((l) => l.lv === "A1").length} × A1, ${A12_PATH.filter((l) => l.lv === "A2").length} × A2` : S.mode === "builder" ? `${A12_BUILDER.length} A1/A2 Sätze zum Bauen` : S.mode === "numbers" ? "Uhrzeit · Preise · Datum · Zahlen · Telefon" : S.mode === "firststeps" ? "Alphabet · Buchstabieren · Laute th/w/v/r · Zahlen" : S.mode === "opposites" ? `${A12_OPPOSITES.length} Gegenteile · ${A12_PLURALS.length} Plurale` : S.mode === "ministories" ? `${A12_STORIES.length} kurze Hörgeschichten (A1/A2)` : S.mode === "phrases" ? "A1/A2 Alltag · Aussprache · Service Desk" : S.mode === "dialog" ? `${A12_DIALOGS.length} Alltag · ${DIALOGS.length} Service Desk` : S.mode === "tenses" ? `${tenseItems().length} Aufgaben` : S.mode === "errors" ? `${errItems().length} Sätze mit Fehler` : S.mode === "satzbau" ? `${SB_ITEMS.length} Sätze · S-V-O · Ort vor Zeit · Fragen · 4 Zeiten` : S.mode === "pronouns" ? `${PRON_ROWS.length} Pronomen-Reihen · je 5 Formen` : S.mode === "grammar" ? "" : `${rubricName(S.rubric)} · ${S.pool.length} Wörter`;
+  $("session-label").textContent = S.mode === "verbs" ? `${irrItems().length} Verben im Training` : S.mode === "pics" ? `${picAll().length} Wörter mit Bild` : S.mode === "daily" ? `16 gemischte Aufgaben${userStats.dailyDone === dayStamp() ? " · ✅ heute erledigt" : ""}` : S.mode === "book" ? `${(userStats.book || []).length} Aufgaben im Fehlerheft` : S.mode === "path" ? `${A12_PATH.length} Lektionen: ${A12_PATH.filter((l) => l.lv === "A1").length} × A1, ${A12_PATH.filter((l) => l.lv === "A2").length} × A2` : S.a1Satz ? `⭐ A1-Grundlagen · ${S.a1Satz.items.length} ${S.a1Satz.items.length === 1 ? "Satz" : "Sätze"}` : S.mode === "builder" ? `${A12_BUILDER.length} A1/A2 Sätze zum Bauen` : S.mode === "numbers" ? "Uhrzeit · Preise · Datum · Zahlen · Telefon" : S.mode === "firststeps" ? "Alphabet · Buchstabieren · Laute th/w/v/r · Zahlen" : S.mode === "opposites" ? `${A12_OPPOSITES.length} Gegenteile · ${A12_PLURALS.length} Plurale` : S.mode === "ministories" ? `${A12_STORIES.length} kurze Hörgeschichten (A1/A2)` : S.mode === "phrases" ? "A1/A2 Alltag · Aussprache · Service Desk" : S.mode === "dialog" ? `${A12_DIALOGS.length} Alltag · ${DIALOGS.length} Service Desk` : S.mode === "tenses" ? `${tenseItems().length} Aufgaben` : S.mode === "errors" ? `${errItems().length} Sätze mit Fehler` : S.mode === "satzbau" ? `${SB_ITEMS.length} Sätze · S-V-O · Ort vor Zeit · Fragen · 4 Zeiten` : S.mode === "pronouns" ? `${PRON_ROWS.length} Pronomen-Reihen · je 5 Formen` : S.mode === "grammar" ? "" : `${rubricName(S.rubric)} · ${S.pool.length} Wörter`;
   if(S.rubric==='frontoffice' && ['cards','quiz','listen','write','match','dictate'].includes(S.mode))$('session-label').textContent='B1 · Beispiel · '+(officePart<0?'Alle Bereiche':officeGroups[officePart].title)+' · '+S.pool.length+' Lernpaare'
   RENDER[S.mode]();
 }
@@ -5944,7 +6018,7 @@ function sides(p, dir = direction()) {
 /* ---------- Antworten prüfen ---------- */
 const UK = { neighbor: "neighbour", color: "colour", favorite: "favourite", neighborhood: "neighbourhood", theater: "theatre", center: "centre", meter: "metre", liter: "litre", kilometer: "kilometre", centimeter: "centimetre", gray: "grey", pajamas: "pyjamas", organize: "organise", analyze: "analyse", behavior: "behaviour", honor: "honour", humor: "humour", rumor: "rumour", flavor: "flavour", jewelry: "jewellery", defense: "defence", criticize: "criticise", apologize: "apologise", summarize: "summarise", recognize: "recognise", yogurt: "yoghurt", tire: "tyre", aluminum: "aluminium", mustache: "moustache", "driver's license": "driving licence", endeavor: "endeavour", armor: "armour", practice: "practise", digitalization: "digitalisation", jeweler: "jeweller", traveler: "traveller", artifact: "artefact", enrollment: "enrolment", installment: "instalment", fiber: "fibre", diarrhea: "diarrhoea", advisor: "adviser", judgment: "judgement", civilization: "civilisation", scrutinize: "scrutinise" };
 const UK_RE = Object.entries(UK).map(([us, uk]) => [new RegExp(`\\b${us}\\b`), uk]);
-const normalize = (s) => String(s || "").toLowerCase().replace(/[’‘`´]/g, "'").replace(/\.\.\./g, " ").replace(/[.!?,;:"„“]/g, " ").replace(/-/g, " ").replace(/\s+/g, " ").trim();
+const normalize = (s) => String(s || "").toLowerCase().replace(/[’‘`´]/g, "'").replace(/\.\.\.|…/g, " ").replace(/[.!?,;:"„“]/g, " ").replace(/-/g, " ").replace(/\s+/g, " ").trim();
 function variants(text, lang) {
   const out = new Set();
   const add = (v) => {
@@ -6111,11 +6185,11 @@ function finish(extra = "") {
   const a = $("end-actions");
   if (vtEinfach()) { /* nur ein Weg weiter: der nächste Schritt von heute */
     if (S.planStep === "sent") { vtPlan().sent = true; save.stats(); }
-    a.append(btn(vtWeiterText(), vtWeiter, "duo-btn-primary py-3")); if (vtListen.rubrik(S.rubric) && !S.planStep) vtListeWeiter(a); if (S.rubric === "a1_wichtig") { if (!S.a1Test) a.appendChild(btn("Neue Runde", () => startSession(S.rubric), "duo-btn-secondary py-3")); a1Ende(a); } vtRefreshPlanBar(); return;
+    a.append(btn(vtWeiterText(), vtWeiter, "duo-btn-primary py-3")); if (vtListen.rubrik(S.rubric) && !S.planStep) vtListeWeiter(a); if (S.rubric === "a1_wichtig") { if (!S.a1Test && !S.a1Satz) a.appendChild(btn("Neue Runde", () => startSession(S.rubric), "duo-btn-secondary py-3")); a1Ende(a); } vtRefreshPlanBar(); return;
   }
   const isRubricMode = RUBRIC_MODES.has(S.mode);
   if (wrong.length && isRubricMode) a.appendChild(btn("🔥 Nur die Fehler wiederholen", () => { S.pool = wrong; restartMode(); }, "duo-btn-secondary py-3"));
-  if (!S.a1Test) a.appendChild(btn("Neue Runde", () => isRubricMode ? startSession(S.rubric) : restartMode(), "duo-btn-primary py-3"));
+  if (!S.a1Test && !S.a1Satz) a.appendChild(btn("Neue Runde", () => isRubricMode ? startSession(S.rubric) : restartMode(), "duo-btn-primary py-3"));
   if (S.rubric === "a1_wichtig") a1Ende(a);
   if (isRubricMode && BY_ID[S.rubric]) {
     const avail = userStats.beginnerMode ? RUBRICS.filter((r) => r.level === "A1" || r.level === "A2") : RUBRICS;
@@ -7907,29 +7981,31 @@ const A12_BUILDER = [
 ];
 let bldLevel = "all";
 function renderBuilder() {
-  if (!S.queue._bld || S.queue._blv !== bldLevel) {
+  if (S.a1Satz) { if (!S.queue._a1) { S.queue = Object.assign(S.a1Satz.items.map((x) => [x.en, x.de, "", "", x]), { _a1: true }); S.idx = 0; S.rq = null; } }
+  else if (!S.queue._bld || S.queue._blv !== bldLevel) {
     const src = A12_BUILDER.filter((x) => bldLevel === "all" || x[2] === bldLevel);
     S.queue = Object.assign(shuffle(src).slice(0, userStats.size || 20), { _bld: true, _blv: bldLevel });
     S.idx = 0;
   }
   const item = current();
-  if (!item) return finish();
-  const [en, de, lv, tag] = item;
+  if (!item) return finish(S.a1Satz ? a1SatzEnde() : "");
+  const [en, de, lv, tag, eig] = item;
   const words = en.split(" ");
   let bank = shuffle(words.map((w, i) => ({ w, i })));
   if (words.length > 1 && bank.map((x) => x.w).join(" ") === en) bank.push(bank.shift());
   const placed = [];
   el(`<div class="panel space-y-2">
       <div id="bld-lv" class="flex justify-center gap-1.5"></div>
-      <div class="muted">${esc(lv)} · ${esc(tag)} · Setze den englischen Satz zusammen</div>
-      <div class="big">${esc(de)}</div>
+      <div class="muted">${eig ? "" : `${esc(lv)} · ${esc(tag)} · `}Setze den englischen Satz zusammen</div>
+      <div class="big">${esc(de)}</div>${eig && eig.neu ? `<div class="text-[#ffc800] font-black" id="bld-neu">🌱 Neu für dich: ${esc(eig.neu.de)} = ${esc(eig.neu.en)}</div>` : ""}
       <div class="flex justify-center gap-2"><button id="bld-hear" type="button" class="chip">🔊 Anhören</button><button id="bld-slow" type="button" class="chip">🐢 Langsam</button></div>
     </div>
     <div id="bld-line" class="irr-slot flex-wrap gap-1.5" style="min-height:68px;justify-content:flex-start;padding:10px"></div>
     <div id="bld-bank" class="flex flex-wrap justify-center gap-2"></div>
     <div id="fb"></div>
     <div id="bld-acts" class="grid grid-cols-3 gap-2"></div>`);
-  [["all", "Alle (A1/A2)"], ["A1", "🟢 Nur A1"], ["A2", "🔵 Nur A2"]].forEach(([k, lbl]) =>
+  if (eig) $("bld-lv").remove(); /* eigene Sätze: keine Wahl der Stufe */
+  else [["all", "Alle (A1/A2)"], ["A1", "🟢 Nur A1"], ["A2", "🔵 Nur A2"]].forEach(([k, lbl]) =>
     $("bld-lv").appendChild(btn(lbl, () => { bldLevel = k; S.queue._bld = false; restartMode(); }, "irr-chip" + (bldLevel === k ? " on" : "")))
   );
   $("bld-hear").addEventListener("click", () => { speech.unlock(); say(en, "en", true); });
@@ -7961,8 +8037,11 @@ function renderBuilder() {
     const ok = placed.map((x) => x.w).join(" ") === en;
     $("bld-line").className = "irr-slot flex-wrap gap-1.5 " + (ok ? "right" : "wrong");
     $("fb").innerHTML = `<div class="${ok ? "ok" : "bad"}">${ok ? "✅ Perfekt gebaut!" : "❌ Richtig:"} „${esc(en)}“</div>`;
-    $("bld-acts").innerHTML = "";
-    judge(null, ok, 10);
+    $("bld-acts").innerHTML = $("bld-bank").innerHTML = ""; /* keine leere Fläche: „Weiter“ bleibt am Handy sichtbar */
+    if (eig && eig.p) { vtPlan().satz = true; S.credit = "recog"; } /* Satz des Tages: Karte zählt als erkannt, geschrieben wird sie beim Wiederholen */
+    else if (eig && ok) { const f = a1SatzFertig(); if (!f.has(en)) { userStats.a1Saetze = [...f, en]; save.stats(); } }
+    judge((eig && eig.p) || null, ok, 10);
+    if (eig && !ok && !eig.nochmal) S.queue.push([en, de, "", "", { ...eig, nochmal: true }]); /* falsch gebaute Sätze kommen am Ende noch einmal */
     say(en, "en");
     if (ok) next(renderBuilder, 1500); else nextButton(renderBuilder);
   };
@@ -9122,9 +9201,14 @@ function toast(msg) {
   toast.timer = setTimeout(() => t.classList.add("opacity-0"), 2600);
 }
 
-function openCoach() {
-  let srcKey = "pool", pauseMs = 2500, repeatEn = 1;
+function openCoach(quelle) {
+  let srcKey = quelle === "a1" ? "a1" : "pool", pauseMs = 2500, repeatEn = 1;
+  /* A1-Grundlagen der Reihe nach mit dem einfachen Deutsch; der Beispielsatz wird über die Karte gesucht */
+  const a1Karten = (nur) => { const idx = vtPairIndex(); return A1_WICHTIG.filter((w) => idx.has(w.id) && !vtPaused(idx.get(w.id)) && (!nur || nur(srsMap[w.id]))).map((w) => ({ ...a1Wort(w.id), ex: exampleFor(idx.get(w.id)) })); };
+  const a1Stelle = () => (srcKey === "a1" && Number.isInteger(userStats.a1Hoer) && userStats.a1Hoer > 0 && userStats.a1Hoer < list.length ? userStats.a1Hoer : 0);
   const pickList = () => {
+    if (srcKey === "a1blass") { const l = a1Karten((r) => r && r.level >= 1 && !a1Fest(r)); if (l.length) return l; toast("Gerade ist kein Stein blass. Du hörst alle A1-Grundlagen."); srcKey = "a1"; if ($("c-src")) $("c-src").value = "a1"; }
+    if (srcKey === "a1") return a1Karten();
     const frei = (l) => l.filter((p) => !vtPaused(p)), all = frei(combined());
     if (srcKey === "due") { const l = all.filter(isDue); if (l.length) return shuffle(l); }
     if (srcKey === "weak") { const l = all.filter(isWeak); if (l.length) return shuffle(l); }
@@ -9132,19 +9216,22 @@ function openCoach() {
     const pool = frei(S.pool); return pool.length ? pool : frei(ALL).slice(0, 20);
   };
   let list = pickList();
-  openModal("", `<div class="co-card"><div class="co-pill" id="c-phase">Bereit zum Starten</div><div class="co-de" id="c-de"></div><div class="co-en" id="c-en"></div><div class="co-count" id="c-count"></div></div>
+  openModal("", `<div class="co-card"><div class="co-pill" id="c-phase">Bereit zum Starten</div><div class="co-de" id="c-de"></div><div class="co-en" id="c-en"></div><div class="muted" id="c-satz" hidden></div><div class="co-count" id="c-count"></div></div>
     <div class="co-opts">
-      <select id="c-src" class="select" aria-label="Wortquelle"><option value="pool">Aktuelle Runde</option><option value="due">⏰ Nur fällige</option><option value="weak">🔥 Nur schwache</option><option value="fav">⭐ Favoriten</option></select>
+      <select id="c-src" class="select" aria-label="Wortquelle"><option value="pool">Aktuelle Runde</option><option value="due">⏰ Nur fällige</option><option value="weak">🔥 Nur schwache</option><option value="fav">⭐ Favoriten</option><option value="a1">🏠 A1-Grundlagen</option><option value="a1blass">🏠 Nur blasse Steine</option></select>
       <select id="c-pause" class="select" aria-label="Sprechpause"><option value="1500">Pause 1,5s</option><option value="2500" selected>Pause 2,5s</option><option value="4000">Pause 4,0s</option></select>
-      <select id="c-rep" class="select" aria-label="Englisch Wiederholung"><option value="1" selected>EN 1×</option><option value="2">EN 2× (2. langsam)</option></select>
+      <select id="c-rep" class="select" aria-label="Englisch Wiederholung"><option value="1" selected>EN 1×</option><option value="2">EN 2× (2. langsam)</option><option value="3">EN + Beispielsatz</option></select>
     </div>
     <p class="co-flow" id="c-flow">Kopfhörer- & Sperrbildschirm-Tasten aktiv (MediaSession) · Bildschirm bleibt wach.</p>
     <div id="c-ctl" class="co-ctl"></div>`);
   const box = $("modal").firstElementChild;
   box.classList.add("co-box");
   $("modal-title").innerHTML = `<span class="co-head"><span class="text-xl">🎧</span><span>Unterwegs-Audio-Player<small id="c-rubric"></small></span></span>`;
-  $("c-rubric").textContent = $("rubric-current").textContent;
-  let i = 0, playing = false, seq = 0, timer = null, playBtn = null, wakeLock = null;
+  const woher = () => { $("c-rubric").textContent = srcKey === "a1" ? "A1-Grundlagen" : srcKey === "a1blass" ? "A1-Haus: blasse Steine" : $("rubric-current").textContent; };
+  $("c-src").value = srcKey; woher();
+  /* „sie (eine Frau)“ und „auf / an“ so vorlesen, dass man alles versteht */
+  const klang = (x) => String(x).replace(/\s*\(([^)]*)\)/g, ", $1").replace(/\s*\/\s*/g, ", ");
+  let i = a1Stelle(), playing = false, seq = 0, timer = null, playBtn = null, wakeLock = null;
   const setWake = async (on) => {
     try {
       if (on && "wakeLock" in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request("screen");
@@ -9155,7 +9242,7 @@ function openCoach() {
     try {
       if (!("mediaSession" in navigator)) return;
       const item = list[i] || { de: "VokabelTrainer", en: "" };
-      navigator.mediaSession.metadata = new MediaMetadata({ title: `${item.de} → ${item.en}`, artist: "VokabelTrainer PRO", album: $("rubric-current").textContent });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: `${item.de} → ${item.en}`, artist: "VokabelTrainer PRO", album: $("c-rubric") ? $("c-rubric").textContent : "" });
       navigator.mediaSession.playbackState = playing ? "playing" : "paused";
       navigator.mediaSession.setActionHandler("play", () => { if (!playing) toggle(); });
       navigator.mediaSession.setActionHandler("pause", () => { if (playing) toggle(); });
@@ -9170,6 +9257,8 @@ function openCoach() {
     $("c-de").textContent = list[i].de;
     $("c-en").textContent = list[i].en;
     $("c-count").textContent = `Wort ${i + 1} / ${list.length}`;
+    $("c-satz").hidden = true;
+    if (srcKey === "a1" && userStats.a1Hoer !== i) { userStats.a1Hoer = i; save.stats(); } /* beim nächsten Mal hier weiter */
     syncMedia();
   };
   const halt = () => { seq += 1; clearTimeout(timer); speech.stop(); };
@@ -9180,7 +9269,7 @@ function openCoach() {
     const talk = (text, lang, rate, fn) => speech.speak(text, { lang, force: true, rate, fromUserGesture: true, onDone: () => { if (live()) fn(); } });
     show();
     phase("🇩🇪 Deutsch wird vorgelesen…");
-    talk(list[i].de, "de", null, () => {
+    talk(srcKey.startsWith("a1") ? klang(list[i].de) : list[i].de, "de", null, () => {
       phase(`💭 Nachsprechen (${(pauseMs/1000).toFixed(1).replace(".", ",")}s)…`);
       wait(pauseMs, () => {
         phase("🇬🇧 Englisch wird vorgelesen…");
@@ -9188,6 +9277,9 @@ function openCoach() {
           const finishWord = () => { phase("⏭ Nächstes Wort…"); wait(1300, () => { i = (i + 1) % list.length; cycle(); }); };
           if (repeatEn === 2) {
             wait(650, () => { phase("🐢 Englisch langsam…"); talk(list[i].en, "en", 0.68, finishWord); });
+          } else if (repeatEn === 3) {
+            const ex = list[i].ex || (srcKey.startsWith("a1") ? null : exampleFor(list[i])); if (!ex) return finishWord();
+            wait(650, () => { phase("💬 Beispielsatz…"); $("c-satz").innerHTML = `${esc(ex.en)}<br>${esc(ex.de)}`; $("c-satz").hidden = false; talk(ex.en, "en", null, finishWord); });
           } else finishWord();
         });
       });
@@ -9200,7 +9292,7 @@ function openCoach() {
     halt(); setWake(playing); syncMedia();
     if (playing) cycle(); else phase("Pausiert");
   };
-  $("c-src").addEventListener("change", (e) => { srcKey = e.target.value; halt(); list = pickList(); i = 0; show(); if (playing) cycle(); });
+  $("c-src").addEventListener("change", (e) => { srcKey = e.target.value; halt(); list = pickList(); i = a1Stelle(); woher(); show(); if (playing) cycle(); });
   $("c-pause").addEventListener("change", (e) => { pauseMs = Number(e.target.value); });
   $("c-rep").addEventListener("change", (e) => { repeatEn = Number(e.target.value); });
   playBtn = btn("▶ Starten", toggle, "duo-btn-primary px-7 py-3.5 text-sm");
@@ -10948,6 +11040,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-28", "A1-Haus: 💬 Sätze bauen, in denen nur deine Wörter vorkommen, und 🎧 die 500 A1-Grundlagen unterwegs hören, auch mit Beispielsatz. Der Tagesplan bringt jetzt auch Fragewörter wie „what?“ und jeden Tag einen ganzen Satz."],
   ["2026-12-27", "A1-Grundlagen: Der Tagesplan bringt neue Wörter zuerst aus deinen 500. Im A1-Haus: blasser Stein = erkannt, kräftiger = selbst gewusst. Neu im Dach: 🏁 A1-Test mit 40 Fragen und Ergebnis je Thema. Dazu 22 wichtigere Paare."],
   ["2026-12-27", "Übung „Paare“: Der Knopf „⭐ A1 · 500“ hat jetzt die 500 wichtigsten Paare für Anfänger, auch kurze Sätze. Kleine Schalter wechseln das Thema, „Meine Fehler“ übt nur deine Fehler. Und mit jedem Paar wächst dein A1-Haus 🏠."],
   ["2026-12-27", "Neu in „Paare“: Mit „⭐ A1-Wörter“ übst du die 64 wichtigsten kleinen Wörter wie they, are, their. Die wichtigsten kommen zuerst, das Deutsche ist einfacher geschrieben. Noch ein Tipp bringt dich zurück zu deinem Thema."],
@@ -11368,7 +11461,7 @@ function bind() {
   const syncCopyFix = () => { const b = $("btn-copyfix"); if (b) { const on = userStats.copyAfterError !== false; b.textContent = `✍️ Abtippen: ${on ? "an" : "aus"}`; b.setAttribute("aria-pressed", String(on)); } };
   syncCopyFix();
   if ($("btn-copyfix")) $("btn-copyfix").addEventListener("click", () => { userStats.copyAfterError = userStats.copyAfterError === false; save.stats(); syncCopyFix(); toast(userStats.copyAfterError ? "✍️ Nach einem Fehler tippst du die Lösung einmal ab." : "Abtippen nach Fehlern ist aus."); });
-  $("btn-coach").addEventListener("click", openCoach);
+  $("btn-coach").addEventListener("click", () => openCoach());
   $("btn-contact").addEventListener("click", openContact);
   $("btn-dict").addEventListener("click", () => openDictionary());
   $("btn-stats").addEventListener("click", openStats);

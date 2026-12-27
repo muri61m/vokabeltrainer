@@ -531,7 +531,7 @@ await step("Heute", async () => {
     vtSchRunde(0); o.leisteWeg = !v("#vt-upd-done"); closeModal(); document.getElementById("vt-upd-done").remove();
     const d = () => document.getElementById("heute-danach").textContent; vtHeute(); o.danach = /Lückensätze/.test(d());
     userStats.schalterTag = dayStamp(); vtHeute(); o.nurWoerter = /neue Wörter/.test(document.querySelector("#heute h1").textContent) && /Danach heute: .*Lückensätze/.test(d());
-    const srs = srsMap; srsMap = { [makePairId(ALL[0])]: { level: 1, nextDue: Date.now() - 1000, errors: 0 } }; vtHeute(); o.einzahl = document.querySelector("#heute h1").textContent === "1 fälliges Wort" && /Dieses Wort/.test(document.getElementById("heute").textContent) && /neue Wörter, Lückensätze/.test(d()); srsMap = srs;
+    const srs = srsMap; srsMap = { [makePairId(ALL[0])]: { level: 1, nextDue: Date.now() - 1000, errors: 0 } }; vtHeute(); o.einzahl = document.querySelector("#heute h1").textContent === "1 fälliges Wort" && /Dieses Wort/.test(document.getElementById("heute").textContent) && /neue Wörter, 1 neuer Satz, Lückensätze/.test(d()); srsMap = srs;
     userStats = JSON.parse(alt); userStats.schalter = {}; for (const r of VT_SCH_RUNDEN.slice(0, 3)) for (const e of r.x) userStats.schalter[e.id] = { b: 2, on: vtSchTag() + 2 }; delete userStats.schalterTag; delete userStats.schalterVor; vtHeute(); o.woche = !vtWocheDran() && (/Wochen-Check/.test(d()) || Boolean(vtWocheLetzter()));
     userStats = JSON.parse(alt); vtHeute(); vtHeuteStart(vtHeuteNaechster()); const offen = v("#modal"); history.back(); await w(300); o.zurueck = offen && !v("#modal") && v("#heute") && v("#app-nav");
     startSession("unlearned_only", vtNewCandidates(2), "new"); vtZurueckMerken(); openModal("Test", "x"); history.back(); await w(300); const nochDa = !v("#modal") && v("#stage") && !v("#heute"); history.back(); await w(300); o.zurueckZweimal = nochDa && v("#heute");
@@ -723,6 +723,37 @@ await step("Heute", async () => {
     paareZu(); leer(); Object.assign(srsMap, JSON.parse(srs)); save.srs(); userStats = JSON.parse(alt); save.stats(); speech.speak = sprich; S.mode = modus; S.level = stufe; vtAnsicht(ansicht); vtOrderCache = null; startSession(rubrik); vtHeute(); return o;
   });
   check(Object.values(grund).every(Boolean), "A1-Grundlagen: Tagesplan zuerst aus der Liste, blasse und kräftige Steine, A1-Test je Thema", JSON.stringify(grund));
+  const saetze = await page.evaluate(() => {
+    const o = {}, leer = () => { for (const k of Object.keys(srsMap)) delete srsMap[k]; }, kann = (l, n) => l.slice(0, n).forEach((id) => { srsMap[id] = { level: 1, errors: 0, wrong: 0, act: 0, nextDue: Date.now() + 9e8 }; });
+    const ids = A1_WICHTIG.map((x) => x.id), idx = vtPairIndex(), knopf = (r, wo = "#stage") => [...document.querySelectorAll(wo + " button")].find((b) => b.offsetParent && r.test(b.textContent)), stats = JSON.stringify(userStats), sprich = speech.speak, stufe = S.level, srs = JSON.stringify(srsMap), modus = S.mode, rubrik = S.rubric, ansicht = vtEinfach() ? "einfach" : "alle"; speech.speak = () => {}; vtAnsicht("alle");
+    const bauen = (gut) => { const en = S.queue[S.idx][0].split(" "); (gut ? en : [...en].reverse()).forEach((w) => [...document.querySelectorAll("#bld-bank button")].find((b) => b.textContent === w && b.style.visibility !== "hidden").click()); knopf(/^Prüfen/).click(); };
+    const weiter = () => { TimerManager.clearAll(); S.idx += 1; S.locked = false; renderBuilder(); };
+    leer(); userStats.a1Saetze = []; userStats.plan = null; userStats.size = 10; userStats.newPerDay = 5; S.level = "alle";
+    // Sätze: genug da, jeder nur aus Wörtern der Liste, nie einer mit anderer Bedeutung
+    const alle = a1SatzAlle(), drin = new Set(ids); o.menge = alle.length >= 250; o.nurListe = alle.every((s) => s.braucht.length && s.braucht.flat().every((id) => drin.has(id)) && s.de.trim()); o.keineFalschen = !alle.some((s) => /leaves are|a spring|have a cold/.test(s.en));
+    o.anfang = !a1SatzRunde().length; openA1Haus(); o.anfangKnopf = !knopf(/^💬/, "#modal-body") && Boolean(knopf(/Hören/, "#modal-body")) && /20 erkannten Paaren/.test($("modal-body").textContent); closeModal();
+    kann(ids, 40); const s40 = a1SatzStand(), r40 = a1SatzRunde(); o.neuesWort = r40.length === 5 && r40.filter((s) => s.neu).every((s) => s.neu.de && s.neu.en && !srsMap[s.braucht.flat().find((id) => A1_TEXT.get(id).de === s.neu.de)]) && s40.frei.length + r40.filter((s) => s.neu).length >= 5;
+    kann(ids, 200); const s200 = a1SatzStand(); o.waechst = s200.frei.length > s40.frei.length + 20 && s200.frei.every((s) => s.braucht.every((b) => b.some((id) => srsMap[id])));
+    // Runde aus dem Haus: falsch gebaut kommt noch einmal, richtig gebaut wird gemerkt, der Lernstand der Wörter bleibt
+    const vor = JSON.stringify(srsMap); openA1Haus(); knopf(/\d+ Sätze/, "#modal-body").click(); o.runde = S.mode === "builder" && S.queue.length === 10 && !$("bld-lv") && $("mode-title").textContent === "A1-Sätze bauen";
+    { const r = $("stage").getBoundingClientRect(); o.oben = r.top >= 0 && r.top < innerHeight * 0.6; }
+    const erster = S.queue[0][0]; bauen(false); o.falsch = /Richtig/.test($("fb").textContent) && S.queue.length === 11 && S.queue[10][0] === erster && !userStats.a1Saetze.length; weiter(); bauen(true); o.richtig = /Perfekt/.test($("fb").textContent) && userStats.a1Saetze.length === 1; weiter();
+    while (S.idx < S.queue.length) { bauen(true); weiter(); } o.gemerkt = userStats.a1Saetze.length === 10 && JSON.stringify(srsMap) === vor && /10 von \d+ freien/.test($("stage").textContent);
+    knopf(/Nächste Sätze/).click(); o.andere = S.queue.length === 10 && S.queue.every((x) => !userStats.a1Saetze.includes(x[0]));
+    userStats.a1Saetze = "<b>"; o.kaputt = a1SatzRunde().length === 10; userStats.a1Saetze = [];
+    S.mode = "builder"; restartMode(); o.normal = !S.a1Satz && Boolean($("bld-lv")) && S.queue[0].length === 4;
+    // Tagesplan: Fragewörter sind neue Wörter; nach den neuen Wörtern ein ganzer Satz, jeden Tag ein anderer
+    leer(); vtOrderCache = null; const reihe = new Set(vtNewOrder().map(makePairId)), fw = ids.filter((id) => a1FrageWort(idx.get(id))); o.frage = fw.length >= 7 && fw.every((id) => reihe.has(id)); o.ganz = ids.every((id) => reihe.has(id) || vtIsPhrase(idx.get(id)));
+    const pl = vtPlan(); pl.fresh = vtNewOrder().slice(0, 5).map(makePairId); kann(pl.fresh, 5); pl.sent = true; const st = vtPlanState(), p = a1SatzHeute(); o.schritt = st.step === "satz" && st.label === "1 neuer Satz";
+    vtPlanNext(); o.zeigen = $("modal-body").textContent.includes(p.en) && /ganzer Satz/.test($("modal-body").textContent); knopf(/Bauen/, "#modal-body").click(); o.planRunde = S.planStep === "satz" && S.queue.length === 1 && $("mode-title").textContent === "Satz des Tages";
+    bauen(true); const r = srsMap[makePairId(p)]; o.karte = Boolean(r) && r.level >= 1 && !r.act; weiter(); o.fertig = vtPlanState().step === "done" && Boolean($("vt-plan-next")); const morgen = a1SatzHeute(); o.naechster = Boolean(morgen) && morgen !== p; userStats.newPerDay = 0; userStats.plan = null; o.aus = vtPlanState().step !== "satz"; userStats.newPerDay = 5;
+    o.punkte = ["hello my name is", "Hello, my name is...", "Hello, my name is …"].every((e) => isCorrectAnswer(e, ALL.find((q) => q.en === "Hello, my name is …"), "de-en")) && !isCorrectAnswer("hello my name", ALL.find((q) => q.en === "Hello, my name is …"), "de-en");
+    // Unterwegs hören: der Reihe nach, mit Beispielsatz, merkt sich die Stelle
+    const gesagt = []; speech.speak = (x, w) => { gesagt.push([x, w && w.lang]); }; delete userStats.a1Hoer; kann(ids, 30); openCoach("a1"); o.hoeren = $("c-src").value === "a1" && $("c-count").textContent === "Wort 1 / 500" && $("c-en").textContent === "I"; [...document.querySelectorAll("#c-ctl button")][2].click(); [...document.querySelectorAll("#c-ctl button")][2].click(); closeModal(); openCoach("a1"); o.stelle = $("c-count").textContent === "Wort 3 / 500"; knopf(/Starten/, "#c-ctl").click(); o.sagt = gesagt.length === 1 && gesagt[0][1] === "de" && !/[()/]/.test(gesagt[0][0]);
+    const wahl = (v) => { $("c-src").value = v; $("c-src").dispatchEvent(new Event("change")); }; wahl("a1blass"); o.blasse = /\/ (2\d|3\d)$/.test($("c-count").textContent); closeModal(); leer(); openCoach(); o.wieFrueher = $("c-src").value === "pool"; wahl("a1blass"); o.keinBlasser = $("c-src").value === "a1" && /500$/.test($("c-count").textContent); closeModal();
+    paareZu(); leer(); Object.assign(srsMap, JSON.parse(srs)); save.srs(); userStats = JSON.parse(stats); save.stats(); speech.speak = sprich; S.mode = modus; S.level = stufe; vtAnsicht(ansicht); vtOrderCache = null; startSession(rubrik); vtHeute(); return o;
+  }).catch((e) => ({ fehler: !1, text: e.message.slice(0, 300) }));
+  check(Object.values(saetze).every(Boolean) && !("fehler" in saetze), "A1-Sätze aus bekannten Wörtern, Satz des Tages im Tagesplan, A1-Grundlagen unterwegs hören", JSON.stringify(saetze));
   check(paare.dark === "neutral blau rotrot grüngrün blass" && paare.light === paare.dark, "Paare: blau, rot, grün und blass in beiden Designs", JSON.stringify(paare));
   check(await noHScroll(page), "„Heute“ passt in die Breite");
   check(!errors.length, "„Heute“ ohne Skriptfehler", errors.join("; ").slice(0, 300));
