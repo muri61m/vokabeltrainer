@@ -701,7 +701,14 @@ body.paare-voll .pw-lang{display:none}
 .a1-klein.on{color:#f1f7fb;font-weight:800}
 .a1-klein.on::before{background:var(--f)!important;opacity:.38!important}
 .a1-heim{font-size:17px;padding:0 6px}
-.a1-klein:focus-visible,.a1-stock:focus-visible,.a1-testknopf:focus-visible{outline:3px solid #49c0f8;outline-offset:-3px}
+.a1-stufe{font-size:12px;opacity:.85}
+.a1-wahlen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.a1-wahl{min-height:44px;padding:4px 8px;background:none;border:2px solid #37464f;border-radius:12px;color:#8aa0ab;font-size:14px;font-weight:700;cursor:pointer}
+.a1-wahl small{font-weight:600;opacity:.8;white-space:nowrap}
+.a1-wahl.on{color:#ffc800;border-color:#ffc800}
+[data-theme="light"] .a1-wahl{color:#5b6b73;border-color:#d5dadd}
+[data-theme="light"] .a1-wahl.on{color:#7a5200;border-color:#c98a00;background:#fff3cc}
+.a1-wahl:focus-visible,.a1-klein:focus-visible,.a1-stock:focus-visible,.a1-testknopf:focus-visible{outline:3px solid #49c0f8;outline-offset:-3px}
 .a1-haus{width:100%;max-width:400px;margin:0 auto}
 .a1-dach{position:relative;height:56px;margin:0 -2px}
 .a1-dach svg{display:block;width:100%;height:100%}
@@ -3128,7 +3135,7 @@ const exampleFor = (p) => {
   return e ? { en: e[0], de: e[1] } : null;
 };
 const SMART = {
-  a1_wichtig: ["⭐", "A1-Grundlagen"], daily: ["🌟", "Tagesmix"], all_mixed: ["🌍", "Alle gemischt"], unlearned_only: ["🎯", "Noch ungelernt"], due: ["⏰", "Fällig zur Wiederholung"],
+  a1_wichtig: ["⭐", "A1-Grundlagen"], a2_wichtig: ["⭐", "A2-Grundlagen"], daily: ["🌟", "Tagesmix"], all_mixed: ["🌍", "Alle gemischt"], unlearned_only: ["🎯", "Noch ungelernt"], due: ["⏰", "Fällig zur Wiederholung"],
   mistakes_only: ["🔥", "Schwache Wörter"], favorites_only: ["⭐", "Favoriten"], custom_only: ["✏️", "Eigene Vokabeln"], examples: ["💬", "Mit Beispielsatz"]
 };
 /* A1-GRUNDLAGEN: 500 Paare (Wörter und kurze Sätze), die man als Anfänger braucht, die wichtigsten zuerst. Die Karten sind die vorhandenen
@@ -3637,147 +3644,664 @@ dezember::december|Dezember||z`.split("\n").map((z) => { const [id, de, en, t] =
 /* Themen der A1-Grundlagen: kleine Schalter in „Paare“ und Stockwerke im „A1-Haus“ (die erste Zeile ist unten: das Fundament) */
 const A1_THEMEN = [["g", "Kleine Wörter", "#ffc800"], ["v", "Verben", "#ff9600"], ["f", "Fragen", "#ff7a59"], ["s", "Sätze", "#ff86d0"], ["m", "Menschen", "#ce82ff"], ["z", "Zahlen & Zeit", "#8f9bff"], ["w", "Eigenschaften", "#49c0f8"], ["h", "Alltag", "#2fd1c5"], ["e", "Essen", "#93d333"], ["u", "Unterwegs", "#b5c94c"]];
 const A1_TEXT = new Map(A1_WICHTIG.map((w) => [w.id, w]));
-/* Text einer Karte in „Paare“: in der A1-Liste das einfachere Deutsch, sonst wie überall */
-const paareText = (p, side) => (S.mode === "match" && S.rubric === "a1_wichtig" && A1_TEXT.get(makePairId(p))?.[side]) || p[side];
+/* A2-GRUNDLAGEN: die nächsten 500 Paare nach den A1-Grundlagen, gleicher Aufbau, keine Karte doppelt. Thema „p“ zeigt die drei Formen unregelmäßiger Verben */
+const A2_WICHTIG = `reden / plaudern::to talk|reden||v
+ich brauche hilfe.::i need help.|Ich brauche Hilfe.||s
+vor (zeitlich)::ago|vor (zwei Tagen …)||g
+gleiche::same|gleich||w
+preis::price|Preis||e
+kinder::children|Kinder||m
+reise::trip|Reise||u
+arbeit::work|Arbeit||b
+garten::garden|Garten||h
+sein::be – was/were – been|sein – war – gewesen||p
+schauen::to look|schauen||v
+alles in ordnung?::are you ok?|Alles in Ordnung?||s
+seit::since|seit||g
+beschäftigt::busy|beschäftigt||w
+größe::size|Größe||e
+person::person|Person||m
+welt::world|Welt||u
+antworten::to answer|antworten||v
+büro::office|Büro||b
+gebäude::building|Gebäude||h
+haben::have – had – had|haben – hatte – gehabt||p
+ich bin mir nicht sicher::i'm not sure|Ich bin mir nicht sicher||s
+glauben::to believe|glauben||v
+während::during|während (während der Pause)||g
+voll::full|voll||w
+farbe::colour|Farbe||e
+leben::life|Leben||m
+stadt (kleinstadt)::town|Stadt (Kleinstadt)||u
+firma::company|Firma||b
+hoffen::to hope|hoffen||v
+treppe::stairs|Treppe||h
+ich habe keine zeit::i don't have time|Ich habe keine Zeit||s
+während (nebensatz)::while|während (ich schlafe)||g
+machen, tun::do – did – done|tun – tat – getan||p
+leer::empty|leer||w
+bargeld::cash|Bargeld||e
+sich entscheiden::to decide|sich entscheiden||v
+baby::baby|Baby||m
+dorf::village|Dorf||u
+was meinst du?::what do you think?|Was meinst du?||s
+kollege::colleague|Kollege||b
+wand::wall|Wand||h
+sich verändern::to change|sich verändern||v
+beide::both|beide||g
+hoch::high|hoch||w
+kreditkarte::credit card|Kreditkarte||e
+das klingt gut::that sounds good|Das klingt gut||s
+gehen, fahren::go – went – gone|gehen – ging – gegangen||p
+partner::partner|Partner||m
+ort / platz::place|Ort / Platz||u
+beginnen / anfangen::to begin|anfangen||v
+chef::boss|Chef||b
+nur / gerade::just|gerade eben / nur||g
+balkon::balcony|Balkon||h
+niedrig::low|niedrig||w
+münze::coin|Münze||e
+beenden::to finish|beenden||v
+was ist los?::what's wrong?|Was ist los?||s
+freund (partner)::boyfriend|fester Freund||m
+straße / landstraße::road|Straße / Landstraße||u
+jemals::ever|jemals||g
+besuchen::to visit|besuchen||v
+kommen::come – came – come|kommen – kam – gekommen||p
+kunde::customer|Kunde||b
+ich bin müde::i am tired|Ich bin müde||s
+stark::strong|stark||w
+kassenbon::receipt|Kassenbon||e
+dach::roof|Dach||h
+verreisen::to travel|reisen||v
+freundin::girlfriend|feste Freundin||m
+brücke::bridge|Brücke||u
+noch (nicht) / schon (in fragen)::yet|noch (nicht) / schon (in Fragen)||g
+ich habe hunger::i am hungry|Ich habe Hunger||s
+mitarbeiter::employee|Mitarbeiter||b
+schwach::weak|schwach||w
+rabatt::discount|Rabatt||e
+fliegen::to fly|fliegen||v
+sehen::see – saw – seen|sehen – sah – gesehen||p
+aufzug::lift|Aufzug||h
+tante::aunt|Tante||m
+ecke::corner|Ecke||u
+jemand::someone|jemand||g
+ich habe durst::i am thirsty|Ich habe Durst||s
+gewinnen::to win|gewinnen||v
+schwer (gewicht)::heavy|schwer (Gewicht)||w
+sonderangebot::special offer|Sonderangebot||e
+besprechung::meeting|Besprechung||b
+verlieren::to lose|verlieren||v
+erdgeschoss::ground floor|Erdgeschoss||h
+sagen::say – said – said|sagen – sagte – gesagt||p
+das gefällt mir::i like that|Das gefällt mir||s
+jeder::everyone|jeder (alle Leute)||g
+onkel::uncle|Onkel||m
+stadtplan / landkarte::map|Stadtplan / Landkarte||u
+sauber::clean|sauber||w
+kosten::to cost|kosten||e
+lachen::to laugh|lachen||v
+pause::break|Pause||b
+viel spaß::have fun|Viel Spaß||s
+niemand::no one|niemand||g
+miete::rent|Miete||h
+weinen::to cry|weinen||v
+cousin / cousine::cousin|Cousin / Cousine||m
+bushaltestelle::bus stop|Bushaltestelle||u
+bekommen, erhalten::get – got – got/gotten|bekommen – bekam – bekommen||p
+schmutzig::dirty|schmutzig||w
+sparen::to save|sparen||e
+bis bald::see you soon|Bis bald||s
+gehalt::salary|Gehalt||b
+lächeln::to smile|lächeln||v
+irgendetwas::anything|irgendetwas||g
+vermieter::landlord|Vermieter||h
+großeltern::grandparents|Großeltern||m
+ampel::traffic lights|Ampel||u
+geöffnet::open|geöffnet||w
+ausgeben (geld)::to spend|ausgeben (Geld)||e
+tanzen::to dance|tanzen||v
+mach dir keine sorgen::don't worry|Mach dir keine Sorgen||s
+machen, tun::make – made – made|machen – machte – gemacht||p
+vertrag::contract|Vertrag||b
+ein paar::a few|ein paar||g
+singen::to sing|singen||v
+mir ist kalt::i am cold|Mir ist kalt||s
+geschwister::siblings|Geschwister||m
+geschlossen::closed|geschlossen||w
+möbel::furniture|Möbel||h
+bestellen::to order|bestellen||e
+eingang::entrance|Eingang||u
+wählen::to choose|auswählen||v
+weniger::less|weniger||g
+verdienen::to earn|verdienen||b
+nehmen::take – took – taken|nehmen – nahm – genommen||p
+wie wäre es mit ...?::how about ...?|Wie wäre es mit …?||s
+erklären::to explain|erklären||v
+laut::loud|laut||w
+speisekarte::menu|Speisekarte||e
+der nachbar::neighbour|Nachbar / Nachbarin||m
+ausgang::exit|Ausgang||u
+sofa::sofa|Sofa||h
+am meisten::most|am meisten||g
+üben::to practise|üben||v
+unterricht::lesson|Unterricht||b
+ich fühle mich nicht gut.::i don't feel well.|Ich fühle mich nicht gut.||s
+leise::quiet|leise||w
+die mahlzeit::meal|Mahlzeit||e
+geben::give – gave – given|geben – gab – gegeben||p
+gast::guest|Gast||m
+u-bahn::underground|U-Bahn||u
+wiederholen::to repeat|wiederholen||v
+regal::shelf|Regal||h
+sogar::even|sogar||g
+ich möchte einen termin vereinbaren.::i'd like to make an appointment.|Ich möchte einen Termin vereinbaren.||s
+hausaufgabe::homework|Hausaufgabe||b
+studieren::to study|studieren||v
+freundlich::friendly|freundlich||w
+getränk::drink|Getränk||e
+erwachsener::adult|Erwachsener||m
+straßenbahn::tram|Straßenbahn||u
+fast / beinahe::almost|fast / beinahe||g
+wo tut es weh?::where does it hurt?|Wo tut es weh?||s
+finden::find – found – found|finden – fand – gefunden||p
+lampe::lamp|Lampe||h
+planen::to plan|planen||v
+universität::university|Universität||b
+lustig::funny|lustig||w
+nachspeise::dessert|Nachspeise||e
+überprüfen::to check|überprüfen||v
+hier tut es weh.::it hurts here.|Hier tut es weh.||s
+ziemlich::quite|ziemlich||g
+liebe::love|Liebe||m
+taxi::taxi|Taxi||u
+kleiderschrank::wardrobe|Kleiderschrank||h
+(nach)denken, glauben::think – thought – thought|denken – dachte – gedacht||p
+behalten::to keep|behalten||v
+langweilig::boring|langweilig||w
+trinkgeld::tip|Trinkgeld||e
+kurs::course|Kurs||b
+haben sie etwas gegen kopfschmerzen?::have you got anything for a headache?|Haben Sie etwas gegen Kopfschmerzen?||s
+sonst / andere::else|sonst||g
+gefühl::feeling|Gefühl||m
+flug::flight|Flug||u
+tragen (kiste)::to carry|tragen (Kiste)||v
+spiegel::mirror|Spiegel||h
+gelangweilt::bored|gelangweilt||w
+kellner::waiter|Kellner||e
+nehmen sie die tabletten dreimal am tag.::take the tablets three times a day.|Nehmen Sie die Tabletten dreimal am Tag.||s
+zum beispiel::for example|zum Beispiel||g
+halten::to hold|halten||v
+kennen, wissen::know – knew – known|wissen – wusste – gewusst||p
+prüfung::exam|Prüfung||b
+körper::body|Körper||m
+bahnsteig::platform|Bahnsteig||u
+gute besserung!::get well soon!|Gute Besserung!||s
+fallen::to fall|fallen||v
+wütend::angry|wütend||w
+markt::market|Markt||e
+handtuch::towel|Handtuch||h
+also::so|also (deshalb)||g
+note (schule)::mark|Note (in der Schule)||b
+aufwachen::to wake up|aufwachen||v
+rücken::back|Rücken||m
+verspätung::delay|Verspätung||u
+erzählen::tell – told – told|erzählen – erzählte – erzählt||p
+entschuldigung, wie komme ich zum bahnhof?::excuse me, how do i get to the station?|Entschuldigung, wie komme ich zum Bahnhof?||s
+nervös::nervous|nervös||w
+bäckerei::bakery|Bäckerei||e
+endlich::finally|endlich||g
+aufstehen::to stand up|aufstehen (vom Stuhl)||v
+dusche::shower|Dusche||h
+fehler::mistake|Fehler||b
+gehen sie geradeaus.::go straight on.|Gehen Sie geradeaus.||s
+bauch::stomach|Bauch||m
+abfahrt::departure|Abfahrt||u
+sich setzen::to sit down|sich setzen||v
+aufgeregt::excited|aufgeregt||w
+einkaufszentrum::shopping centre|Einkaufszentrum||e
+essen::eat – ate – eaten|essen – aß – gegessen||p
+durch::through|durch||g
+biegen sie an der ampel links ab.::turn left at the traffic lights.|Biegen Sie an der Ampel links ab.||s
+seife::soap|Seife||h
+sich hinlegen::to lie down|sich hinlegen||v
+antwort::answer|Antwort||b
+herz::heart|Herz||m
+ankunft::arrival|Ankunft||u
+ängstlich (be afraid: angst haben)::afraid|ängstlich||w
+stück::piece|Stück||e
+gegen::against|gegen||g
+ins bett gehen::to go to bed|ins Bett gehen||v
+es ist auf der rechten seite.::it's on the right.|Es ist auf der rechten Seite.||s
+trinken::drink – drank – drunk|trinken – trank – getrunken||p
+zahnbürste::toothbrush|Zahnbürste||h
+beispiel::example|Beispiel||b
+frühstücken::to have breakfast|frühstücken||v
+zahn::tooth|Zahn||m
+koffer::suitcase|Koffer||u
+überrascht::surprised|überrascht||w
+salat::salad|Salat||e
+um ... herum::around|um … herum||g
+es ist gleich um die ecke.::it's just around the corner.|Es ist gleich um die Ecke.||s
+sich anziehen::to get dressed|sich anziehen||v
+kaufen::buy – bought – bought|kaufen – kaufte – gekauft||p
+kühlschrank::fridge|Kühlschrank||h
+buchstabe::letter (alphabet)|Buchstabe||b
+finger::finger|Finger||m
+gepäck::luggage|Gepäck||u
+verheiratet::married|verheiratet||w
+nudeln::pasta|Nudeln||e
+über::above|über (weiter oben)||g
+nehmen sie die zweite straße links.::take the second road on the left.|Nehmen Sie die zweite Straße links.||s
+sich beeilen::to hurry|sich beeilen||v
+zustimmen::to agree|zustimmen||v
+es sind etwa fünf minuten zu fuß.::it's about five minutes on foot.|Es sind etwa fünf Minuten zu Fuß.||s
+gegenüber::opposite|gegenüber||g
+allein::alone|allein||w
+kuchen::cake|Kuchen||e
+hals::neck|Hals||m
+fahrer::driver|Fahrer||u
+wörterbuch::dictionary|Wörterbuch||b
+herd::cooker|Herd||h
+(be-)zahlen::pay – paid – paid|bezahlen – bezahlte – bezahlt||p
+sich sorgen machen::to worry|sich Sorgen machen||v
+können sie mir das auf der karte zeigen?::can you show me on the map?|Können Sie mir das auf der Karte zeigen?||s
+drinnen::inside|drinnen||g
+berühmt::famous|berühmt||w
+schokolade::chocolate|Schokolade||e
+knie::knee|Knie||m
+einzelzimmer::single room|Einzelzimmer||u
+werden::to become|werden (Lehrer werden)||v
+bleistift::pencil|Bleistift||b
+backofen::oven|Backofen||h
+(mit-)bringen::bring – brought – brought|bringen – brachte – gebracht||p
+ich habe mich verlaufen.::i'm lost.|Ich habe mich verlaufen.||s
+einladen::to invite|einladen||v
+draußen::outside|draußen||g
+reich::rich|reich||w
+speiseeis::ice cream|Speiseeis||e
+blut::blood|Blut||m
+bank (geldinstitut)::bank|Bank (für Geld)||u
+papier::paper|Papier||b
+vermissen::to miss|vermissen||v
+waschmaschine::washing machine|Waschmaschine||h
+wann fährt der nächste zug?::when is the next train?|Wann fährt der nächste Zug?||s
+oben::upstairs|oben (im Haus)||g
+lesen::read – read – read|lesen – las – gelesen||p
+arm::poor|arm (wenig Geld)||w
+butter::butter|Butter||e
+heiraten::to marry|heiraten||v
+gesundheit::health|Gesundheit||m
+post::post office|Post||u
+von welchem gleis?::from which platform?|Von welchem Gleis?||s
+schreibtisch::desk|Schreibtisch||b
+spülmaschine::dishwasher|Spülmaschine||h
+danken::to thank|danken||v
+unten::downstairs|unten (im Haus)||g
+sicher::safe|sicher (ungefährlich)||w
+marmelade::jam|Marmelade||e
+muss ich umsteigen?::do i have to change?|Muss ich umsteigen?||s
+schreiben::write – wrote – written|schreiben – schrieb – geschrieben||p
+krankheit::illness|Krankheit||m
+museum::museum|Museum||u
+vorstellen::to introduce|vorstellen||v
+formular::form|Formular||b
+überall::everywhere|überall||g
+heizung::heating|Heizung||h
+gefährlich::dangerous|gefährlich||w
+rindfleisch::beef|Rindfleisch||e
+dürfen::may|dürfen||v
+eine fahrkarte nach london, bitte::a ticket to london, please|Eine Fahrkarte nach London, bitte||s
+schmerz::pain|Schmerz||m
+kino::cinema|Kino||u
+irgendwo::somewhere|irgendwo||g
+könnte vielleicht::might|könnte vielleicht||v
+sprechen::speak – spoke – spoken|sprechen – sprach – gesprochen||p
+unterschrift::signature|Unterschrift||b
+ist dieser platz frei?::is this seat free?|Ist dieser Platz frei?||s
+sicher::sure|sicher (überzeugt)||w
+zwiebel::onion|Zwiebel||e
+fernseher::television|Fernseher||h
+nicht müssen / nicht brauchen::don't have to|nicht müssen||v
+termin::appointment|Termin||m
+park::park|Park||u
+heute abend::tonight|heute Abend||g
+ich habe reserviert::i have a reservation|Ich habe reserviert||s
+unterschreiben::to sign|unterschreiben||b
+wahr::true|wahr||w
+karotte::carrot|Karotte||e
+nicht dürfen::mustn't|nicht dürfen||v
+treffen::meet – met – met|treffen – traf – getroffen||p
+uhr (wanduhr)::clock|Uhr (Wanduhr)||h
+kopfschmerzen::headache|Kopfschmerzen||m
+bibliothek::library|Bibliothek||u
+letzte woche::last week|letzte Woche||g
+ist das frühstück inklusive?::is breakfast included?|Ist das Frühstück inklusive?||s
+beobachten / fernsehen::to watch|anschauen / beobachten||v
+möglich::possible|möglich||w
+zitrone::lemon|Zitrone||e
+ausfüllen::to fill in|ausfüllen||b
+suchen::to search|suchen (im Internet)||v
+teller::plate|Teller||h
+(ver-)lassen::leave – left – left|verlassen – verließ – verlassen||p
+hallo, hier spricht …::hello, this is …|Hallo, hier spricht … (Telefon)||s
+nächste woche::next week|nächste Woche||g
+erkältung::cold (illness)|Erkältung||m
+strand::beach|Strand||u
+lieblings-::favourite|Lieblings- (Lieblingsfarbe)||w
+erdbeere::strawberry|Erdbeere||e
+bauen::to build|bauen||v
+unterlagen / dokumente::documents|Unterlagen / Dokumente||b
+kann ich bitte mit … sprechen?::can i speak to …, please?|Kann ich bitte mit … sprechen?||s
+übermorgen::the day after tomorrow|übermorgen||g
+gabel::fork|Gabel||h
+reparieren::to repair|reparieren||v
+fieber::fever|Fieber||m
+meer::sea|Meer||u
+verlieren::lose – lost – lost|verlieren – verlor – verloren||p
+wunderbar::wonderful|wunderbar||w
+bier::beer|Bier||e
+kann ich eine nachricht hinterlassen?::can i leave a message?|Kann ich eine Nachricht hinterlassen?||s
+bankkonto::bank account|Bankkonto||b
+ziehen::to pull|ziehen||v
+vorgestern::the day before yesterday|vorgestern||g
+löffel::spoon|Löffel||h
+husten::cough|Husten||m
+berg::mountain|Berg||u
+lecker::delicious|lecker||w
+wein::wine|Wein||e
+drücken::to push|drücken||v
+ich rufe sie später zurück.::i'll call you back later.|Ich rufe Sie später zurück.||s
+verstehen::understand – understood – understood|verstehen – verstand – verstanden||p
+nachricht::message|Nachricht||b
+einmal::once|einmal||g
+drehen / abbiegen::to turn|drehen / abbiegen||v
+könnten sie das bitte buchstabieren?::could you spell that, please?|Könnten Sie das bitte buchstabieren?||s
+halsschmerzen::sore throat|Halsschmerzen||m
+frisch::fresh|frisch||w
+glas (trinken)::glass (drink)|Glas (zum Trinken)||h
+mineralwasser::mineral water|Mineralwasser||e
+fluss::river|Fluss||u
+berühren::to touch|berühren||v
+zweimal::twice|zweimal||g
+e-mail::email|E-Mail||b
+vergessen::forget – forgot – forgotten|vergessen – vergaß – vergessen||p
+können wir den termin verschieben?::can we change the appointment?|Können wir den Termin verschieben?||s
+riechen::to smell|riechen||v
+süß::sweet|süß||w
+t-shirt::t-shirt|T-Shirt||e
+bauchschmerzen::stomach ache|Bauchschmerzen||m
+see::lake|See||u
+flasche::bottle|Flasche||h
+sofort::immediately|sofort||g
+rufen::to shout|laut rufen||v
+internet::internet|Internet||b
+ich schaue mich nur um::i'm just looking|Ich schaue mich nur um||s
+nass::wet|nass||w
+mantel::coat|Mantel||e
+schlafen::sleep – slept – slept|schlafen – schlief – geschlafen||p
+grippe::flu|Grippe||m
+insel::island|Insel||u
+träumen::to dream|träumen||v
+topf::pot|Topf||h
+plötzlich::suddenly|plötzlich||g
+können sie mir mit dem formular helfen?::can you help me with this form?|Können Sie mir mit dem Formular helfen?||s
+passwort::password|Passwort||b
+wünschen::to wish|wünschen||v
+trocken::dry|trocken||w
+pullover::jumper|Pullover||e
+zahnarzt::dentist|Zahnarzt||m
+baum::tree|Baum||u
+wahrscheinlich::probably|wahrscheinlich||g
+wo muss ich unterschreiben?::where do i sign?|Wo muss ich unterschreiben?||s
+sitzen::sit – sat – sat|sitzen – saß – gesessen||p
+müll::rubbish|Müll||h
+versprechen::to promise|versprechen||v
+webseite::website|Webseite||b
+groß (person)::tall|groß (Person)||w
+rock::skirt|Rock||e
+erlauben::to allow|erlauben||v
+ich habe meine karte verloren.::i've lost my card.|Ich habe meine Karte verloren.||s
+tatsächlich / eigentlich::actually|eigentlich||g
+medikament::medicine|Medikament||m
+blume::flower|Blume||u
+mülleimer::bin|Mülleimer||h
+stehen::stand – stood – stood|stehen – stand – gestanden||p
+gehören::to belong|gehören||v
+kaputt::broken|kaputt||w
+hut::hat|Hut||e
+foto::photo|Foto||b
+wo ist der nächste geldautomat?::where is the nearest cash machine?|Wo ist der nächste Geldautomat?||s
+leider::unfortunately|leider||g
+tablette::pill|Tablette||m
+wald::forest|Wald||u
+folgen::to follow|folgen||v
+aufräumen::to tidy up|aufräumen||h
+bequem::comfortable|bequem||w
+stiefel::boot|Stiefel||e
+ist die wohnung noch frei?::is the flat still available?|Ist die Wohnung noch frei?||s
+genau::exactly|genau||g
+beschreiben::to describe|beschreiben||v
+laufen, rennen::run – ran – run|rennen – rannte – gerannt||p
+bildschirm::screen|Bildschirm||b
+rezept (arzt)::prescription|Rezept (Arzt)||m
+himmel::sky|Himmel||u
+wie hoch ist die miete?::how much is the rent?|Wie hoch ist die Miete?||s
+vergleichen::to compare|vergleichen||v
+höflich::polite|höflich||w
+brille::glasses|Brille||e
+wäsche waschen::to do the laundry|Wäsche waschen||h
+zu viel::too much|zu viel||g
+herunterladen::to download|herunterladen||b
+feiern::to celebrate|feiern||v
+apotheke::pharmacy|Apotheke||m
+wolke::cloud|Wolke||u
+fühlen::feel – felt – felt|fühlen – fühlte – gefühlt||p
+die heizung funktioniert nicht.::the heating doesn't work.|Die Heizung funktioniert nicht.||s
+hart::hard|hart||w
+regenschirm::umbrella|Regenschirm||e
+wie lange::how long|wie lange||g
+ausgehen::to go out|ausgehen||v
+den tisch decken::to set the table|den Tisch decken||h
+zeitung::newspaper|Zeitung||b
+ich bin ihr neuer nachbar.::i'm your new neighbour.|Ich bin Ihr neuer Nachbar.||s
+unfall::accident|Unfall||m
+vogel::bird|Vogel||u
+spazieren gehen::to go for a walk|spazieren gehen||v
+weich::soft|weich||w
+anziehen::to put on|anziehen||e
+hören::hear – heard – heard|hören – hörte – gehört||p
+wie oft::how often|wie oft||g
+rufen sie die polizei!::call the police!|Rufen Sie die Polizei!||s
+schneiden::to cut|schneiden||h
+sich vorbereiten::to prepare|sich vorbereiten||v
+paket::parcel|Paket||b
+notfall::emergency|Notfall||m
+sport::sport|Sport||u
+schlau / klug::clever|klug||w
+ausziehen::to take off|ausziehen||e
+zweite::second|zweite / zweiter / zweites||g
+fortsetzen::to continue|fortsetzen||v
+rufen sie einen krankenwagen!::call an ambulance!|Rufen Sie einen Krankenwagen!||s
+senden, verschicken::send – sent – sent|senden – sendete – gesendet||p
+vorhang::curtain|Vorhang||h
+krankenschwester::nurse|Krankenschwester||b
+warten auf::wait for|warten auf||v
+krankenwagen::ambulance|Krankenwagen||m
+fußball::football|Fußball||u
+normal::normal|normal||w
+anprobieren::try on|anprobieren||e
+dritte::third|dritte / dritter / drittes||g
+es regnet.::it's raining.|Es regnet.||s
+einschalten::switch on|einschalten||v
+anhaben, tragen::wear – wore – worn|tragen – trug – getragen||p
+wecker::alarm clock|Wecker||h
+polizist::police officer|Polizist||b
+wehtun::to hurt|wehtun||m
+konzert::concert|Konzert||u
+nützlich::useful|nützlich||w
+passen::to fit|passen (Kleidung)||e
+einander / sich / sich gegenseitig::each other|einander||g
+die sonne scheint.::the sun is shining.|Die Sonne scheint.||s
+ausschalten::switch off|ausschalten||v`.split("\n").map((z) => { const [id, de, en, t] = z.split("|"); return { id, de, en, t }; });
+const A2_THEMEN = [["g", "Kleine Wörter", "#ffc800"], ["v", "Verben", "#ff9600"], ["p", "Vergangenheit", "#ff7a59"], ["s", "Sätze", "#ff86d0"], ["m", "Leute & Arzt", "#ce82ff"], ["b", "Arbeit & Amt", "#8f9bff"], ["w", "Eigenschaften", "#49c0f8"], ["h", "Wohnen", "#2fd1c5"], ["e", "Einkaufen", "#93d333"], ["u", "Unterwegs", "#b5c94c"]];
+const A2_TEXT = new Map(A2_WICHTIG.map((w) => [w.id, w]));
+/* Beide Häuser: gleiche Funktionen, eigene Liste und eigener Stand. Es gilt das Haus der laufenden Übung, sonst das zuletzt gewählte */
+const HAUS = {
+  a1_wichtig: { key: "a1_wichtig", n: "A1", name: "A1-Grundlagen", liste: A1_WICHTIG, themen: A1_THEMEN, text: A1_TEXT, thema: "a1Thema", test: "a1Test", hoer: "a1Hoer", saetze: "a1Saetze", quelle: "a1" },
+  a2_wichtig: { key: "a2_wichtig", n: "A2", name: "A2-Grundlagen", liste: A2_WICHTIG, themen: A2_THEMEN, text: A2_TEXT, thema: "a2Thema", test: "a2Test", hoer: "a2Hoer", saetze: "a2Saetze", quelle: "a2" }
+};
+const hausJetzt = () => HAUS[S.rubric] || (userStats.haus === "A2" ? HAUS.a2_wichtig : HAUS.a1_wichtig);
+const hausText = (id) => A1_TEXT.get(id) || A2_TEXT.get(id);
+/* Text einer Karte in „Paare“: in den A1- und A2-Grundlagen das einfachere Deutsch, sonst wie überall */
+const paareText = (p, side) => (S.mode === "match" && HAUS[S.rubric]?.text.get(makePairId(p))?.[side]) || p[side];
 /* gewähltes Thema: "" = alle, "x" = meine Fehler (nur solange es genug davon gibt) */
-const a1Fehler = () => A1_WICHTIG.filter((w) => srsMap[w.id] && srsMap[w.id].errors > 0).length;
-function a1Thema() { const t = userStats.a1Thema; return A1_THEMEN.some((x) => x[0] === t) || (t === "x" && a1Fehler() >= 3) ? t : ""; }
+const a1Fehler = (h = hausJetzt()) => h.liste.filter((w) => srsMap[w.id] && srsMap[w.id].errors > 0).length;
+function a1Thema(h = hausJetzt()) { const t = userStats[h.thema]; return h.themen.some((x) => x[0] === t) || (t === "x" && a1Fehler(h) >= 3) ? t : ""; }
 /* Stand je Thema: ok = erkannt (mindestens einmal richtig), fest = selbst gewusst (Schreiben, Übersetzen, Karten; siehe vtIsRecall) */
 const a1Fest = (r) => Boolean(r && r.level >= 1 && (r.act || 0) >= 1);
-function a1Stand() {
-  const o = { alle: { n: A1_WICHTIG.length, ok: 0, fest: 0 } };
-  for (const [k] of A1_THEMEN) o[k] = { n: 0, ok: 0, fest: 0 };
-  for (const w of A1_WICHTIG) { const r = srsMap[w.id], ok = r && r.level >= 1 ? 1 : 0, fest = a1Fest(r) ? 1 : 0; o[w.t].n += 1; o[w.t].ok += ok; o.alle.ok += ok; o[w.t].fest += fest; o.alle.fest += fest; }
+function a1Stand(h = hausJetzt()) {
+  const o = { alle: { n: h.liste.length, ok: 0, fest: 0 } };
+  for (const [k] of h.themen) o[k] = { n: 0, ok: 0, fest: 0 };
+  for (const w of h.liste) { const r = srsMap[w.id], ok = r && r.level >= 1 ? 1 : 0, fest = a1Fest(r) ? 1 : 0; o[w.t].n += 1; o[w.t].ok += ok; o.alle.ok += ok; o[w.t].fest += fest; o.alle.fest += fest; }
   return o;
 }
-function a1Wahl(thema) { userStats.a1Thema = thema; try { save.stats(); } catch (_) {} if (S.mode !== "match") S.mode = "match"; paareAuf(); startSession("a1_wichtig"); }
+function a1Wahl(thema, h = hausJetzt()) { userStats[h.thema] = thema; try { save.stats(); } catch (_) {} if (S.mode !== "match") S.mode = "match"; paareAuf(); startSession(h.key); }
 /* A1-HAUS: Jedes Thema ist ein Stockwerk aus zehn Steinen. Erkannte Paare füllen den Stein blass, selbst gewusste kräftig; neue Stücke leuchten kurz auf. Im Dach: der A1-Test */
-function a1Haus(vor) {
-  const st = a1Stand(), fertig = st.alle.fest >= st.alle.n, test = a1TestStand();
+function a1Haus(vor, h = hausJetzt()) {
+  const st = a1Stand(h), fertig = st.alle.fest >= st.alle.n, test = a1TestStand(h);
   const stock = ([k, name, farbe]) => {
     const { n, ok, fest } = st[k], v = vor ? vor[k] : st[k], stein = (i, z) => Math.round(Math.max(0, Math.min(1, z / n * 10 - i)) * 100);
     const neu = (i) => stein(i, ok) > stein(i, Math.min(ok, v.ok)) || stein(i, fest) > stein(i, Math.min(fest, v.fest));
     return `<button type="button" class="a1-stock${fest >= n ? " voll" : ""}" data-a1="${k}" style="--f:${farbe}" aria-label="${esc(name)}: ${ok} von ${n} Paaren erkannt, ${fest} selbst gewusst. Tippen zum Üben"><span class="a1-name">${esc(name)}</span><span class="a1-steine" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${neu(i) ? "neu" : ""}"><b style="width:${stein(i, ok)}%"></b><u style="width:${stein(i, fest)}%"></u></i>`).join("")}</span><span class="a1-zahl">${fest >= n ? "✓" : `${ok}/${n}`}</span></button>`;
   };
-  return `<div class="a1-haus${fertig ? " fertig" : ""}" role="group" aria-label="Dein A1-Haus"><div class="a1-dach"><svg viewBox="0 0 200 46" preserveAspectRatio="none" aria-hidden="true"><path d="M100 2 198 44H2Z"/></svg><button type="button" class="a1-testknopf" aria-label="A1-Test starten: 40 Fragen aus allen Themen${test ? `. Letztes Ergebnis: ${test.ok} von ${test.n}` : ""}">${fertig ? "🏆" : "🏁"} Test${test ? ` · ${test.ok}/${test.n}` : ""}</button></div><div class="a1-wand">${A1_THEMEN.map(stock).reverse().join("")}</div><div class="a1-boden">${fertig ? "Dein A1-Haus steht. Alle 500 Paare weißt du selbst!" : `<b>${st.alle.ok}</b> von ${st.alle.n} erkannt · <b>${st.alle.fest}</b> selbst gewusst`}</div></div>`;
+  return `<div class="a1-haus${fertig ? " fertig" : ""}" role="group" aria-label="Dein ${h.n}-Haus"><div class="a1-dach"><svg viewBox="0 0 200 46" preserveAspectRatio="none" aria-hidden="true"><path d="M100 2 198 44H2Z"/></svg><button type="button" class="a1-testknopf" aria-label="${h.n}-Test starten: 40 Fragen aus allen Themen${test ? `. Letztes Ergebnis: ${test.ok} von ${test.n}` : ""}">${fertig ? "🏆" : "🏁"} Test${test ? ` · ${test.ok}/${test.n}` : ""}</button></div><div class="a1-wand">${h.themen.map(stock).reverse().join("")}</div><div class="a1-boden">${fertig ? `Dein ${h.n}-Haus steht. Alle 500 Paare weißt du selbst!` : `<b>${st.alle.ok}</b> von ${st.alle.n} erkannt · <b>${st.alle.fest}</b> selbst gewusst`}</div></div>`;
 }
-const a1HausTippen = (e) => { e.querySelectorAll("[data-a1]").forEach((b) => { b.onclick = () => { closeModal(); a1Wahl(b.dataset.a1); }; }); e.querySelectorAll(".a1-testknopf").forEach((b) => { b.onclick = a1TestLos; }); };
-function openA1Haus() {
-  openModal("🏠 Dein A1-Haus", `<p class="muted">Blasser Stein: Du hast das Paar erkannt. Kräftiger Stein: Du hast es selbst gewusst, zum Beispiel beim Schreiben. Tippe auf ein Stockwerk zum Üben oder ins Dach für den Test.</p>${a1Haus()}`);
-  a1HausTippen($("modal-body")); a1SchreibKnopf($("modal-body"), A1_WICHTIG.map((w) => w.id));
-  const z = document.createElement("div"), frei = a1SatzRunde().length >= 5; z.className = "a1-zwei"; a1SatzKnopf(z);
-  const h = btn("🎧 Hören", () => openCoach("a1"), "duo-btn-secondary w-full py-3"); h.title = "Die A1-Grundlagen unterwegs anhören"; h.setAttribute("aria-label", "Die A1-Grundlagen unterwegs anhören"); z.appendChild(h); $("modal-body").appendChild(z);
-  if (!frei) $("modal-body").insertAdjacentHTML("beforeend", `<p class="muted text-center">💬 Nach etwa 20 erkannten Paaren baust du hier Sätze, in denen nur deine Wörter vorkommen.</p>`);
+const a1HausTippen = (e, h = hausJetzt()) => { e.querySelectorAll("[data-a1]").forEach((b) => { b.onclick = () => { closeModal(); a1Wahl(b.dataset.a1, h); }; }); e.querySelectorAll(".a1-testknopf").forEach((b) => { b.onclick = () => a1TestLos(h); }); };
+function openA1Haus(h = hausJetzt()) {
+  const wahl = Object.values(HAUS).map((x) => { const s = a1Stand(x).alle; return `<button type="button" class="a1-wahl${x === h ? " on" : ""}" data-haus="${x.key}" aria-pressed="${x === h}">${x.n}-Haus <small>${s.ok}/${s.n}</small></button>`; }).join("");
+  openModal(`🏠 Dein ${h.n}-Haus`, `<div class="a1-wahlen" role="group" aria-label="Haus wählen">${wahl}</div><p class="muted">Blasser Stein: Du hast das Paar erkannt. Kräftiger Stein: Du hast es selbst gewusst, zum Beispiel beim Schreiben. Tippe auf ein Stockwerk zum Üben oder ins Dach für den Test.</p>${a1Haus(null, h)}`);
+  $("modal-body").querySelectorAll("[data-haus]").forEach((b) => { b.onclick = () => { userStats.haus = HAUS[b.dataset.haus].n; try { save.stats(); } catch (_) {} openA1Haus(HAUS[b.dataset.haus]); $("modal-body").querySelector(".a1-wahl.on").focus({ preventScroll: true }); }; });
+  a1HausTippen($("modal-body"), h); a1SchreibKnopf($("modal-body"), h.liste.map((w) => w.id), h);
+  const z = document.createElement("div"), frei = a1SatzRunde(h).length >= 5; z.className = "a1-zwei"; a1SatzKnopf(z, "", h);
+  const b = btn("🎧 Hören", () => openCoach(h.quelle), "duo-btn-secondary w-full py-3"); b.title = `Die ${h.name} unterwegs anhören`; b.setAttribute("aria-label", b.title); z.appendChild(b); $("modal-body").appendChild(z);
+  if (!frei) $("modal-body").insertAdjacentHTML("beforeend", `<p class="muted text-center">💬 Nach etwa 20 erkannten Paaren baust du hier Sätze, in denen nur ${h.n === "A1" ? "deine Wörter" : "A1-Wörter und deine A2-Wörter"} vorkommen.</p>`);
 }
 /* Nächster Schritt nach dem Erkennen: höchstens zehn erkannte Paare selbst schreiben, dann werden ihre Steine fest */
-function a1SchreibKnopf(wo, ids) {
-  const alle = new Map(ALL.map((p) => [makePairId(p), p])), drin = new Set(A1_WICHTIG.map((w) => w.id));
+function a1SchreibKnopf(wo, ids, h = hausJetzt()) {
+  const alle = new Map(ALL.map((p) => [makePairId(p), p])), drin = h.text;
   const liste = [...new Set(ids)].filter((id) => drin.has(id) && srsMap[id] && srsMap[id].level >= 1 && !a1Fest(srsMap[id])).map((id) => alle.get(id)).filter((p) => p && !vtPaused(p)).slice(0, 10);
   if (!liste.length) return;
-  wo.appendChild(btn(`✍️ ${liste.length === 1 ? "1 Paar" : liste.length + " Paare"} selbst schreiben`, () => { closeModal(); S.mode = "write"; startSession("a1_wichtig", liste); a1Hin(); }, "duo-btn-secondary w-full py-3 a1-schreiben"));
+  wo.appendChild(btn(`✍️ ${liste.length === 1 ? "1 Paar" : liste.length + " Paare"} selbst schreiben`, () => { closeModal(); S.mode = "write"; startSession(h.key, liste); a1Hin(); }, "duo-btn-secondary w-full py-3 a1-schreiben"));
 }
 /* A1-TEST: vier Fragen je Thema, jede dritte zum Eintippen (nur kurze Wörter), jede Frage einmal, Auswertung je Thema.
    Noch nie geübte Wörter ändern den Lernstand nicht durch Raten oder Nichtwissen, nur durch eine richtig eingetippte Antwort */
-function a1TestStand() { const x = userStats.a1Test; return isObj(x) && Number.isInteger(x.ok) && Number.isInteger(x.n) && x.n > 0 && x.ok >= 0 && x.ok <= x.n ? x : null; }
-function a1TestLos() {
-  const alle = new Map(ALL.map((p) => [makePairId(p), p])), fragen = A1_THEMEN.flatMap(([k]) => shuffle(A1_WICHTIG.filter((w) => w.t === k).map((w) => alle.get(w.id)).filter((p) => p && !vtPaused(p))).slice(0, 4));
+function a1TestStand(h = hausJetzt()) { const x = userStats[h.test]; return isObj(x) && Number.isInteger(x.ok) && Number.isInteger(x.n) && x.n > 0 && x.ok >= 0 && x.ok <= x.n ? x : null; }
+function a1TestLos(h = hausJetzt()) {
+  const alle = new Map(ALL.map((p) => [makePairId(p), p])), fragen = h.themen.flatMap(([k]) => shuffle(h.liste.filter((w) => w.t === k).map((w) => alle.get(w.id)).filter((p) => p && !vtPaused(p))).slice(0, 4));
   const kurz = shuffle(fragen.filter((p) => !vtIsPhrase(p) && !/[(…/]/.test(p.en) && p.en.split(" ").length <= 2)).slice(0, Math.floor(fragen.length / 3)), rest = shuffle(fragen.filter((p) => !kurz.includes(p)));
   closeModal(); S.mode = "exam"; S.a1TestNeu = true;
-  startSession("a1_wichtig", fragen.map((_, i) => (i % 3 === 2 && kurz.length ? kurz.pop() : rest.pop() || kurz.pop())));
+  startSession(h.key, fragen.map((_, i) => (i % 3 === 2 && kurz.length ? kurz.pop() : rest.pop() || kurz.pop())));
   S.a1TestNeu = false; a1Hin();
 }
 /* Falsche Antworten im A1-Test: aus demselben Thema und ähnlich lang, damit man sie nicht am Aussehen errät; nie ein Wort, das auch stimmen könnte (gleiches Deutsch, „bye“ in „goodbye“, „husband“ für „Mann“) */
-const a1Teile = (p) => new Set([p.de, A1_TEXT.get(makePairId(p))?.de || ""].flatMap((x) => x.toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[.?!…]/g, " ").split("/")).map((x) => x.trim()).filter(Boolean));
+const a1Teile = (p) => new Set([p.de, hausText(makePairId(p))?.de || ""].flatMap((x) => x.toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[.?!…]/g, " ").split("/")).map((x) => x.trim()).filter(Boolean));
 function a1Falsche(p) {
-  const t = A1_TEXT.get(makePairId(p))?.t, mein = a1Teile(p), alle = new Map(ALL.map((x) => [makePairId(x), x])), lang = (x) => x.en.split(" ").length, roh = (x) => x.en.toLowerCase().replace(/^to |[.?!…]/g, "").trim(), nahe = [["man", "husband"], ["woman", "wife"]];
+  const h = hausJetzt(), t = h.text.get(makePairId(p))?.t, mein = a1Teile(p), alle = new Map(ALL.map((x) => [makePairId(x), x])), lang = (x) => x.en.split(" ").length, roh = (x) => x.en.toLowerCase().replace(/^to |[.?!…]/g, "").trim(), nahe = [["man", "husband"], ["woman", "wife"], ["look", "watch"], ["high", "tall"], ["pill", "medicine"], ["keep", "hold"], ["discount", "special offer"], ["partner", "boyfriend", "girlfriend"], ["form", "documents"], ["illness", "cold (illness)", "flu"], ["town", "place", "village"], ["quiet", "calm"], ["wonderful", "delicious"], ["cash", "coin"], ["friendly", "polite"], ["afraid", "nervous"], ["work", "lesson"], ["rubbish", "bin"], ["lose", "miss"], ["build", "repair"], ["travel", "visit"]];
   const gleich = (x) => roh(x).includes(roh(p)) || roh(p).includes(roh(x)) || nahe.some((l) => l.includes(roh(x)) && l.includes(roh(p))) || [...a1Teile(x)].some((d) => mein.has(d));
-  return shuffle(A1_WICHTIG.filter((w) => w.t === t && w.id !== makePairId(p)).map((w) => alle.get(w.id)).filter((x) => x && !gleich(x))).sort((a, b) => Math.abs(lang(a) - lang(p)) - Math.abs(lang(b) - lang(p)));
+  return shuffle(h.liste.filter((w) => w.t === t && w.id !== makePairId(p)).map((w) => alle.get(w.id)).filter((x) => x && !gleich(x))).sort((a, b) => Math.abs(lang(a) - lang(p)) - Math.abs(lang(b) - lang(p)));
 }
-/* Aufgabe auf Deutsch in den A1-Grundlagen: der einfache, eindeutige Text */
-const a1Frage = (p, s) => (s.f === "de" && S.rubric === "a1_wichtig" && A1_TEXT.get(makePairId(p))?.de) || s.q;
+/* Aufgabe auf Deutsch in den A1- und A2-Grundlagen: der einfache, eindeutige Text */
+const a1Frage = (p, s) => (s.f === "de" && HAUS[S.rubric]?.text.get(makePairId(p))?.de) || s.q;
 /* A1-SÄTZE: Beispielsätze der App, die nur aus den A1-Grundlagen bestehen. Frei ist ein Satz, sobald man jedes Wort darin erkannt hat.
-   Je Satz: braucht = je Wort die Karten, von denen eine sitzen muss. Formen wie „drinks“, „keys“ und „I'm“ zählen zum Grundwort */
+   Je Satz: braucht = je Wort die Karten, von denen eine sitzen muss. Formen wie „drinks“, „keys“ und „I'm“ zählen zum Grundwort.
+   Im A2-Haus dürfen auch alle A1-Wörter vorkommen; frei ist der Satz, sobald seine A2-Wörter erkannt sind. Dort zählen auch Formen wie „walked“, „working“ und „went“ */
 const A1_SATZ_KURZ = { "i'm": "i am", "it's": "it is", "he's": "he is", "she's": "she is", "we're": "we are", "they're": "they are", "you're": "you are", "that's": "that is", "what's": "what is", "where's": "where is", "there's": "there is", "i'd": "i would", "i'll": "i will", "isn't": "is not", "aren't": "are not" };
 const A1_SATZ_NAMEN = new Set(["anna", "tom", "ben", "london", "munich", "berlin"]);
 /* Sätze, in denen ein bekanntes Wort etwas anderes heißt als gelernt (leaves = Blätter, spring = Quelle, book = buchen, close = nahe …) */
 const A1_SATZ_NICHT = /leaves are|shorts|spring\.|takes after|sleep in\b|sleep late|\beat (in|up)\b|wash up|the can\b|\btrains three|have a (cold|date)|pay back|try on|take out|to book|get together|close to|only child|the cook\b|be right back|right now|get in\b/i;
-let a1SatzMerk = null;
-function a1SatzAlle() {
-  if (a1SatzMerk && a1SatzMerk.n === ALL.length) return a1SatzMerk.liste;
+const A2_SATZ_NICHT = /hard drive|high school|clock on the wall|a fly on|the spring|in the fall|leaves fall|leaves turn|dates are|prices are falling|water the flowers|we fish|before training|longing|checked skirt|parking ticket|take-off|office hours|excuse me, i'm lost|full-time|good friday|follow up|fall behind|make up for|pulling my|have your back|bring (about|up)|look up to|break(s)? (up|down)|take back|get on with|in sick|just a second|it's your turn|studies|exam in |in the boot|the sign|behind the house|still water|the change|out of order|five letters|sweets|road is very busy|at most|when you're drunk|written exam|hard-working|fitting room|the news|cold drinks|for the lost/i;
+const a1SatzMerk = {};
+function a1SatzAlle(h = hausJetzt()) {
+  const a2 = h.n === "A2"; if (a1SatzMerk[h.n] && a1SatzMerk[h.n].n === ALL.length) return a1SatzMerk[h.n].liste;
   const karten = new Map(ALL.map((p) => [makePairId(p), p])), idx = new Map(), worte = (x) => x.toLowerCase().replace(/’/g, "'").match(/\p{L}+(?:'\p{L}+)?/gu) || [];
   const dazu = (k, id) => { if (!idx.has(k)) idx.set(k, []); idx.get(k).push(id); };
-  for (const w of A1_WICHTIG) { const p = karten.get(w.id); if (p) cleanSpeakableText(p.en).split("/").forEach((x) => { const l = worte(x.trim().replace(/^to /i, "")); if (l.length === 1 || l.length === 2) dazu(l.join(" "), w.id); }); }
-  const formen = (w) => [w, w === "an" ? "a" : "", /'s$/.test(w) ? w.slice(0, -2) : "", /.{2}ies$/.test(w) ? w.slice(0, -3) + "y" : "", /.{2}es$/.test(w) ? w.slice(0, -2) : "", /.{2}[^s]s$|^.{1,2}[^s]s$/.test(w) ? w.slice(0, -1) : ""].filter(Boolean);
+  for (const w of a2 ? [...A1_WICHTIG, ...A2_WICHTIG] : A1_WICHTIG) { const p = karten.get(w.id); if (p) (w.t === "p" ? p.en.replace(/ – /g, "/") : cleanSpeakableText(p.en)).split("/").forEach((x) => { const l = worte(x.trim().replace(/^to /i, "")); if (l.length === 1 || l.length === 2) dazu(l.join(" "), w.id); }); }
+  const formen = (w) => [w, w === "an" ? "a" : "", /'s$/.test(w) ? w.slice(0, -2) : "", /.{2}ies$/.test(w) ? w.slice(0, -3) + "y" : "", /.{2}es$/.test(w) ? w.slice(0, -2) : "", /.{2}[^s]s$|^.{1,2}[^s]s$/.test(w) ? w.slice(0, -1) : "", ...(a2 ? a2Formen(w) : [])].filter(Boolean);
   const liste = [], da = new Set();
   for (const e of [...Object.values(DB.examples), ...Object.values(DB.senseExamples || {})]) {
     if (!Array.isArray(e) || typeof e[0] !== "string" || da.has(e[0])) continue; da.add(e[0]);
-    const n = e[0].split(" ").length; if (n < 3 || n > 9 || / [–-] /.test(e[0]) || /\d/.test(e[0]) || A1_SATZ_NICHT.test(e[0])) continue;
+    const n = e[0].split(" ").length; if (n < 3 || n > 9 || / [–-] /.test(e[0]) || /\d/.test(e[0]) || A1_SATZ_NICHT.test(e[0]) || (a2 && A2_SATZ_NICHT.test(e[0]))) continue;
     const l = worte(e[0]).flatMap((w) => (A1_SATZ_KURZ[w] || w).split(" ")), braucht = []; let ok = true;
     for (let i = 0; i < l.length && ok; i++) {
       const zwei = idx.get(l[i] + " " + l[i + 1]); if (zwei) { braucht.push(zwei); i++; continue; }
       const f = formen(l[i]).find((x) => idx.has(x)); if (f) braucht.push(idx.get(f)); else if (!A1_SATZ_NAMEN.has(l[i])) ok = false;
     }
-    if (ok) liste.push({ en: e[0], de: e[1], braucht });
+    const noetig = a2 ? braucht.filter((ids) => !ids.some((id) => A1_TEXT.has(id))) : braucht; if (ok && noetig.length) liste.push({ en: e[0], de: e[1], braucht: noetig });
   }
-  a1SatzMerk = { n: ALL.length, liste }; return liste;
+  a1SatzMerk[h.n] = { n: ALL.length, liste }; return liste;
 }
-const a1SatzFertig = () => new Set(Array.isArray(userStats.a1Saetze) ? userStats.a1Saetze : []);
-/* einfaches Deutsch und Englisch zu einer Karte der A1-Liste */
-const a1Wort = (id) => { const w = A1_TEXT.get(id), p = vtPairIndex().get(id); return { de: w.de, en: w.en || cleanSpeakableText(p ? p.en : id.split("::")[1]) }; };
-/* frei = alle Wörter erkannt; fast = genau ein A1-Wort fehlt noch (es steht dann dabei) */
-function a1SatzStand() {
-  const sitzt = (id) => Boolean(srsMap[id] && srsMap[id].level >= 1), rang = new Map(A1_WICHTIG.map((w, i) => [w.id, i])), frei = [], fast = [];
-  for (const s of a1SatzAlle()) { const f = s.braucht.filter((ids) => !ids.some(sitzt)); if (!f.length) frei.push(s); else if (new Set(f.map((x) => x[0])).size === 1) fast.push({ ...s, neu: a1Wort(f[0][0]), r: rang.get(f[0][0]) }); }
+/* „walked“, „stopped“, „working“, „making“ → Grundwort (nicht „-er“: „forester“ kommt nicht von „forest“) */
+const a2Formen = (w) => { const m = w.match(/^(.{2,}?)(ied|ed|ing)$/); if (!m) return []; const s = m[1]; return m[2] === "ied" ? [s + "y"] : [s, s + "e", /([bdgklmnprt])\1$/.test(s) ? s.slice(0, -1) : ""]; };
+const a1SatzFertig = (h = hausJetzt()) => new Set(Array.isArray(userStats[h.saetze]) ? userStats[h.saetze] : []);
+/* einfaches Deutsch und Englisch zu einer Karte der A1- oder A2-Liste */
+const a1Wort = (id) => { const w = hausText(id), p = vtPairIndex().get(id); return { de: w.de, en: w.en || cleanSpeakableText(p ? p.en : id.split("::")[1]) }; };
+/* frei = alle Wörter erkannt; fast = genau ein Wort fehlt noch (es steht dann dabei) */
+function a1SatzStand(h = hausJetzt()) {
+  const sitzt = (id) => Boolean(srsMap[id] && srsMap[id].level >= 1), rang = new Map(h.liste.map((w, i) => [w.id, i])), frei = [], fast = [];
+  for (const s of a1SatzAlle(h)) { const f = s.braucht.filter((ids) => !ids.some(sitzt)); if (!f.length) frei.push(s); else if (new Set(f.map((x) => x[0])).size === 1) fast.push({ ...s, neu: a1Wort(f[0][0]), r: rang.get(f[0][0]) }); }
   fast.sort((a, b) => a.r - b.r); return { frei, fast };
 }
-function a1SatzRunde() {
-  const { frei, fast } = a1SatzStand(), fertig = a1SatzFertig(), l = shuffle(frei).sort((a, b) => fertig.has(a.en) - fertig.has(b.en)).slice(0, 10);
+function a1SatzRunde(h = hausJetzt()) {
+  const { frei, fast } = a1SatzStand(h), fertig = a1SatzFertig(h), l = shuffle(frei).sort((a, b) => fertig.has(a.en) - fertig.has(b.en)).slice(0, 10);
   return l.length >= 5 ? l : [...l, ...fast.slice(0, 5 - l.length)];
 }
-function a1SatzLos(items, plan) {
-  const l = items || a1SatzRunde(); if (!l.length) return;
-  closeModal(); if (S.rubric !== "a1_wichtig") S.vorA1 = S.rubric;
-  S.mode = "builder"; S.rubric = "a1_wichtig"; S.fixed = false; S.pool = a1Liste().slice(0, userStats.size || 20); S.a1SatzNeu = { items: l, plan: Boolean(plan) };
+function a1SatzLos(items, plan, h = hausJetzt()) {
+  const l = items || a1SatzRunde(h); if (!l.length) return;
+  closeModal(); if (!HAUS[S.rubric]) S.vorA1 = S.rubric;
+  S.mode = "builder"; S.rubric = h.key; S.fixed = false; S.pool = a1Liste(h).slice(0, userStats.size || 20); S.a1SatzNeu = { items: l, plan: Boolean(plan) };
   setPanel(false); restartMode(); a1Hin();
 }
 /* Knopf „Sätze aus deinen Wörtern“: erst, wenn eine kleine Runde zusammenkommt */
-function a1SatzKnopf(wo, klasse = "") {
-  const n = a1SatzStand().frei.length; if (a1SatzRunde().length < 5) return;
-  const b = btn(n >= 5 ? `💬 ${n} Sätze` : "💬 Sätze", () => a1SatzLos(), "duo-btn-secondary w-full py-3 " + klasse); b.title = "Sätze bauen, in denen nur Wörter vorkommen, die du schon kennst"; b.setAttribute("aria-label", n >= 5 ? `${n} Sätze aus deinen Wörtern bauen` : "Sätze aus deinen Wörtern bauen"); wo.appendChild(b);
+function a1SatzKnopf(wo, klasse = "", h = hausJetzt()) {
+  const n = a1SatzStand(h).frei.length; if (a1SatzRunde(h).length < 5) return;
+  const b = btn(n >= 5 ? `💬 ${n} Sätze` : "💬 Sätze", () => a1SatzLos(null, false, h), "duo-btn-secondary w-full py-3 " + klasse); b.title = h.n === "A1" ? "Sätze bauen, in denen nur Wörter vorkommen, die du schon kennst" : "Sätze bauen, in denen nur A1-Wörter und deine A2-Wörter vorkommen"; b.setAttribute("aria-label", n >= 5 ? `${n} Sätze aus deinen Wörtern bauen` : "Sätze aus deinen Wörtern bauen"); wo.appendChild(b);
 }
 function a1SatzEnde() {
   if (S.a1Satz.plan) return `<div class="muted">Dein Satz für heute. Er kommt zum Wiederholen von selbst wieder.</div>`;
   const fertig = a1SatzFertig(), { frei } = a1SatzStand(), da = frei.filter((x) => fertig.has(x.en)).length;
-  return `<div class="muted">${frei.length ? `<b>${da}</b> von ${frei.length} freien Sätzen hast du schon gebaut. ` : ""}Mit jedem neuen Wort im A1-Haus kommen Sätze dazu.</div>`;
+  return `<div class="muted">${frei.length ? `<b>${da}</b> von ${frei.length} freien Sätzen hast du schon gebaut. ` : ""}Mit jedem neuen Wort im ${hausJetzt().n}-Haus kommen Sätze dazu.</div>`;
 }
-/* Ganze Sätze der A1-Grundlagen für den Tagesplan (einer am Tag); einzelne Fragewörter wie „what?“ zählen als Wörter */
+/* Ganze Sätze für den Tagesplan (einer am Tag), erst aus den A1-, dann aus den A2-Grundlagen; einzelne Fragewörter wie „what?“ zählen als Wörter */
 const a1FrageWort = (p) => /^(what|where|who|when|how|why|which|how much|how many)\?$/i.test(p.en);
 function a1SatzHeute() {
-  const alle = vtPairIndex(), w = A1_WICHTIG.find((x) => { const p = alle.get(x.id); return p && !srsMap[x.id] && vtIsPhrase(p) && !a1FrageWort(p) && !vtPaused(p) && byLevel([p]).length; });
+  const alle = vtPairIndex(), w = [...A1_WICHTIG, ...A2_WICHTIG].find((x) => { const p = alle.get(x.id); return p && x.t !== "p" && !srsMap[x.id] && vtIsPhrase(p) && !a1FrageWort(p) && !vtPaused(p) && byLevel([p]).length; });
   return w ? alle.get(w.id) : null;
 }
 /* Aus dem ganzen Bildschirm von „Paare“ kommend: Aufgabe nach oben holen, damit man sie auf dem Handy sofort sieht */
 function a1Hin() { const h = $("mode-title").offsetParent ? $("mode-title") : $("stage"); h.style.scrollMarginTop = "72px"; h.scrollIntoView({ block: "start" }); }
 function a1TestErgebnis() {
-  const z = S.a1Test, vorher = a1TestStand(), thema = A1_THEMEN.filter(([k]) => z.n[k]).map(([k, name, farbe]) => ({ k, name, farbe, ok: z.ok[k] || 0, n: z.n[k] })).sort((a, b) => a.ok / a.n - b.ok / b.n);
+  const h = hausJetzt(), z = S.a1Test, vorher = a1TestStand(h), thema = h.themen.filter(([k]) => z.n[k]).map(([k, name, farbe]) => ({ k, name, farbe, ok: z.ok[k] || 0, n: z.n[k] })).sort((a, b) => a.ok / a.n - b.ok / b.n);
   const schwach = thema.filter((x) => x.ok < x.n).slice(0, 2), quote = S.tries ? S.ok / S.tries : 0; z.schwach = schwach[0] || null;
-  userStats.a1Test = { ok: S.ok, n: S.tries, tag: dayStamp() }; save.stats();
+  userStats[h.test] = { ok: S.ok, n: S.tries, tag: dayStamp() }; save.stats();
   const reihe = (x) => `<button type="button" class="a1-stock${x.ok >= x.n ? " voll" : ""}" data-a1="${x.k}" style="--f:${x.farbe}" aria-label="${esc(x.name)}: ${x.ok} von ${x.n} richtig. Tippen zum Üben"><span class="a1-name">${esc(x.name)}</span><span class="a1-steine" style="grid-template-columns:repeat(${x.n},1fr)" aria-hidden="true">${Array.from({ length: x.n }, (_, i) => `<i><u style="width:${i < x.ok ? 100 : 0}%"></u></i>`).join("")}</span><span class="a1-zahl">${x.ok >= x.n ? "✓" : `${x.ok}/${x.n}`}</span></button>`;
-  return `<div class="big text-[#ffc800]">${S.ok} von ${S.tries} richtig</div><div class="muted">${quote >= 0.85 ? "Stark, die A1-Grundlagen sitzen." : quote >= 0.5 ? "Gut unterwegs. Ein Teil der A1-Grundlagen sitzt schon." : "Das ist dein Startpunkt. Ab hier geht es aufwärts."}${vorher ? ` Letztes Mal: ${vorher.ok} von ${vorher.n}.` : ""}${schwach.length ? ` Am meisten bringt dir jetzt: ${schwach.map((x) => `<b>${esc(x.name)}</b>`).join(" und ")}.` : ""}</div><div class="a1-ergebnis" role="group" aria-label="Ergebnis je Thema">${thema.map(reihe).join("")}</div>`;
+  return `<div class="big text-[#ffc800]">${S.ok} von ${S.tries} richtig</div><div class="muted">${quote >= 0.85 ? `Stark, die ${h.name} sitzen.` : quote >= 0.5 ? `Gut unterwegs. Ein Teil der ${h.name} sitzt schon.` : "Das ist dein Startpunkt. Ab hier geht es aufwärts."}${vorher ? ` Letztes Mal: ${vorher.ok} von ${vorher.n}.` : ""}${schwach.length ? ` Am meisten bringt dir jetzt: ${schwach.map((x) => `<b>${esc(x.name)}</b>`).join(" und ")}.` : ""}</div><div class="a1-ergebnis" role="group" aria-label="Ergebnis je Thema">${thema.map(reihe).join("")}</div>`;
 }
-/* Knöpfe am Ende einer Runde mit den A1-Grundlagen */
+/* Knöpfe am Ende einer Runde mit den A1- oder A2-Grundlagen */
 function a1Ende(a) {
   if (S.a1Test) {
     const s = S.a1Test.schwach; if (s) a.appendChild(btn(`Jetzt üben: ${s.name}`, () => a1Wahl(s.k), "duo-btn-primary py-3"));
-    a.appendChild(btn("🏁 A1-Test noch einmal", a1TestLos, "duo-btn-secondary py-3"));
+    a.appendChild(btn(`🏁 ${hausJetzt().n}-Test noch einmal`, () => a1TestLos(), "duo-btn-secondary py-3"));
   } else if (S.a1Satz) { if (!S.a1Satz.plan) a.appendChild(btn("💬 Nächste Sätze", () => a1SatzLos(), "duo-btn-primary py-3")); }
-  else { if (S.mode === "match") a1SchreibKnopf(a, S.pool.map(makePairId)); if (["match", "write"].includes(S.mode)) a1SatzKnopf(a); }
+  else { if (S.mode === "match") a1SchreibKnopf(a, S.pool.map(makePairId)); if (["match", "write"].includes(S.mode)) a1SatzKnopf(a); const s = a1Stand(HAUS.a1_wichtig).alle; if (S.mode === "match" && S.rubric === "a1_wichtig" && s.ok >= s.n * 0.9) a.appendChild(btn("⭐ Weiter mit A2", () => a1Wahl("", HAUS.a2_wichtig), "duo-btn-secondary py-3")); }
 }
-/* kleine Schalter über den Karten: Haus, Alle, Themen, eigene Fehler. Die Linie darunter zeigt, wie viel vom Thema schon sitzt */
+/* kleine Schalter über den Karten: Haus, A1/A2, Alle, Themen, eigene Fehler. Die Linie darunter zeigt, wie viel vom Thema schon sitzt */
 function a1Schalter() {
-  const st = a1Stand(), jetzt = a1Thema(), z = document.createElement("div"), roll = document.createElement("div");
+  const h = hausJetzt(), anderes = HAUS[h.n === "A1" ? "a2_wichtig" : "a1_wichtig"], st = a1Stand(h), jetzt = a1Thema(h), z = document.createElement("div"), roll = document.createElement("div");
   z.className = "a1-schalter"; z.setAttribute("role", "group"); z.setAttribute("aria-label", "Thema wechseln");
-  const haus = btn("🏠", openA1Haus, "a1-klein a1-heim"); haus.title = "Dein A1-Haus ansehen"; haus.setAttribute("aria-label", `Dein A1-Haus ansehen: ${st.alle.ok} von ${st.alle.n} Paaren erkannt`);
+  const haus = btn("🏠", () => openA1Haus(), "a1-klein a1-heim"); haus.title = `Dein ${h.n}-Haus ansehen`; haus.setAttribute("aria-label", `Dein ${h.n}-Haus ansehen: ${st.alle.ok} von ${st.alle.n} Paaren erkannt`);
+  const wechsel = btn(`⇄ ${anderes.n}`, () => a1Wahl(a1Thema(anderes), anderes), "a1-klein a1-heim a1-stufe"); wechsel.title = `Zu den ${anderes.name} wechseln`; wechsel.setAttribute("aria-label", wechsel.title);
   roll.className = "a1-roll";
   const einer = (k, name, farbe, s) => {
     const b = btn(name, () => { if (k !== a1Thema()) a1Wahl(k); }, "a1-klein" + (k === jetzt ? " on" : "")); b.dataset.thema = k; b.style.setProperty("--f", farbe); b.setAttribute("aria-pressed", String(k === jetzt));
@@ -3785,12 +4309,12 @@ function a1Schalter() {
   };
   einer("", "Alle", "#ffc800", st.alle);
   if (a1Fehler() >= 3) einer("x", `Meine Fehler`, "#ff6b6b");
-  A1_THEMEN.forEach(([k, name, farbe]) => einer(k, name, farbe, st[k]));
-  z.append(haus, roll);
+  h.themen.forEach(([k, name, farbe]) => einer(k, name, farbe, st[k]));
+  z.append(haus, wechsel, roll);
   return z;
 }
-function a1Liste() {
-  const alle = new Map(ALL.map((p) => [makePairId(p), p])), karten = (l) => l.map((w) => alle.get(w.id)).filter(Boolean), thema = S.mode === "match" ? a1Thema() : "", /* nur in „Paare“ sieht man das Thema */ da = thema === "x" ? karten(A1_WICHTIG).filter(isWeak) : karten(A1_WICHTIG.filter((w) => !thema || w.t === thema)), offen = da.filter((p) => !vtPaused(p));
+function a1Liste(h = hausJetzt()) {
+  const alle = new Map(ALL.map((p) => [makePairId(p), p])), karten = (l) => l.map((w) => alle.get(w.id)).filter(Boolean), thema = S.mode === "match" ? a1Thema(h) : "", /* nur in „Paare“ sieht man das Thema */ da = thema === "x" ? karten(h.liste).filter(isWeak) : karten(h.liste.filter((w) => !thema || w.t === thema)), offen = da.filter((p) => !vtPaused(p));
   /* zuerst Fälliges, dann neue Wörter der Reihe nach; dazwischen gerade Geübtes noch einmal, damit nicht nur Neues kommt */
   const faellig = shuffle(offen.filter(isDue)), neu = offen.filter((p) => !rec(p));
   const geuebt = shuffle(offen.filter((p) => rec(p) && !isDue(p))).sort((a, b) => isWeak(b) - isWeak(a) || rec(a).level - rec(b).level);
@@ -4619,12 +5143,12 @@ function vtNewOrder() {
   // innerhalb eines Niveaus zuerst in der Reihenfolge der Lernpfad-Lektionen (A1/A2), danach der Rest
   const rank = new Map();
   try { (typeof A12_PATH !== "undefined" ? A12_PATH : []).forEach((l, i) => (l.rubrics || []).forEach((r) => { if (!rank.has(r)) rank.set(r, i); })); } catch (_) {}
-  /* Grundbaustein zuerst: die A1-Grundlagen („⭐ A1 · 500“ in „Paare“) in ihrer Reihenfolge, davor nur Gruß- und Höflichkeitswörter; danach der übrige Wortschatz */
+  /* Grundbaustein zuerst: die A1-Grundlagen („⭐ A1 · 500“ in „Paare“) in ihrer Reihenfolge, davor nur Gruß- und Höflichkeitswörter; danach die A2-Grundlagen, dann der übrige Wortschatz */
   const basics=['hello','good morning','please','thank you','goodbye','yes','no','sorry','name','help','question','number','email','to help','good afternoon']
   const rk = (p) => {const a=basics.indexOf(p.en.toLowerCase());return a!==-1?a-100:(rank.has(p.rubric)?rank.get(p.rubric):999)};
-  const grund = new Map(A1_WICHTIG.map((w, i) => [w.id, i])), a1 = (p) => { const i = grund.get(makePairId(p)); return i === undefined ? 9999 : Math.min(i, rk(p) < 0 ? rk(p) : i); };
+  const grund = new Map([...A1_WICHTIG, ...A2_WICHTIG].map((w, i) => [w.id, i])), a1 = (p) => { const i = grund.get(makePairId(p)); return i === undefined ? 9999 : i < A1_WICHTIG.length && rk(p) < 0 ? rk(p) : i; };
   const job = new Map(vtEinfach() ? VT_SCH_WOERTER.map((id, i) => [id, i]) : []), jb = (p) => { const j = job.get(makePairId(p)); return basics.includes(p.en.toLowerCase()) && lv(p) === 0 ? -1 : j === undefined ? 999 : j; };
-  const list = ALL.map((p, i) => [p, i, jb(p), a1(p)]).filter(([p]) => grund.has(makePairId(p)) ? !vtIsPhrase(p) || a1FrageWort(p) : p.rubric !== "frontoffice" && !vtIsPhrase(p)).sort((a, b) => (job.size ? a[2] - b[2] : 0) || a[3] - b[3] || lv(a[0]) - lv(b[0]) || rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(([p]) => p);
+  const list = ALL.map((p, i) => [p, i, jb(p), a1(p)]).filter(([p]) => grund.has(makePairId(p)) ? !vtIsPhrase(p) || a1FrageWort(p) || A2_TEXT.get(makePairId(p))?.t === "p" : p.rubric !== "frontoffice" && !vtIsPhrase(p)).sort((a, b) => (job.size ? a[2] - b[2] : 0) || a[3] - b[3] || lv(a[0]) - lv(b[0]) || rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(([p]) => p);
   vtOrderCache = { n: ALL.length, list, ids: list.map(makePairId) };
   return list;
 }
@@ -4661,7 +5185,7 @@ function vtPlanState() {
   const limit = vtNewLimit(), newDone = pl.fresh.length, blocked = due > 100;
   const newLeft = blocked ? 0 : Math.max(0, limit - newDone), nextOk = () => nextNew.length > 0;
   const nextNew = newLeft ? vtNewCandidates(1) : [];
-  const satzN = !blocked && limit > 0 && !pl.satz && a1SatzHeute() ? 1 : 0; /* ein ganzer Satz am Tag aus den A1-Grundlagen */
+  const satzN = !blocked && limit > 0 && !pl.satz && a1SatzHeute() ? 1 : 0; /* ein ganzer Satz am Tag aus den A1- und A2-Grundlagen */
   const sentN = pl.sent ? 0 : vtSentCandidates().length;
   const step = dueLeft.length ? "due" : nextNew.length ? "new" : satzN ? "satz" : sentN ? "sent" : "done";
   const size = userStats.size || dueLeft.length;
@@ -4696,8 +5220,8 @@ function vtPlanStart(step) {
   }
   if (step === "satz") {
     const p = a1SatzHeute(); if (!p) { pl.satz = true; save.stats(); return vtPlanStart(vtPlanState().step); }
-    const w = A1_TEXT.get(makePairId(p));
-    return vtIntroWords([p], () => a1SatzLos([{ en: p.en, de: w.de, p }], true), w.de);
+    const w = hausText(makePairId(p));
+    return vtIntroWords([p], () => a1SatzLos([{ en: p.en, de: w.de, p }], true, HAUS[A2_TEXT.has(w.id) ? "a2_wichtig" : "a1_wichtig"]), w.de);
   }
   if (step === "sent") {
     const list = vtSentCandidates();
@@ -5806,7 +6330,7 @@ function listFor(key) {
     case "unlearned_only": return shuffle(byLevel(ALL).filter((p) => !isMastered(p)));
     case "due": return shuffle(byLevel(combined()).filter(isDue));
     case "mistakes_only": return byLevel(combined()).filter(isWeak).sort((a, b) => rec(b).errors - rec(a).errors);
-    case "a1_wichtig": return a1Liste();
+    case "a1_wichtig": case "a2_wichtig": return a1Liste(HAUS[key]);
     case "favorites_only": return shuffle(combined().filter((p) => favoriteIds.has(makePairId(p))));
     case "custom_only": return shuffle(customPairs);
     case "examples": return prioritized(byLevel(ALL).filter(exampleFor));
@@ -5852,12 +6376,12 @@ function startSession(key, fixedList, planStep) {
     if (key === "custom_only") openDictionary("own");
     return false;
   }
-  if (key === "a1_wichtig" && S.rubric !== key) S.vorA1 = S.rubric;
+  if (HAUS[key]) { if (!HAUS[S.rubric]) S.vorA1 = S.rubric; if (userStats.haus !== HAUS[key].n) { userStats.haus = HAUS[key].n; try { save.stats(); } catch (_) {} } }
   S.rubric = key;
   S.fixed = Boolean(fixedList);
   const size = fixedList ? list.length : userStats.size || list.length;
-  /* A1-Liste: nur innerhalb von zehn Wörtern mischen, damit das Wichtigste auch in langen Runden zuerst kommt */
-  S.pool = S.a1TestNeu ? list : key === "a1_wichtig" && !fixedList ? list.slice(0, size).reduce((z, p, i) => { if (i % 10 === 0) z.push([]); z[z.length - 1].push(p); return z; }, []).flatMap(shuffle) : interleave(list.slice(0, size));
+  /* A1- und A2-Liste: nur innerhalb von zehn Wörtern mischen, damit das Wichtigste auch in langen Runden zuerst kommt */
+  S.pool = S.a1TestNeu ? list : HAUS[key] && !fixedList ? list.slice(0, size).reduce((z, p, i) => { if (i % 10 === 0) z.push([]); z[z.length - 1].push(p); return z; }, []).flatMap(shuffle) : interleave(list.slice(0, size));
   setPanel(false);
   restartMode();
   return true;
@@ -5870,7 +6394,7 @@ function stopEverything() {
   keyHandler = null;
 }
 function restartMode() {
-  S.a1Vor = S.rubric === "a1_wichtig" ? a1Stand() : null; /* für das A1-Haus: Was kam in dieser Runde dazu? */
+  S.a1Vor = HAUS[S.rubric] ? a1Stand() : null; /* für das Haus: Was kam in dieser Runde dazu? */
   document.body.classList.remove("heute-offen");
   if (S.mode !== "match") { paareVoll = false; document.body.classList.remove("paare-voll"); }
   window.hideExtra?.();
@@ -5889,9 +6413,9 @@ function restartMode() {
   document.querySelectorAll(".mode-pill").forEach((b) => b.classList.toggle("is-active", b.dataset.mode === S.mode));
   document.querySelectorAll(".lvl-btn").forEach((b) => b.classList.toggle("lvl-on", b.dataset.level === S.level));
   $("stage").classList.toggle('office-practice',S.rubric==='frontoffice');
-  $("mode-title").textContent = S.a1Test ? "A1-Test" : S.a1Satz ? (S.a1Satz.plan ? "Satz des Tages" : "A1-Sätze bauen") : MODES[S.mode][1];
-  $("rubric-current").textContent = `${rubricName(S.rubric)}${S.level !== "alle" && SMART[S.rubric] && S.rubric !== "a1_wichtig" ? " · " + (S.level === "A1A2" ? "A1 + A2" : S.level) : ""}`;
-  $("session-label").textContent = S.mode === "verbs" ? `${irrItems().length} Verben im Training` : S.mode === "pics" ? `${picAll().length} Wörter mit Bild` : S.mode === "daily" ? `16 gemischte Aufgaben${userStats.dailyDone === dayStamp() ? " · ✅ heute erledigt" : ""}` : S.mode === "book" ? `${(userStats.book || []).length} Aufgaben im Fehlerheft` : S.mode === "path" ? `${A12_PATH.length} Lektionen: ${A12_PATH.filter((l) => l.lv === "A1").length} × A1, ${A12_PATH.filter((l) => l.lv === "A2").length} × A2` : S.a1Satz ? `⭐ A1-Grundlagen · ${S.a1Satz.items.length} ${S.a1Satz.items.length === 1 ? "Satz" : "Sätze"}` : S.mode === "builder" ? `${A12_BUILDER.length} A1/A2 Sätze zum Bauen` : S.mode === "numbers" ? "Uhrzeit · Preise · Datum · Zahlen · Telefon" : S.mode === "firststeps" ? "Alphabet · Buchstabieren · Laute th/w/v/r · Zahlen" : S.mode === "opposites" ? `${A12_OPPOSITES.length} Gegenteile · ${A12_PLURALS.length} Plurale` : S.mode === "ministories" ? `${A12_STORIES.length} kurze Hörgeschichten (A1/A2)` : S.mode === "phrases" ? "A1/A2 Alltag · Aussprache · Service Desk" : S.mode === "dialog" ? `${A12_DIALOGS.length} Alltag · ${DIALOGS.length} Service Desk` : S.mode === "tenses" ? `${tenseItems().length} Aufgaben` : S.mode === "errors" ? `${errItems().length} Sätze mit Fehler` : S.mode === "satzbau" ? `${SB_ITEMS.length} Sätze · S-V-O · Ort vor Zeit · Fragen · 4 Zeiten` : S.mode === "pronouns" ? `${PRON_ROWS.length} Pronomen-Reihen · je 5 Formen` : S.mode === "grammar" ? "" : `${rubricName(S.rubric)} · ${S.pool.length} Wörter`;
+  $("mode-title").textContent = S.a1Test ? `${hausJetzt().n}-Test` : S.a1Satz ? (S.a1Satz.plan ? "Satz des Tages" : `${hausJetzt().n}-Sätze bauen`) : MODES[S.mode][1];
+  $("rubric-current").textContent = `${rubricName(S.rubric)}${S.level !== "alle" && SMART[S.rubric] && !HAUS[S.rubric] ? " · " + (S.level === "A1A2" ? "A1 + A2" : S.level) : ""}`;
+  $("session-label").textContent = S.mode === "verbs" ? `${irrItems().length} Verben im Training` : S.mode === "pics" ? `${picAll().length} Wörter mit Bild` : S.mode === "daily" ? `16 gemischte Aufgaben${userStats.dailyDone === dayStamp() ? " · ✅ heute erledigt" : ""}` : S.mode === "book" ? `${(userStats.book || []).length} Aufgaben im Fehlerheft` : S.mode === "path" ? `${A12_PATH.length} Lektionen: ${A12_PATH.filter((l) => l.lv === "A1").length} × A1, ${A12_PATH.filter((l) => l.lv === "A2").length} × A2` : S.a1Satz ? `⭐ ${hausJetzt().name} · ${S.a1Satz.items.length} ${S.a1Satz.items.length === 1 ? "Satz" : "Sätze"}` : S.mode === "builder" ? `${A12_BUILDER.length} A1/A2 Sätze zum Bauen` : S.mode === "numbers" ? "Uhrzeit · Preise · Datum · Zahlen · Telefon" : S.mode === "firststeps" ? "Alphabet · Buchstabieren · Laute th/w/v/r · Zahlen" : S.mode === "opposites" ? `${A12_OPPOSITES.length} Gegenteile · ${A12_PLURALS.length} Plurale` : S.mode === "ministories" ? `${A12_STORIES.length} kurze Hörgeschichten (A1/A2)` : S.mode === "phrases" ? "A1/A2 Alltag · Aussprache · Service Desk" : S.mode === "dialog" ? `${A12_DIALOGS.length} Alltag · ${DIALOGS.length} Service Desk` : S.mode === "tenses" ? `${tenseItems().length} Aufgaben` : S.mode === "errors" ? `${errItems().length} Sätze mit Fehler` : S.mode === "satzbau" ? `${SB_ITEMS.length} Sätze · S-V-O · Ort vor Zeit · Fragen · 4 Zeiten` : S.mode === "pronouns" ? `${PRON_ROWS.length} Pronomen-Reihen · je 5 Formen` : S.mode === "grammar" ? "" : `${rubricName(S.rubric)} · ${S.pool.length} Wörter`;
   if(S.rubric==='frontoffice' && ['cards','quiz','listen','write','match','dictate'].includes(S.mode))$('session-label').textContent='B1 · Beispiel · '+(officePart<0?'Alle Bereiche':officeGroups[officePart].title)+' · '+S.pool.length+' Lernpaare'
   RENDER[S.mode]();
 }
@@ -6018,7 +6542,7 @@ function sides(p, dir = direction()) {
 /* ---------- Antworten prüfen ---------- */
 const UK = { neighbor: "neighbour", color: "colour", favorite: "favourite", neighborhood: "neighbourhood", theater: "theatre", center: "centre", meter: "metre", liter: "litre", kilometer: "kilometre", centimeter: "centimetre", gray: "grey", pajamas: "pyjamas", organize: "organise", analyze: "analyse", behavior: "behaviour", honor: "honour", humor: "humour", rumor: "rumour", flavor: "flavour", jewelry: "jewellery", defense: "defence", criticize: "criticise", apologize: "apologise", summarize: "summarise", recognize: "recognise", yogurt: "yoghurt", tire: "tyre", aluminum: "aluminium", mustache: "moustache", "driver's license": "driving licence", endeavor: "endeavour", armor: "armour", practice: "practise", digitalization: "digitalisation", jeweler: "jeweller", traveler: "traveller", artifact: "artefact", enrollment: "enrolment", installment: "instalment", fiber: "fibre", diarrhea: "diarrhoea", advisor: "adviser", judgment: "judgement", civilization: "civilisation", scrutinize: "scrutinise" };
 const UK_RE = Object.entries(UK).map(([us, uk]) => [new RegExp(`\\b${us}\\b`), uk]);
-const normalize = (s) => String(s || "").toLowerCase().replace(/[’‘`´]/g, "'").replace(/\.\.\.|…/g, " ").replace(/[.!?,;:"„“]/g, " ").replace(/-/g, " ").replace(/\s+/g, " ").trim();
+const normalize = (s) => String(s || "").toLowerCase().replace(/[’‘`´]/g, "'").replace(/\.\.\.|…/g, " ").replace(/[.!?,;:"„“]/g, " ").replace(/[-–]/g, " ").replace(/\s+/g, " ").trim();
 function variants(text, lang) {
   const out = new Set();
   const add = (v) => {
@@ -6034,6 +6558,7 @@ function variants(text, lang) {
     } else out.add(n.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss"));
   };
   [text, cleanSpeakableText(text)].forEach((v) => { add(v); if (lang === "de") v.split(" / ").forEach((part) => { if (!/[A-Za-zÄÖÜäöüß]-\s*$/.test(part)) add(part); }); });
+  if (lang === "en" && text.includes(" – ") && text.includes("/")) ["$1", "$2", "$1 $2"].forEach((x) => add(text.replace(/(\w+)\/(\w+)/g, x))); /* „be – was/were – been“ */
   out.delete("");
   return out;
 }
@@ -6176,7 +6701,7 @@ function finish(extra = "") {
   const acc = S.tries ? Math.round((S.ok / S.tries) * 100) : 100;
   const sec = Math.max(1, Math.round((Date.now() - S.start) / 1000));
   const wrong = [...S.wrong.values()];
-  el(`${S.mode === "match" ? paareKopf() : ""}<div class="panel space-y-3"><div class="text-4xl">🏆</div><div class="big">${vtEinfach() ? "Geschafft!" : "Runde geschafft!"}</div>${extra}${["match", "write"].includes(S.mode) && S.rubric === "a1_wichtig" ? a1Haus(S.a1Vor) : ""}
+  el(`${S.mode === "match" ? paareKopf() : ""}<div class="panel space-y-3"><div class="text-4xl">🏆</div><div class="big">${vtEinfach() ? "Geschafft!" : "Runde geschafft!"}</div>${extra}${["match", "write"].includes(S.mode) && HAUS[S.rubric] ? a1Haus(S.a1Vor) : ""}
     <div class="${vtEinfach() ? "hidden" : "grid grid-cols-3 gap-2"}"><div class="row justify-center">+${S.xp} XP</div><div class="row justify-center">${acc}% richtig</div><div class="row justify-center">${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} min</div></div>
     ${wrong.length ? `<div class="text-left space-y-2"><div class="muted">${vtEinfach() ? "" : `Deine Fehler in dieser Runde: ${wrong.length} · `}So sagt man es richtig:</div>${wrong.slice(0, 8).map((p) => { const ex = exampleFor(p); return `<div class="row !block"><div>${esc(paareText(p, "de"))} → <b class="text-[#49c0f8]">${esc(paareText(p, "en"))}</b></div>${ex ? `<div class="text-xs muted">${esc(ex.en)}<br>${esc(ex.de)}</div>` : ""}</div>`; }).join("")}${wrong.length > 8 ? `<div class="muted text-xs">… und ${wrong.length - 8} weitere</div>` : ""}</div>` : ""}
     <div id="end-actions" class="grid gap-2"></div></div>`);
@@ -6185,12 +6710,12 @@ function finish(extra = "") {
   const a = $("end-actions");
   if (vtEinfach()) { /* nur ein Weg weiter: der nächste Schritt von heute */
     if (S.planStep === "sent") { vtPlan().sent = true; save.stats(); }
-    a.append(btn(vtWeiterText(), vtWeiter, "duo-btn-primary py-3")); if (vtListen.rubrik(S.rubric) && !S.planStep) vtListeWeiter(a); if (S.rubric === "a1_wichtig") { if (!S.a1Test && !S.a1Satz) a.appendChild(btn("Neue Runde", () => startSession(S.rubric), "duo-btn-secondary py-3")); a1Ende(a); } vtRefreshPlanBar(); return;
+    a.append(btn(vtWeiterText(), vtWeiter, "duo-btn-primary py-3")); if (vtListen.rubrik(S.rubric) && !S.planStep) vtListeWeiter(a); if (HAUS[S.rubric]) { if (!S.a1Test && !S.a1Satz) a.appendChild(btn("Neue Runde", () => startSession(S.rubric), "duo-btn-secondary py-3")); a1Ende(a); } vtRefreshPlanBar(); return;
   }
   const isRubricMode = RUBRIC_MODES.has(S.mode);
   if (wrong.length && isRubricMode) a.appendChild(btn("🔥 Nur die Fehler wiederholen", () => { S.pool = wrong; restartMode(); }, "duo-btn-secondary py-3"));
   if (!S.a1Test && !S.a1Satz) a.appendChild(btn("Neue Runde", () => isRubricMode ? startSession(S.rubric) : restartMode(), "duo-btn-primary py-3"));
-  if (S.rubric === "a1_wichtig") a1Ende(a);
+  if (HAUS[S.rubric]) a1Ende(a);
   if (isRubricMode && BY_ID[S.rubric]) {
     const avail = userStats.beginnerMode ? RUBRICS.filter((r) => r.level === "A1" || r.level === "A2") : RUBRICS;
     const curI = avail.findIndex((r) => r.id === S.rubric);
@@ -6314,15 +6839,15 @@ function renderMatch() {
     zeigen();
   }, "pw-nicht");
   $("stage").appendChild(nicht);
-  /* ein Tipp: die wichtigsten A1-Wörter üben; noch ein Tipp: zurück zum vorigen Thema. Nicht bei fester Wortliste (Tagesplan, Lernpfad) */
+  /* ein Tipp: die A1-Grundlagen üben (oder A2, wenn das zuletzt gewählt war); noch ein Tipp: zurück zum vorigen Thema. Nicht bei fester Wortliste (Tagesplan, Lernpfad) */
   if (!S.planStep && !S.fixed) {
-    const an = S.rubric === "a1_wichtig", a1 = btn("", () => {
+    const an = Boolean(HAUS[S.rubric]), h = hausJetzt(), a1 = btn("", () => {
       if (Date.now() - (S.a1Tipp || 0) < 400) return; /* zweiter Tipp eines Doppeltippens */
       S.a1Tipp = Date.now(); paareAuf();
-      if (!startSession(an ? S.vorA1 || "cat_01_start" : "a1_wichtig") && an) startSession("cat_01_start"); /* voriges Thema ist inzwischen leer */
+      if (!startSession(an ? S.vorA1 || "cat_01_start" : h.key) && an) startSession("cat_01_start"); /* voriges Thema ist inzwischen leer */
     }, "match-vbtn pw-a1" + (an ? " on" : ""));
-    a1.innerHTML = '⭐ <span class="pw-lang">500 Paare für Anfänger</span><span class="pw-kurz">A1 · 500</span>'; a1.setAttribute("aria-pressed", String(an));
-    a1.title = an ? "Du übst die A1-Grundlagen – tippen für das vorige Thema" : `Die ${A1_WICHTIG.length} wichtigsten Paare für Anfänger üben`;
+    a1.innerHTML = `⭐ <span class="pw-lang">500 Paare ${h.n === "A1" ? "für Anfänger" : "für A2"}</span><span class="pw-kurz">${h.n} · 500</span>`; a1.setAttribute("aria-pressed", String(an));
+    a1.title = an ? `Du übst die ${h.name} – tippen für das vorige Thema` : `Die ${h.liste.length} wichtigsten Paare ${h.n === "A1" ? "für Anfänger" : "nach den A1-Grundlagen"} üben`;
     document.querySelector("#stage .pw-zeile").appendChild(a1);
     if (an) {
       const s = a1Schalter(); document.querySelector("#stage .pw-zeile").after(s);
@@ -6826,12 +7351,12 @@ function renderExam() {
   }
   const s = sides(p);
   const typed = S.idx % 3 === 2;
-  el(`<div class="panel space-y-2"><div class="muted">${S.a1Test ? "A1-Test" : "Test"} – die Auflösung kommt am Ende</div><div class="big">${esc(a1Frage(p, s))}</div></div>${typed ? typingForm("Antwort eintippen...") + '<button id="ok" type="button" class="duo-btn-primary w-full py-3">Abgeben</button>' : '<div id="opts" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>'}`);
+  el(`<div class="panel space-y-2"><div class="muted">${S.a1Test ? `${hausJetzt().n}-Test` : "Test"} – die Auflösung kommt am Ende</div><div class="big">${esc(a1Frage(p, s))}</div></div>${typed ? typingForm("Antwort eintippen...") + '<button id="ok" type="button" class="duo-btn-primary w-full py-3">Abgeben</button>' : '<div id="opts" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>'}`);
   const submit = (ok) => {
     if (S.locked) return;
     S.locked = true; S.tries += 1;
     S.credit = typed ? "recall" : "recog";
-    const t = S.a1Test && A1_TEXT.get(makePairId(p))?.t; if (t) { S.a1Test.n[t] = (S.a1Test.n[t] || 0) + 1; if (ok) S.a1Test.ok[t] = (S.a1Test.ok[t] || 0) + 1; }
+    const t = S.a1Test && hausText(makePairId(p))?.t; if (t) { S.a1Test.n[t] = (S.a1Test.n[t] || 0) + 1; if (ok) S.a1Test.ok[t] = (S.a1Test.ok[t] || 0) + 1; }
     if (S.a1Test && !rec(p) && !(ok && typed)) { if (ok) { S.ok += 1; award(8); } else S.wrong.set(makePairId(p), p); }
     else if (ok) { S.ok += 1; success(p, 8); } else mistake(p);
     S.credit = null;
@@ -8039,7 +8564,7 @@ function renderBuilder() {
     $("fb").innerHTML = `<div class="${ok ? "ok" : "bad"}">${ok ? "✅ Perfekt gebaut!" : "❌ Richtig:"} „${esc(en)}“</div>`;
     $("bld-acts").innerHTML = $("bld-bank").innerHTML = ""; /* keine leere Fläche: „Weiter“ bleibt am Handy sichtbar */
     if (eig && eig.p) { vtPlan().satz = true; S.credit = "recog"; } /* Satz des Tages: Karte zählt als erkannt, geschrieben wird sie beim Wiederholen */
-    else if (eig && ok) { const f = a1SatzFertig(); if (!f.has(en)) { userStats.a1Saetze = [...f, en]; save.stats(); } }
+    else if (eig && ok) { const f = a1SatzFertig(); if (!f.has(en)) { userStats[hausJetzt().saetze] = [...f, en]; save.stats(); } }
     judge((eig && eig.p) || null, ok, 10);
     if (eig && !ok && !eig.nochmal) S.queue.push([en, de, "", "", { ...eig, nochmal: true }]); /* falsch gebaute Sätze kommen am Ende noch einmal */
     say(en, "en");
@@ -9131,7 +9656,7 @@ function renderPanel() {
   pLvls.forEach((l) => $("level-chips").appendChild(btn(l === "alle" ? "Alle Niveaus" : l === "A1A2" ? "🌱 A1 + A2" : l, () => { S.level = l; GR.lvl = l === "alle" ? "all" : l; renderPanel(); }, "chip" + (S.level === l ? " on" : ""))));
   $("smart-grid").innerHTML = "";
   const base = byLevel(ALL), all = byLevel(combined());
-  const counts = { a1_wichtig: A1_WICHTIG.length, daily: Math.min(base.length, userStats.size || base.length), all_mixed: base.length, unlearned_only: base.filter((p) => !isMastered(p)).length, due: all.filter(isDue).length, mistakes_only: all.filter(isWeak).length, favorites_only: combined().filter((p) => favoriteIds.has(makePairId(p))).length, custom_only: customPairs.length, examples: base.filter(exampleFor).length };
+  const counts = { a1_wichtig: A1_WICHTIG.length, a2_wichtig: A2_WICHTIG.length, daily: Math.min(base.length, userStats.size || base.length), all_mixed: base.length, unlearned_only: base.filter((p) => !isMastered(p)).length, due: all.filter(isDue).length, mistakes_only: all.filter(isWeak).length, favorites_only: combined().filter((p) => favoriteIds.has(makePairId(p))).length, custom_only: customPairs.length, examples: base.filter(exampleFor).length };
   Object.entries(SMART).forEach(([k, [i, t]]) => $("smart-grid").appendChild(tile(k, i, t, `${counts[k]} Wörter`, null)));
   vtListenKacheln($("eigen-grid"));
   const grid = $("rubric-grid");
@@ -9202,13 +9727,14 @@ function toast(msg) {
 }
 
 function openCoach(quelle) {
-  let srcKey = quelle === "a1" ? "a1" : "pool", pauseMs = 2500, repeatEn = 1;
-  /* A1-Grundlagen der Reihe nach mit dem einfachen Deutsch; der Beispielsatz wird über die Karte gesucht */
-  const a1Karten = (nur) => { const idx = vtPairIndex(); return A1_WICHTIG.filter((w) => idx.has(w.id) && !vtPaused(idx.get(w.id)) && (!nur || nur(srsMap[w.id]))).map((w) => ({ ...a1Wort(w.id), ex: exampleFor(idx.get(w.id)) })); };
-  const a1Stelle = () => (srcKey === "a1" && Number.isInteger(userStats.a1Hoer) && userStats.a1Hoer > 0 && userStats.a1Hoer < list.length ? userStats.a1Hoer : 0);
+  let srcKey = quelle === "a1" || quelle === "a2" ? quelle : "pool", pauseMs = 2500, repeatEn = 1;
+  /* A1- und A2-Grundlagen der Reihe nach mit dem einfachen Deutsch; der Beispielsatz wird über die Karte gesucht */
+  const hausHier = () => (srcKey === "a1" || srcKey === "a2" ? HAUS[srcKey + "_wichtig"] : null);
+  const a1Karten = (nur) => { const idx = vtPairIndex(), h = hausHier(); return (h ? h.liste : [...A1_WICHTIG, ...A2_WICHTIG]).filter((w) => idx.has(w.id) && !vtPaused(idx.get(w.id)) && (!nur || nur(srsMap[w.id]))).map((w) => ({ ...a1Wort(w.id), ex: exampleFor(idx.get(w.id)) })); };
+  const a1Stelle = () => { const h = hausHier(), n = h ? userStats[h.hoer] : 0; return Number.isInteger(n) && n > 0 && n < list.length ? n : 0; };
   const pickList = () => {
     if (srcKey === "a1blass") { const l = a1Karten((r) => r && r.level >= 1 && !a1Fest(r)); if (l.length) return l; toast("Gerade ist kein Stein blass. Du hörst alle A1-Grundlagen."); srcKey = "a1"; if ($("c-src")) $("c-src").value = "a1"; }
-    if (srcKey === "a1") return a1Karten();
+    if (hausHier()) return a1Karten();
     const frei = (l) => l.filter((p) => !vtPaused(p)), all = frei(combined());
     if (srcKey === "due") { const l = all.filter(isDue); if (l.length) return shuffle(l); }
     if (srcKey === "weak") { const l = all.filter(isWeak); if (l.length) return shuffle(l); }
@@ -9218,7 +9744,7 @@ function openCoach(quelle) {
   let list = pickList();
   openModal("", `<div class="co-card"><div class="co-pill" id="c-phase">Bereit zum Starten</div><div class="co-de" id="c-de"></div><div class="co-en" id="c-en"></div><div class="muted" id="c-satz" hidden></div><div class="co-count" id="c-count"></div></div>
     <div class="co-opts">
-      <select id="c-src" class="select" aria-label="Wortquelle"><option value="pool">Aktuelle Runde</option><option value="due">⏰ Nur fällige</option><option value="weak">🔥 Nur schwache</option><option value="fav">⭐ Favoriten</option><option value="a1">🏠 A1-Grundlagen</option><option value="a1blass">🏠 Nur blasse Steine</option></select>
+      <select id="c-src" class="select" aria-label="Wortquelle"><option value="pool">Aktuelle Runde</option><option value="due">⏰ Nur fällige</option><option value="weak">🔥 Nur schwache</option><option value="fav">⭐ Favoriten</option><option value="a1">🏠 A1-Grundlagen</option><option value="a2">🏠 A2-Grundlagen</option><option value="a1blass">🏠 Nur blasse Steine</option></select>
       <select id="c-pause" class="select" aria-label="Sprechpause"><option value="1500">Pause 1,5s</option><option value="2500" selected>Pause 2,5s</option><option value="4000">Pause 4,0s</option></select>
       <select id="c-rep" class="select" aria-label="Englisch Wiederholung"><option value="1" selected>EN 1×</option><option value="2">EN 2× (2. langsam)</option><option value="3">EN + Beispielsatz</option></select>
     </div>
@@ -9227,7 +9753,7 @@ function openCoach(quelle) {
   const box = $("modal").firstElementChild;
   box.classList.add("co-box");
   $("modal-title").innerHTML = `<span class="co-head"><span class="text-xl">🎧</span><span>Unterwegs-Audio-Player<small id="c-rubric"></small></span></span>`;
-  const woher = () => { $("c-rubric").textContent = srcKey === "a1" ? "A1-Grundlagen" : srcKey === "a1blass" ? "A1-Haus: blasse Steine" : $("rubric-current").textContent; };
+  const woher = () => { $("c-rubric").textContent = hausHier() ? hausHier().name : srcKey === "a1blass" ? "Blasse Steine aus deinen Häusern" : $("rubric-current").textContent; };
   $("c-src").value = srcKey; woher();
   /* „sie (eine Frau)“ und „auf / an“ so vorlesen, dass man alles versteht */
   const klang = (x) => String(x).replace(/\s*\(([^)]*)\)/g, ", $1").replace(/\s*\/\s*/g, ", ");
@@ -9258,7 +9784,7 @@ function openCoach(quelle) {
     $("c-en").textContent = list[i].en;
     $("c-count").textContent = `Wort ${i + 1} / ${list.length}`;
     $("c-satz").hidden = true;
-    if (srcKey === "a1" && userStats.a1Hoer !== i) { userStats.a1Hoer = i; save.stats(); } /* beim nächsten Mal hier weiter */
+    { const h = hausHier(); if (h && userStats[h.hoer] !== i) { userStats[h.hoer] = i; save.stats(); } } /* beim nächsten Mal hier weiter */
     syncMedia();
   };
   const halt = () => { seq += 1; clearTimeout(timer); speech.stop(); };
@@ -9734,7 +10260,8 @@ function vtContentTexts(cc) {
   (has(() => A12_STORIES) || []).forEach((s) => A("Geschichte „" + s.title + "“", "en", s.title));
   // Einfacheres Deutsch auf den Karten der A1-Grundlagen („Paare“); einzelne Karten nennen englische Wörter in Klammern
   (has(() => A1_WICHTIG) || []).forEach((w) => { const src = "Paare A1 „" + w.id + "“"; A(src, /\b(you|she|apple|must)\b/.test(w.de) ? "mix" : "de", w.de); A(src, "en", w.en); });
-  (has(() => A1_THEMEN) || []).forEach((x) => A("Themen-Schalter in Paare", "de", x[1]));
+  (has(() => A2_WICHTIG) || []).forEach((w) => { const src = "Paare A2 „" + w.id + "“"; A(src, "de", w.de); A(src, "en", w.en); });
+  [...(has(() => A1_THEMEN) || []), ...(has(() => A2_THEMEN) || [])].forEach((x) => A("Themen-Schalter in Paare", "de", x[1]));
   (has(() => FS_PAIRS) || []).forEach((x) => M("Erste Schritte „" + x[0] + "“", x[4], true));
   // Grammatik-Lektionskarten: englische Beispiele, Übersetzungen, Erklärungen (durchgestrichene Fehlerbeispiele nicht)
   for (const [src, el] of vtRuleParts()) {
@@ -9899,6 +10426,7 @@ const VT_REVIEWED = {
     "gebeten", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
     "langer", // richtig geschrieben, fehlte im Wortbestand (Verstehen-Training, geprüft am 23.12.2026)
     "woher", "wen", "locker", "erstes", "nächster", "Schülerin", "Eigenschaften", "Unterwegs", // richtig geschrieben, fehlten im Wortbestand (Karten und Schalter der A1-Grundlagen, geprüft am 27.12.2026)
+    "Nachbarin", "dachte", "bezahlte", "ungefährlich", "verließ", "vergaß", "saß", "gesessen", "gestanden", "gerannt", "gefühlt", "zweiter", "zweites", "sendete", "drittes", // richtig geschrieben, fehlten im Wortbestand (Liste „A2-Grundlagen“, geprüft am 28.12.2026)
     "Landtier", // richtig geschrieben, fehlte im Wortbestand (Beispielsatz zu „cheetah“, geprüft am 27.12.2026)
     "aufgebaut", // richtig geschrieben, fehlte im Wortbestand (Grammatikthema „Passiv“, geprüft am 27.12.2026)
   ]
@@ -11040,6 +11568,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-28", "Neu: das A2-Haus mit den nächsten 500 Paaren, auch „Vergangenheit“ (go – went – gone). In „Paare“ mit ⇄ A2 oder im 🏠 wechseln. Test, Sätze und 🎧 Hören gibt es dort auch, der Tagesplan geht nach A1 mit A2 weiter."],
   ["2026-12-28", "A1-Haus: 💬 Sätze bauen, in denen nur deine Wörter vorkommen, und 🎧 die 500 A1-Grundlagen unterwegs hören, auch mit Beispielsatz. Der Tagesplan bringt jetzt auch Fragewörter wie „what?“ und jeden Tag einen ganzen Satz."],
   ["2026-12-27", "A1-Grundlagen: Der Tagesplan bringt neue Wörter zuerst aus deinen 500. Im A1-Haus: blasser Stein = erkannt, kräftiger = selbst gewusst. Neu im Dach: 🏁 A1-Test mit 40 Fragen und Ergebnis je Thema. Dazu 22 wichtigere Paare."],
   ["2026-12-27", "Übung „Paare“: Der Knopf „⭐ A1 · 500“ hat jetzt die 500 wichtigsten Paare für Anfänger, auch kurze Sätze. Kleine Schalter wechseln das Thema, „Meine Fehler“ übt nur deine Fehler. Und mit jedem Paar wächst dein A1-Haus 🏠."],
