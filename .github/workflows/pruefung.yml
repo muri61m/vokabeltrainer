@@ -54,9 +54,12 @@ jobs:
       - name: Auswahl und English Club prüfen (Firefox und Safari-Technik; Chrome prüft der eigene Lauf unten)
         if: ${{ !cancelled() && matrix.browser != 'chromium' && matrix.profil == 'pc' }}
         run: node tests/auswahl.mjs ${{ matrix.browser }}
+      - name: Harbour Street prüfen (Firefox und Safari-Technik; Chrome prüft der eigene Lauf unten)
+        if: ${{ !cancelled() && matrix.browser != 'chromium' && matrix.profil == 'pc' }}
+        run: node tests/hafen.mjs ${{ matrix.browser }} && node tests/hafen_ansicht.mjs ${{ matrix.browser }}
       - name: Lektorat-Liste erzeugen (Probe für die tägliche Korrektur)
         if: matrix.browser == 'chromium' && matrix.profil == 'pc'
-        run: node tools/lektorat.mjs --uebersicht && node tools/lektorat.mjs --club --uebersicht
+        run: node tools/lektorat.mjs --uebersicht && node tools/lektorat.mjs --club --uebersicht && node tools/lektorat.mjs --hafen --uebersicht
       - name: Fehlerliste aufheben
         if: failure()
         uses: actions/upload-artifact@v7
@@ -113,6 +116,10 @@ jobs:
           - { name: "Lernstand sicher (zwei Fenster, beschädigte Daten)", datei: club_robust }
           - { name: "English Club Darstellung (alle Ansichten, 8 Größen)", datei: club_ansicht }
           - { name: "English Club Zufallsklicks", datei: club_zufall }
+          - { name: "Harbour Street Inhalt (Lösungen, Rechtschreibung, Grammatik)", datei: hafen_inhalt }
+          - { name: "Harbour Street Bedienung (alle 48 Lektionen, Störfälle)", datei: hafen }
+          - { name: "Harbour Street Darstellung (alle Ansichten, 9 Größen)", datei: hafen_ansicht }
+          - { name: "Harbour Street Zufallsklicks", datei: hafen_zufall }
     steps:
       - uses: actions/checkout@v5
         with:
@@ -179,7 +186,7 @@ jobs:
         run: |
           mkdir -p paket/mit_namen
           cp index.html sw.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png paket/mit_namen/
-          cp -r gelb auswahl paket/mit_namen/
+          cp -r gelb hafen auswahl paket/mit_namen/
           python3 -I tools/ohne_namen.py paket/mit_namen paket/ohne_namen
       - name: Prüfwerkzeug laden
         run: npm install --no-save --no-audit --no-fund playwright@1.63.0

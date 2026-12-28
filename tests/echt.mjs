@@ -1,6 +1,6 @@
 // Prüfung in echten, fertig installierten Browsern (nicht in Test-Nachbauten): Safari auf dem Mac, Safari auf dem
 // iPhone (Simulator von Apple), Edge auf Windows, Chrome auf Android (Emulator von Google).
-// Geprüft werden beide Apps: zuerst der VokabelTrainer, dann der English Club (gelb/) und die Auswahl, am Ende beide ohne Internet.
+// Geprüft werden alle drei Apps: zuerst der VokabelTrainer, dann der English Club (gelb/), Harbour Street (hafen/) und die Auswahl, am Ende alle ohne Internet.
 // Ohne Zusatzpakete: gesteuert wird über die Schnittstelle, die der Browser selbst mitbringt.
 // Aufruf: node tests/echt.mjs <Name> webdriver <http://127.0.0.1:4444> '<capabilities als JSON>'
 //         node tests/echt.mjs <Name> cdp <http://127.0.0.1:9222> [Adresse der App aus Sicht des Geräts, z. B. http://127.0.0.1:8123]
@@ -45,7 +45,7 @@ const server = http.createServer(async (q, s) => {
   fs.createReadStream(f).pipe(s);
 });
 await new Promise((r) => server.listen(Number(process.env.PORT_APP || 0), "127.0.0.1", r));
-const BASIS = `http://127.0.0.1:${server.address().port}/`, URL_APP = BASIS + "index.html?direkt", URL_CLUB = BASIS + "gelb/index.html";
+const BASIS = `http://127.0.0.1:${server.address().port}/`, URL_APP = BASIS + "index.html?direkt", URL_CLUB = BASIS + "gelb/index.html", URL_HAFEN = BASIS + "hafen/index.html";
 const PAUSE = Number(process.env.TON_PAUSE || 20000); // Wartezeit, wenn das Gerät eine Sprache noch nicht sprechen kann (Stimme lädt)
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [], note = (status, name, detail = "") => { results.push({ status, name, detail: String(detail) }); console.log(`${status.padEnd(5)} ${name}${detail ? " – " + detail : ""}`); }, check = (ok, name, detail) => { note(ok ? "OK" : "FEHL", name, detail); return ok; };
@@ -344,11 +344,23 @@ await schritt("Eigene Liste aus einem Link", async () => {
   check(/Testbuch 1/.test(c) && /6 Karten/.test(c), "English Club: Die Liste aus dem VokabelTrainer ist da", c.replace(/\s+/g, " ").slice(0, 160));
   const u = await d.eval(() => { setup(baum[0].id); start(); const t = document.querySelector("main").innerText, w = round.a[0]; stopAudio(); return { ok: t.includes(w[0]) && round.a.length === 6, w: w[0] }; }); const g = await clubFehler(); check(u.ok && !g, "English Club: Die eigene Liste lässt sich üben", g || u.w);
 });
-// ---------- Auswahl beim Öffnen: beide Apps mit Bild, das entfernte Design „HUD“ ist weg ----------
+// ---------- Harbour Street (hafen/index.html) ----------
+const hafenBereit = async () => { for (let i = 0; i < 120; i++) { if (await d.eval(() => typeof LEKTIONEN === "object" && LEKTIONEN.length === 48 && !!document.querySelector("main")).catch(() => false)) return true; await warte(500); } return false; };
+await schritt("Harbour Street", async () => {
+  await wechsel(URL_HAFEN); check(await hafenBereit(), "Harbour Street startet vollständig", await d.eval(() => `Version ${VERSION} · ${LEKTIONEN.length} Lektionen`)); await clubHorchen(); await bild(" Harbour Street");
+  await (d.tapLink || d.tap)(".heute .knopf"); await warte(600); check(await d.eval(() => !!document.querySelector(".szene") && document.querySelectorAll(".spruch").length === LEKTIONEN[0].s.z.length), "Harbour Street: „Los geht’s“ öffnet die erste Szene");
+  await d.tap(".spruch"); await warte(400); check(await d.eval(() => !document.querySelector(".spruch .de").hidden), "Harbour Street: Ein Tipp auf einen Satz zeigt die Übersetzung");
+  await d.tap("#weiter"); await warte(500); await d.tap(".auswahl button"); await warte(500); check(await d.eval(() => !!document.querySelector(".unten h2") && document.querySelectorAll(".auswahl .richtig").length === 1), "Harbour Street: Eine Antwort wird gewertet");
+  await d.eval(() => { S.karten = { "1w0": { b: 3, f: tag(), r: 3, x: 0 } }; location.hash = "#/wiederholen"; }); await warte(900); const w = await d.eval(() => lauf.aufgaben[0].ziele[0]);
+  await d.type("#ein", w); await warte(300); check((await d.eval(() => document.querySelector("#ein").value)) === w, "Harbour Street: Tastatureingabe kommt unverändert an", `„${w}“`); await d.tap("#pruefe"); await warte(500); check(await d.eval(() => S.karten["1w0"].b === 4 && document.querySelector(".unten").classList.contains("gut")), "Harbour Street: Richtige Antwort wird gezählt");
+  const g = await d.eval(async () => { const bad = [], sieh = (n) => { if (document.documentElement.scrollWidth > innerWidth + 1) bad.push("zu breit: " + n); if (/undefined|NaN|\[object/.test(document.querySelector("#app").innerText)) bad.push("kaputter Text: " + n); }; for (let n = 1; n <= 48; n++) { SEITE.lektion(n); sieh("Lektion " + n); SEITE.regel(n); sieh("Regel " + n); const l = L(n); for (let s = 0; s < 5; s++) { const a = schrittAufgaben(l, s); for (const x of a) { starte({ titel: "x", aufgaben: [x], ziel: "", ende: () => "" }); sieh(n + "/" + s + " " + x.art); } } } SEITE[""](); SEITE.ich(); sieh("Ich"); SEITE.nachschlagen(); sieh("Nachschlagen"); location.hash = "#/"; SEITE[""](); return bad; });
+  const f = await clubFehler(); check(!g.length && !f, "Harbour Street: Alle Ansichten und Aufgaben sauber", (g.slice(0, 5).join(", ") + " " + f).trim());
+});
+// ---------- Auswahl beim Öffnen: alle Apps mit Bild, das entfernte Design „HUD“ ist weg ----------
 await schritt("Auswahl", async () => {
   await wechsel(BASIS + "index.html"); let a = {};
   for (let i = 0; i < 60 && !a.fertig; i++) { await warte(500); a = await d.eval(() => { const w = document.querySelector("#auswahl"), x = [...document.querySelectorAll("#auswahl a")], b = [...document.querySelectorAll("#auswahl img")]; return { namen: x.map((y) => y.dataset.design).join(", "), bilder: b.filter((y) => y.complete && y.naturalWidth > 0).length, breit: w ? w.scrollWidth - w.clientWidth : 0, fertig: x.length > 0 && b.every((y) => y.complete) }; }).catch(() => ({})); }
-  check(a.namen === "gelb, dunkel" && a.bilder === 2 && a.breit <= 2, "Die Auswahl zeigt beide Apps mit Bild", `${a.namen} · ${a.bilder} Bilder`);
+  check(a.namen === "gelb, dunkel, hafen" && a.bilder === 3 && a.breit <= 2, "Die Auswahl zeigt alle drei Apps mit Bild", `${a.namen} · ${a.bilder} Bilder`);
   await bild(" Auswahl");
   await (d.tapLink || d.tap)('#auswahl [data-design="gelb"]'); check(await clubBereit(), "Ein Tipp in der Auswahl öffnet den English Club", await d.eval(() => `Version ${NEU[0][0]}`));
   await wechsel(URL_CLUB + "?alt#hud"); check(await clubBereit() && await d.eval(() => getComputedStyle(document.querySelector("header")).backgroundColor === "rgb(255, 204, 0)" && !document.querySelector("canvas, .cockpit")), "Ein altes Lesezeichen des HUD öffnet den gelben English Club");
@@ -358,13 +370,14 @@ await schritt("Offline", async () => {
   const sw = await d.eval(async () => {
     if (!("serviceWorker" in navigator)) return { fehlt: "vom Browser hier nicht angeboten" };
     const r = await Promise.race([navigator.serviceWorker.ready.then(() => "bereit"), new Promise((r) => setTimeout(() => r(""), 25000))]); if (!r) return { nicht: await navigator.serviceWorker.register("../sw.js").then((x) => `installiert: ${!!x.installing}, wartet: ${!!x.waiting}, aktiv: ${!!x.active}`, (e) => String(e)) };
-    return { da: (await Promise.all(["../index.html", "./index.html", "../auswahl/gelb.webp"].map((u) => caches.match(new URL(u, location.href).href)))).every(Boolean), aktiv: !!navigator.serviceWorker.controller };
+    return { da: (await Promise.all(["../index.html", "./index.html", "../auswahl/gelb.webp", "../hafen/index.html"].map((u) => caches.match(new URL(u, location.href).href)))).every(Boolean), aktiv: !!navigator.serviceWorker.controller };
   });
   if (sw.fehlt) return note("INFO", "Offline-Dienst", sw.fehlt);
-  check(sw.da, "Offline-Dienst hat beide Apps gespeichert", sw.nicht || ""); if (!sw.da) return;
+  check(sw.da, "Offline-Dienst hat alle Apps gespeichert", sw.nicht || ""); if (!sw.da) return;
   if (ART === "seite") return note("INFO", "Offline-Start", "Hier nicht prüfbar: Die Steuerung braucht den Prüfserver.");
   await d.eval(() => window.stopAudio && stopAudio()); server.close(); server.closeAllConnections(); await warte(500);
   await d.goto(URL_CLUB).catch(() => {}); check(await clubBereit(), "English Club startet ohne Internet", await d.eval(() => `Version ${NEU[0][0]} · ${listen.length} eigene Liste`).catch((e) => e.message));
+  await d.goto(URL_HAFEN).catch(() => {}); check(await hafenBereit(), "Harbour Street startet ohne Internet");
   await d.goto(URL_APP).catch(() => {}); check(await bereit(), "VokabelTrainer startet ohne Internet");
 });
 await d.ende(); server.close(); server.closeAllConnections();

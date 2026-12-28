@@ -1,9 +1,9 @@
 /* VokabelTrainer – Service Worker: App offline verfügbar, Updates im Hintergrund */
-const CACHE = "vt-online-v11";
+const CACHE = "vt-online-v12";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png",
-  /* Auswahl beim Öffnen und zweite App (English Club) im Ordner gelb/ */
-  "./auswahl/gelb.webp", "./auswahl/dunkel.webp",
-  "./gelb/index.html"];
+  /* Auswahl beim Öffnen, English Club im Ordner gelb/, Harbour Street im Ordner hafen/ */
+  "./auswahl/gelb.webp", "./auswahl/dunkel.webp", "./auswahl/hafen.webp",
+  "./gelb/index.html", "./hafen/index.html"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE)
     .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" }))))
@@ -23,8 +23,8 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
   const page = req.mode === "navigate";
-  /* Beide Apps haben eine eigene Startseite; sie dürfen sich im Speicher nie gegenseitig ersetzen */
-  const start = new URL(req.url).pathname.startsWith(new URL("./gelb/", self.location).pathname) ? "./gelb/index.html" : "./index.html";
+  /* Jede App hat eine eigene Startseite; sie dürfen sich im Speicher nie gegenseitig ersetzen */
+  const ordner = ["./gelb/", "./hafen/"].find((o) => new URL(req.url).pathname.startsWith(new URL(o, self.location).pathname)), start = (ordner || "./") + "index.html";
   e.respondWith(caches.open(CACHE).then(async (c) => {
     const hit = (await c.match(req, { ignoreSearch: true })) || (page ? await c.match(start) : null);
     let ausSpeicher = false;

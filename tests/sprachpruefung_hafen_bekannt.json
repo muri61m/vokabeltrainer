@@ -1,0 +1,895 @@
+{
+ "hinweis": "Von Hand geprüfte Fehlalarme von LanguageTool in Harbour Street (hafen/index.html). Regeln und Kategorien stehen in sprachpruefung_bekannt.json.",
+ "namen": {
+  "Priya": "Figur der Geschichte",
+  "Priyas": "Figur der Geschichte (Genitiv)",
+  "Mrs": "englische Anrede der Figur Mrs Ellis",
+  "Hughes": "Figur der Geschichte",
+  "Alves": "Figur der Geschichte",
+  "Leeds": "englische Stadt",
+  "Harbour": "Straßenname Harbour Street",
+  "Street": "Straßenname Harbour Street",
+  "Phrasal": "Fachwort „Phrasal Verb“",
+  "ing-Form": "Fachwort der englischen Grammatik",
+  "if-Teil": "Fachwort der englischen Grammatik",
+  "Vierhundertzwölf": "richtig geschriebenes Zahlwort",
+  "Ooh": "Ausruf in der Szene"
+ },
+ "bekannt": [
+  {
+   "sprache": "de",
+   "regel": "DE_CASE",
+   "text": "Ich kann über Vorgestelltes sprechen.",
+   "stelle": "Vorgestelltes",
+   "grund": "nach Auslassungspunkten beginnt ein neuer Satz, substantiviertes Partizip wird großgeschrieben (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "DE_CASE",
+   "text": "Zehn, neun, acht … Frohes neues Jahr, alle zusammen!",
+   "stelle": "Frohes",
+   "grund": "nach Auslassungspunkten beginnt ein neuer Satz, substantiviertes Partizip wird großgeschrieben (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Auch wenn man schon sieht, was gleich passiert: Look at the clouds. It's going to rain.",
+   "stelle": "at",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Auch wenn man schon sieht, was gleich passiert: Look at the clouds. It's going to rain.",
+   "stelle": "the",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Auch wenn man schon sieht, was gleich passiert: Look at the clouds. It's going to rain.",
+   "stelle": "clouds",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Auch wenn man schon sieht, was gleich passiert: Look at the clouds. It's going to rain.",
+   "stelle": "It",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Aus -y wird -ied.",
+   "stelle": "ied",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Aus -y wird -ier.",
+   "stelle": "ier",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Aus -y wird -iest.",
+   "stelle": "iest",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Bei he, she und it bekommt das Verb ein -s.",
+   "stelle": "he",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Bei he, she und it bekommt das Verb ein -s.",
+   "stelle": "she",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Bei he, she und it bekommt das Verb ein -s.",
+   "stelle": "it",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Beim Gehen, dasselbe Subjekt: -ing.",
+   "stelle": "ing",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Beim Sprechen wird meistens gekürzt: I'm, you're, he's, she's, it's, we're, they're.",
+   "stelle": "you",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Beim Sprechen wird meistens gekürzt: I'm, you're, he's, she's, it's, we're, they're.",
+   "stelle": "re",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Beim Sprechen wird meistens gekürzt: I'm, you're, he's, she's, it's, we're, they're.",
+   "stelle": "he",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Beim Sprechen wird meistens gekürzt: I'm, you're, he's, she's, it's, we're, they're.",
+   "stelle": "she",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Beim Sprechen wird meistens gekürzt: I'm, you're, he's, she's, it's, we're, they're.",
+   "stelle": "it",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Beim Sprechen wird meistens gekürzt: I'm, you're, he's, she's, it's, we're, they're.",
+   "stelle": "we",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Beim Sprechen wird meistens gekürzt: I'm, you're, he's, she's, it's, we're, they're.",
+   "stelle": "they",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Dazu passen: already, just, never … before, after, by the time (bis).",
+   "stelle": "already",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Dazu passen: already, just, never … before, after, by the time (bis).",
+   "stelle": "never",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Dazu passen: already, just, never … before, after, by the time (bis).",
+   "stelle": "before",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Dazu passen: already, just, never … before, after, by the time (bis).",
+   "stelle": "after",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Dazu passen: already, just, never … before, after, by the time (bis).",
+   "stelle": "by",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Dazu passen: already, just, never … before, after, by the time (bis).",
+   "stelle": "the",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Mehrzahl bekommt meist -s: key, keys. Nach -x, -s, -ch und -sh kommt -es: box, boxes. Einige sind unregelmäßig: man, men · woman, women · child, children.",
+   "stelle": "key",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Mehrzahl bekommt meist -s: key, keys. Nach -x, -s, -ch und -sh kommt -es: box, boxes. Einige sind unregelmäßig: man, men · woman, women · child, children.",
+   "stelle": "keys",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Mehrzahl bekommt meist -s: key, keys. Nach -x, -s, -ch und -sh kommt -es: box, boxes. Einige sind unregelmäßig: man, men · woman, women · child, children.",
+   "stelle": "ch",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Mehrzahl bekommt meist -s: key, keys. Nach -x, -s, -ch und -sh kommt -es: box, boxes. Einige sind unregelmäßig: man, men · woman, women · child, children.",
+   "stelle": "sh",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Mehrzahl bekommt meist -s: key, keys. Nach -x, -s, -ch und -sh kommt -es: box, boxes. Einige sind unregelmäßig: man, men · woman, women · child, children.",
+   "stelle": "box",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Mehrzahl bekommt meist -s: key, keys. Nach -x, -s, -ch und -sh kommt -es: box, boxes. Einige sind unregelmäßig: man, men · woman, women · child, children.",
+   "stelle": "boxes",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Mehrzahl bekommt meist -s: key, keys. Nach -x, -s, -ch und -sh kommt -es: box, boxes. Einige sind unregelmäßig: man, men · woman, women · child, children.",
+   "stelle": "men",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Mehrzahl bekommt meist -s: key, keys. Nach -x, -s, -ch und -sh kommt -es: box, boxes. Einige sind unregelmäßig: man, men · woman, women · child, children.",
+   "stelle": "woman",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Mehrzahl bekommt meist -s: key, keys. Nach -x, -s, -ch und -sh kommt -es: box, boxes. Einige sind unregelmäßig: man, men · woman, women · child, children.",
+   "stelle": "women",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Mehrzahl bekommt meist -s: key, keys. Nach -x, -s, -ch und -sh kommt -es: box, boxes. Einige sind unregelmäßig: man, men · woman, women · child, children.",
+   "stelle": "child",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Die Mehrzahl bekommt meist -s: key, keys. Nach -x, -s, -ch und -sh kommt -es: box, boxes. Einige sind unregelmäßig: man, men · woman, women · child, children.",
+   "stelle": "children",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Feste Verabredungen stehen oft in der -ing-Form: I'm meeting Priya on Saturday.",
+   "stelle": "meeting",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Feste Verabredungen stehen oft in der -ing-Form: I'm meeting Priya on Saturday.",
+   "stelle": "on",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Feste Verabredungen stehen oft in der -ing-Form: I'm meeting Priya on Saturday.",
+   "stelle": "Saturday",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Gilt etwas immer oder regelmäßig, bleibt es beim simple present: I work every day. Signalwörter: now, at the moment ↔ every day, always, on Mondays.",
+   "stelle": "present",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Gilt etwas immer oder regelmäßig, bleibt es beim simple present: I work every day. Signalwörter: now, at the moment ↔ every day, always, on Mondays.",
+   "stelle": "now",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Gilt etwas immer oder regelmäßig, bleibt es beim simple present: I work every day. Signalwörter: now, at the moment ↔ every day, always, on Mondays.",
+   "stelle": "at",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Gilt etwas immer oder regelmäßig, bleibt es beim simple present: I work every day. Signalwörter: now, at the moment ↔ every day, always, on Mondays.",
+   "stelle": "the",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Gilt etwas immer oder regelmäßig, bleibt es beim simple present: I work every day. Signalwörter: now, at the moment ↔ every day, always, on Mondays.",
+   "stelle": "moment",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Gilt etwas immer oder regelmäßig, bleibt es beim simple present: I work every day. Signalwörter: now, at the moment ↔ every day, always, on Mondays.",
+   "stelle": "always",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Gilt etwas immer oder regelmäßig, bleibt es beim simple present: I work every day. Signalwörter: now, at the moment ↔ every day, always, on Mondays.",
+   "stelle": "on",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Gilt etwas immer oder regelmäßig, bleibt es beim simple present: I work every day. Signalwörter: now, at the moment ↔ every day, always, on Mondays.",
+   "stelle": "Mondays",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Ich kann „say“ und „tell“ unterscheiden.",
+   "stelle": "say",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Ich kann „say“ und „tell“ unterscheiden.",
+   "stelle": "tell",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Ich kann Fragen mit „be“ stellen und verneinen.",
+   "stelle": "be",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Ich kenne den Unterschied zwischen „mustn't“ und „don't have to“.",
+   "stelle": "mustn",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Ich kenne den Unterschied zwischen „mustn't“ und „don't have to“.",
+   "stelle": "don",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Ich kenne den Unterschied zwischen „mustn't“ und „don't have to“.",
+   "stelle": "have",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Ich kenne den Unterschied zwischen „mustn't“ und „don't have to“.",
+   "stelle": "to",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Ich weiß, wann „to“ und wann „-ing“ folgt.",
+   "stelle": "to",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Ich weiß, wann „to“ und wann „-ing“ folgt.",
+   "stelle": "ing",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Im if-Teil steht das simple present, auch verneint.",
+   "stelle": "present",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Im if-Teil steht das simple present.",
+   "stelle": "present",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Kurze Wörter bekommen -est.",
+   "stelle": "est",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Kurzes Wort: -est.",
+   "stelle": "est",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Nach -ch kommt -es.",
+   "stelle": "ch",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "to do oder doing?",
+   "stelle": "doing",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Verben wie know, like, want, need stehen normalerweise nicht mit -ing: I know him.",
+   "stelle": "know",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Verben wie know, like, want, need stehen normalerweise nicht mit -ing: I know him.",
+   "stelle": "want",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Verben wie know, like, want, need stehen normalerweise nicht mit -ing: I know him.",
+   "stelle": "need",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Verben wie know, like, want, need stehen normalerweise nicht mit -ing: I know him.",
+   "stelle": "ing",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "go",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "went",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "see",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "saw",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "have",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "had",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "found",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "give",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "gave",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "make",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "made",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "take",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "took",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "come",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Viele häufige Verben sind unregelmäßig: go, went · see, saw · have, had · find, found · give, gave · make, made · take, took · come, came.",
+   "stelle": "came",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Vor der -ing-Form muss am, is oder are stehen.",
+   "stelle": "is",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Vor der -ing-Form muss am, is oder are stehen.",
+   "stelle": "are",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wichtige dritte Formen: been, done, seen, eaten, gone, met, tried, written, had.",
+   "stelle": "been",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wichtige dritte Formen: been, done, seen, eaten, gone, met, tried, written, had.",
+   "stelle": "done",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wichtige dritte Formen: been, done, seen, eaten, gone, met, tried, written, had.",
+   "stelle": "seen",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wichtige dritte Formen: been, done, seen, eaten, gone, met, tried, written, had.",
+   "stelle": "eaten",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wichtige dritte Formen: been, done, seen, eaten, gone, met, tried, written, had.",
+   "stelle": "gone",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wichtige dritte Formen: been, done, seen, eaten, gone, met, tried, written, had.",
+   "stelle": "met",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wichtige dritte Formen: been, done, seen, eaten, gone, met, tried, written, had.",
+   "stelle": "tried",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wichtige dritte Formen: been, done, seen, eaten, gone, met, tried, written, had.",
+   "stelle": "written",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wichtige dritte Formen: been, done, seen, eaten, gone, met, tried, written, had.",
+   "stelle": "had",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wo etwas ist: in (in), on (auf), under (unter), behind (hinter), next to (neben), between (zwischen), in front of (vor).",
+   "stelle": "on",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wo etwas ist: in (in), on (auf), under (unter), behind (hinter), next to (neben), between (zwischen), in front of (vor).",
+   "stelle": "under",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wo etwas ist: in (in), on (auf), under (unter), behind (hinter), next to (neben), between (zwischen), in front of (vor).",
+   "stelle": "behind",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wo etwas ist: in (in), on (auf), under (unter), behind (hinter), next to (neben), between (zwischen), in front of (vor).",
+   "stelle": "next",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wo etwas ist: in (in), on (auf), under (unter), behind (hinter), next to (neben), between (zwischen), in front of (vor).",
+   "stelle": "to",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Wo etwas ist: in (in), on (auf), under (unter), behind (hinter), next to (neben), between (zwischen), in front of (vor).",
+   "stelle": "between",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Zustände wie know, be, have (besitzen) stehen nicht so: I've known her for years.",
+   "stelle": "know",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Zustände wie know, be, have (besitzen) stehen nicht so: I've known her for years.",
+   "stelle": "be",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Zustände wie know, be, have (besitzen) stehen nicht so: I've known her for years.",
+   "stelle": "have",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Zustände wie know, be, have (besitzen) stehen nicht so: I've known her for years.",
+   "stelle": "ve",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Zustände wie know, be, have (besitzen) stehen nicht so: I've known her for years.",
+   "stelle": "for",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "GERMAN_SPELLER_RULE",
+   "text": "Zustände wie know, be, have (besitzen) stehen nicht so: I've known her for years.",
+   "stelle": "years",
+   "grund": "englisches Wort oder Endung in einer deutschen Grammatikerklärung (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "INFINITIV_MIT_ZU",
+   "text": "Macht es dir etwas aus zu warten?",
+   "stelle": "aus zu warten",
+   "grund": "„etwas ausmachen“ + Infinitiv mit „zu“: „aus“ gehört zu „macht“ (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "INFINITIV_MIT_ZU",
+   "text": "Macht es Ihnen etwas aus zu warten?",
+   "stelle": "aus zu warten",
+   "grund": "„etwas ausmachen“ + Infinitiv mit „zu“: „aus“ gehört zu „macht“ (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "de",
+   "regel": "SUBJUNKTION_KOMMA_2",
+   "text": "Nächstes Jahr um diese Zeit werde ich in Edinburgh studieren. Wenn sie mich nehmen.",
+   "stelle": "Wenn",
+   "grund": "gesprochener Nachsatz, eigener Satz in der Szene (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "ARRIVE_AT_IN",
+   "text": "When we arrived at the town hall, the meeting had already started.",
+   "stelle": "arrived at",
+   "grund": "Gebäude: „arrive at“ ist richtig (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "EN_COMPOUNDS_WELL_ORGANISED",
+   "text": "I stay calm when things get busy, and I'm well organised.",
+   "stelle": "well organised",
+   "grund": "hinter dem Verb steht „well organised“ im britischen Englisch ohne Bindestrich (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "EN_COMPOUNDS_WELL_ORGANISED",
+   "text": "I'm well organised, and I stay calm.",
+   "stelle": "well organised",
+   "grund": "hinter dem Verb steht „well organised“ im britischen Englisch ohne Bindestrich (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "EN_COMPOUNDS_WELL_ORGANISED",
+   "text": "She is very well organised.",
+   "stelle": "well organised",
+   "grund": "hinter dem Verb steht „well organised“ im britischen Englisch ohne Bindestrich (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "INTERJECTIONS_PUNCTUATION",
+   "text": "Oh dear. And the weather?",
+   "stelle": "Oh",
+   "grund": "feste Ausrufe „Oh no!“, „Oh dear.“ stehen ohne Komma (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "INTERJECTIONS_PUNCTUATION",
+   "text": "Oh dear. You should lie down.",
+   "stelle": "Oh",
+   "grund": "feste Ausrufe „Oh no!“, „Oh dear.“ stehen ohne Komma (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "INTERJECTIONS_PUNCTUATION",
+   "text": "Oh no! Did you wait long?",
+   "stelle": "Oh",
+   "grund": "feste Ausrufe „Oh no!“, „Oh dear.“ stehen ohne Komma (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "INTERJECTIONS_PUNCTUATION",
+   "text": "Oh no! The floor is soaking wet. What could have happened?",
+   "stelle": "Oh",
+   "grund": "feste Ausrufe „Oh no!“, „Oh dear.“ stehen ohne Komma (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "INTERJECTIONS_PUNCTUATION",
+   "text": "Oh no! Where did you see him last?",
+   "stelle": "Oh",
+   "grund": "feste Ausrufe „Oh no!“, „Oh dear.“ stehen ohne Komma (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "INTERJECTIONS_PUNCTUATION",
+   "text": "Oh no! Why were you late?",
+   "stelle": "Oh",
+   "grund": "feste Ausrufe „Oh no!“, „Oh dear.“ stehen ohne Komma (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "LOT_OF",
+   "text": "People who read a lot sleep better.",
+   "stelle": "a lot sleep",
+   "grund": "„read a lot“ gehört zusammen, „sleep better“ ist das Verb des Satzes (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "After dinner we went for a walk.",
+   "stelle": "dinner",
+   "grund": "nach kurzen Angaben am Satzanfang ist das Komma im britischen Englisch freigestellt (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "After lunch we went for a walk.",
+   "stelle": "lunch",
+   "grund": "nach kurzen Angaben am Satzanfang ist das Komma im britischen Englisch freigestellt (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "Definitely. In March I was afraid of the telephone. I haven't been afraid for a long time now.",
+   "stelle": "March",
+   "grund": "nach kurzen Angaben am Satzanfang ist das Komma im britischen Englisch freigestellt (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "In 2019 I lived in London.",
+   "stelle": "2019",
+   "grund": "nach kurzen Angaben am Satzanfang ist das Komma im britischen Englisch freigestellt (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "Of course you can sit here.",
+   "stelle": "course",
+   "grund": "nach kurzen Angaben am Satzanfang ist das Komma im britischen Englisch freigestellt (geprüft am 28.12.2026)"
+  },
+  {
+   "sprache": "en",
+   "regel": "MISSING_COMMA_AFTER_INTRODUCTORY_PHRASE",
+   "text": "On Sundays we're closed.",
+   "stelle": "Sundays",
+   "grund": "nach kurzen Angaben am Satzanfang ist das Komma im britischen Englisch freigestellt (geprüft am 28.12.2026)"
+  }
+ ]
+}
