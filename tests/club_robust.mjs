@@ -99,4 +99,5 @@ if (!nur || /Fenster/.test(nur)) {
   await Promise.all([A.waitForNavigation({ timeout: 15000 }).catch(() => {}), wechsel(A)]); await laden(A); const v = [await zahlV(A), await zahlV(B)];
   pruef(v.join() === "15,15" && warnt && !nachher.auswahl && nachher.hinweis && mal === 0, "VokabelTrainer in zwei Fenstern: Beim Wechsel gilt der neuere Lernstand, nichts geht verloren", JSON.stringify({ karten: v, warnt, ...nachher, unnoetigNeu: mal })); await c.close();
 }
-await b.close(); const fehl = zeilen.filter((z) => /^FEHL/.test(z)).length, satz = `${zeilen.length - fehl} OK, ${fehl} FEHL`; console.log("Ergebnis: " + satz); bericht("Lernstand", zeilen, satz); process.exit(fehl ? 1 : 0);
+await b.close(); if (!zeilen.length) pruef(false, "Kein Fall passt zum Aufruf, es wurde nichts geprüft", nur);
+const fehl = zeilen.filter((z) => /^FEHL/.test(z)).length, satz = `${zeilen.length - fehl} OK, ${fehl} FEHL`; console.log("Ergebnis: " + satz); bericht("Lernstand", zeilen, satz); process.exit(fehl ? 1 : 0);
