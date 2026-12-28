@@ -4,7 +4,7 @@
 // Antworten). Je Durchgang kommt aus jedem Muster eine Aufgabe dran, im nächsten Durchgang eine andere.
 // Grundlage für Schritt L in KORREKTUR.md. Das Werkzeug liest nur, es ändert nichts.
 //
-// Aufruf: node tools/lektorat.mjs [datei.html] [--tag JJJJ-MM-TT] [--lauf morgens|abends] [--block N] [--anzahl 150] [--json] [--uebersicht] [--club]
+// Aufruf: node tools/lektorat.mjs [datei.html] [--tag JJJJ-MM-TT] [--lauf morgens|abends] [--block N] [--anzahl 150] [--json] [--uebersicht] [--club | --hafen]
 //   --tag        Datum des Blocks (Standard: heute, deutsche Zeit)
 //   --lauf       morgens oder abends (Standard: nach der Uhrzeit, deutsche Zeit, ab 12 Uhr abends)
 //   --block N    statt des Datums genau Block N nehmen (1 = erster Block), für alle vier Listen
@@ -12,6 +12,7 @@
 //   --uebersicht nur die Zahlen ausgeben
 //   --club       statt des VokabelTrainers den English Club (gelb/index.html): je Lauf 120 Karten mit Beispielsatz, 80 Aufgaben und
 //                rund 4.000 Zeichen Texte
+//   --hafen      statt des VokabelTrainers Harbour Street (hafen/index.html): je Lauf vier ganze Lektionen, nach sechs Tagen ist alles einmal dran
 // Welcher Block dran ist, ergibt sich aus Datum und Lauf: Es gibt zwei Läufe am Tag (morgens und abends),
 // jeder Lauf hat seinen eigenen Block. Gezählt wird ab dem 22.12.2026 morgens, reihum über alle Blöcke.
 // Es wird kein Zwischenstand gespeichert. Fällt ein Lauf aus, kommt sein Block im nächsten Durchgang wieder.
@@ -19,6 +20,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { clubTexte, aufgabenAuswahl } from "../tests/club_texte.mjs";
+import { hafen, ohneFarbe } from "../tests/hafen_logik.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
@@ -59,6 +61,24 @@ const textBloecke = (liste, zeichen) => {
 };
 const zahl = (n) => n.toLocaleString("de-DE");
 const stand = (name, b) => `${name} Block ${b.block} von ${b.bloecke} (Nr. ${zahl(b.von)}–${zahl(b.bis)} von ${zahl(b.gesamt)})`;
+
+// Harbour Street: vier ganze Lektionen, damit Szene, Wörter, Regel und Aufgaben im Zusammenhang zu lesen sind
+if (args.includes("--hafen")) {
+  try {
+    const { LEKTIONEN, mitLuecke } = hafen(), B = waehle(LEKTIONEN.map((l) => ({ l })), 4);
+    console.log(`Lektorat Harbour Street ${TAG.split("-").reverse().join(".")} ${LAUF} · Block ${B.block} von ${B.bloecke} (Lektion ${B.von}–${B.bis} von ${B.gesamt})`);
+    if (args.includes("--json")) console.log(JSON.stringify(B, null, 1));
+    else if (!args.includes("--uebersicht")) {
+      console.log("Prüfen wie beim VokabelTrainer. Unsicher = nicht ändern (siehe KORREKTUR.md, „Harbour Street“ und Schritt L).");
+      for (const { l } of B.eintraege) {
+        console.log(`\n## Lektion ${l.n} (${l.lv}) ${l.t} – ${l.d}\nZiele: ${l.k.join(" | ")}\nSzene: ${l.s.o}`); l.s.z.forEach(([w, en, de]) => console.log(`  ${w}: ${en}\n    DE: ${de}`)); l.s.f.forEach((f) => console.log(`  FRAGE: ${f[0]} LÖSUNG: ${f[1]} FALSCH: ${f[2]} | ${f[3]}`));
+        console.log("Wörter:"); l.w.forEach((w) => console.log(`  ${w[0]} – ${w[1]}\n    EN: ${w[2]}\n    DE: ${w[3]}`)); console.log(`Regel: ${l.g.t}`); l.g.r.forEach((t) => console.log("  " + t.replace(/<\/?b>/g, ""))); l.g.b.forEach(([en, de]) => console.log(`  BEISPIEL: ${ohneFarbe(en)} – ${de}`)); l.g.x.forEach(([f, r, g]) => console.log(`  FALLE: falsch „${f}“, richtig „${r}“: ${g}`));
+        console.log("Lücken:"); l.l.forEach((q) => console.log(`  ${mitLuecke(q)} (LÖSUNG: ${q[1]}, FALSCH: ${q[2]} | ${q[3]})\n    DE: ${q[5]} · ${q[4]}`)); console.log("Sätze:"); l.b.forEach((b) => console.log(`  ${b[0]} → ${b.slice(1).join(" / ")}`)); console.log("Antworten:"); l.a.forEach((a) => console.log(`  ${a[0]} (${a[1]}) → LÖSUNG: ${a[2]} FALSCH: ${a[3]} | ${a[4]} · ${a[5]}`));
+      }
+    }
+  } catch (e) { console.error("Lektorat-Liste von Harbour Street konnte nicht erstellt werden: " + (e && e.message || e)); process.exit(2); }
+  process.exit(0);
+}
 
 // English Club: Karten mit Beispielsatz, Aufgaben (Grammatik, Lesetexte, Situationen, Einstufung, Verben) und Texte
 if (CLUB) {

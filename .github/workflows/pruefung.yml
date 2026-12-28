@@ -59,7 +59,7 @@ jobs:
         run: node tests/hafen.mjs ${{ matrix.browser }} && node tests/hafen_ansicht.mjs ${{ matrix.browser }}
       - name: Lektorat-Liste erzeugen (Probe für die tägliche Korrektur)
         if: matrix.browser == 'chromium' && matrix.profil == 'pc'
-        run: node tools/lektorat.mjs --uebersicht && node tools/lektorat.mjs --club --uebersicht
+        run: node tools/lektorat.mjs --uebersicht && node tools/lektorat.mjs --club --uebersicht && node tools/lektorat.mjs --hafen --uebersicht
       - name: Fehlerliste aufheben
         if: failure()
         uses: actions/upload-artifact@v7

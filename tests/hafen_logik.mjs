@@ -6,4 +6,4 @@ export function hafen(datei = path.join(ROOT, "hafen", "index.html")) {
   const quelle = teile[0] + app.slice(0, app.indexOf("/* ---------- 2 ")).replace('"use strict";', "") + zwischen("/* ---------- 4 ", "/* ---------- 5 ") + "\nreturn { LEKTIONEN, pruefeText, steineVon, mitLuecke, VERSION, STAND };";
   return { roh, ...new Function(quelle)() };
 }
-export const ohneFarbe = (t) => t.replace(/\{\w:([^}]*)\}/g, "$1"), ohneHinweis = (t) => t.replace(/\s*\([^)]*\)$/, "");
+export const ohneFarbe = (t) => t.replace(/\{\w:([^}]*)\}/g, "$1").replace(/ (?='(?:d|ll|m|re|s|ve)\b)/g, ""), ohneHinweis = (t) => t.replace(/\s*\([^)]*\)$/, "");
