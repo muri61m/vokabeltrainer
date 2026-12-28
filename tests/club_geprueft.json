@@ -1,6 +1,8 @@
 {
  "hinweis": "Von Hand geprüfte Angaben für die Inhaltsprüfung des English Club (node tests/club_inhalt.mjs). „texte“: geprüfte Fehlalarme; „regel“ ist die Überschrift der Liste in der Ausgabe, „text“ steht dort hinter „Text:“. „woerter“: richtige Wörter, die beide Wortlisten nicht kennen. „nieWieder“: behobene Fehler, die nicht zurückkommen dürfen. Neue Einträge nur nach doppelter Kontrolle und mit Grund (siehe KORREKTUR.md); aus „nieWieder“ nichts löschen.",
  "nieWieder": [
+  {"text": "Ich liebe Festivals im Freien", "anlass": "28.12.2026, Meldung #22: „music“ fehlte"},
+  {"text": "was du mitbringst und frage", "anlass": "28.12.2026, Meldung #22: Komma nach dem Nebensatz"},
   {"text": "Try as Sophie might, they", "anlass": "24.12.2026, Thema 45: zu „they“ gehören beide Namen („Try as Sophie and Oliver might, they …“)"},
   {"text": "vorausgesetzt dass", "anlass": "24.12.2026, Karte „provided that“: Komma vor „dass“"},
   {"text": "deinen Anspitzer leihen", "anlass": "27.12.2026, ganzer Inhalt gelesen: Karte „Spitzer“"},
@@ -199,6 +201,8 @@
   {"wort": "merkt", "grund": "Form von „merken“"},
   {"wort": "Standardstimme", "grund": "Zusammensetzung aus „Standard“ und „Stimme“"},
   {"wort": "kurzfristige", "grund": "richtig geschrieben, fehlte in den Wortlisten (geprüft am 27.12.2026)"},
+  {"wort": "Musikfestivals", "grund": "richtig geschrieben, fehlte in den Wortlisten (geprüft am 28.12.2026)"},
+  {"wort": "Schreibaufgabe", "grund": "Zusammensetzung aus „Schreiben“ und „Aufgabe“ (geprüft am 28.12.2026)"},
   {"wort": "ruhen", "grund": "richtig geschrieben, fehlte in den Wortlisten (geprüft am 27.12.2026)"}
  ],
  "texte": [
