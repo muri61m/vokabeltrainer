@@ -348,7 +348,7 @@ await schritt("Eigene Liste aus einem Link", async () => {
 const hafenBereit = async () => { for (let i = 0; i < 120; i++) { if (await d.eval(() => typeof LEKTIONEN === "object" && LEKTIONEN.length === 48 && !!document.querySelector("main")).catch(() => false)) return true; await warte(500); } return false; };
 await schritt("Harbour Street", async () => {
   await wechsel(URL_HAFEN); check(await hafenBereit(), "Harbour Street startet vollständig", await d.eval(() => `Version ${VERSION} · ${LEKTIONEN.length} Lektionen`)); await clubHorchen(); await bild(" Harbour Street");
-  await (d.tapLink || d.tap)(".heute .knopf"); await warte(600); check(await d.eval(() => !!document.querySelector(".szene") && document.querySelectorAll(".spruch").length === LEKTIONEN[0].s.z.length), "Harbour Street: „Los geht’s“ öffnet die erste Szene");
+  await d.tap(".heute .knopf"); await warte(600); check(await d.eval(() => !!document.querySelector(".szene") && document.querySelectorAll(".spruch").length === LEKTIONEN[0].s.z.length), "Harbour Street: „Los geht’s“ öffnet die erste Szene");
   await d.tap(".spruch"); await warte(400); check(await d.eval(() => !document.querySelector(".spruch .de").hidden), "Harbour Street: Ein Tipp auf einen Satz zeigt die Übersetzung");
   await d.tap("#weiter"); await warte(500); await d.tap(".auswahl button"); await warte(500); check(await d.eval(() => !!document.querySelector(".unten h2") && document.querySelectorAll(".auswahl .richtig").length === 1), "Harbour Street: Eine Antwort wird gewertet");
   await d.eval(() => { S.karten = { "1w0": { b: 3, f: tag(), r: 3, x: 0 } }; location.hash = "#/wiederholen"; }); await warte(900); const w = await d.eval(() => lauf.aufgaben[0].ziele[0]);
