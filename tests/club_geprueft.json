@@ -1,6 +1,9 @@
 {
  "hinweis": "Von Hand geprüfte Angaben für die Inhaltsprüfung des English Club (node tests/club_inhalt.mjs). „texte“: geprüfte Fehlalarme; „regel“ ist die Überschrift der Liste in der Ausgabe, „text“ steht dort hinter „Text:“. „woerter“: richtige Wörter, die beide Wortlisten nicht kennen. „nieWieder“: behobene Fehler, die nicht zurückkommen dürfen. Neue Einträge nur nach doppelter Kontrolle und mit Grund (siehe KORREKTUR.md); aus „nieWieder“ nichts löschen.",
  "nieWieder": [
+  {"text": "exchange the teddy bear for the baby", "anlass": "30.12.2026, Meldung #24: „exchange A for B“ = A gegen B tauschen"},
+  {"text": "exchange the board game for the whole family", "anlass": "30.12.2026, Meldung #24: „exchange A for B“ = A gegen B tauschen"},
+  {"text": "replace the sports bag with two pockets", "anlass": "30.12.2026, Meldung #24: „replace A with B“ = A durch B ersetzen"},
   {"text": "Ich liebe Festivals im Freien", "anlass": "28.12.2026, Meldung #22: „music“ fehlte"},
   {"text": "was du mitbringst und frage", "anlass": "28.12.2026, Meldung #22: Komma nach dem Nebensatz"},
   {"text": "Try as Sophie might, they", "anlass": "24.12.2026, Thema 45: zu „they“ gehören beide Namen („Try as Sophie and Oliver might, they …“)"},
