@@ -25,7 +25,7 @@ try {
   if (ART === "chromium") {
   const p = await neu({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await p.goto(U); await p.waitForSelector("#auswahl");
-  pruef(await p.locator("#auswahl a").count() === 3 && !(await breit(p)), "Auswahl erscheint mit drei Fenstern");
+  pruef(await p.locator("#auswahl a").count() === 2 && !(await breit(p)), "Auswahl erscheint mit zwei Fenstern");
   if (BILDER) await p.screenshot({ path: path.join(BILDER, "auswahl.png") });
   await p.tap('#auswahl [data-design="gelb"]'); await p.waitForSelector(".course");
   pruef(new URL(p.url()).pathname === "/gelb/index.html", "Knopf „English Club“ öffnet den English Club");
@@ -34,12 +34,9 @@ try {
   await p.tap('#auswahl [data-design="gelb"]'); await p.waitForSelector(".course");
   await p.evaluate(() => { closeSheet(); profile(); }); await p.tap('button:has-text("Design wechseln")'); await p.waitForSelector("#auswahl");
   pruef(await p.locator('[data-design="gelb"] em').count() === 1, "Zurück zur Auswahl, zuletzt benutztes Design markiert");
-  await p.tap('#auswahl [data-design="hafen"]'); await p.waitForSelector(".heute"); pruef(new URL(p.url()).pathname === "/hafen/index.html", "Knopf „Harbour Street“ öffnet Harbour Street");
-  await p.tap('nav a:has-text("Ich")'); await p.tap("#design"); await p.waitForSelector("#auswahl"); pruef(await p.locator('[data-design="hafen"] em').count() === 1, "Harbour Street: „Design wechseln“ führt zurück, zuletzt benutztes Design markiert");
   await p.tap('#auswahl [data-design="dunkel"]'); await p.waitForFunction(() => typeof window.vtCourse === "object", null, { timeout: 30000 });
   pruef(await p.locator("#auswahl").count() === 0, "Knopf „VokabelTrainer“ öffnet das bisherige Design");
   await p.waitForFunction(() => !document.getElementById("splash"), null, { timeout: 20000 });
-  const versionen = await p.evaluate(async () => ({ hafen: +/VERSION = (\d+)/.exec(await (await fetch("hafen/index.html")).text())[1], app: VT_NEU.length })); pruef(versionen.hafen <= versionen.app && versionen.hafen >= 51, "Harbour Street: Versionsnummer passt zu den Neuigkeiten");
   await p.evaluate(() => document.getElementById("btn-design").click()); await p.waitForSelector("#auswahl"); pruef(true, "Menü → „Design wechseln“ zeigt die Auswahl");
   // offline: beide Startseiten müssen getrennt aus dem Speicher kommen
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true)); await p.waitForTimeout(1500);
@@ -47,9 +44,11 @@ try {
   aus = true;
   await p.goto(U); await p.waitForSelector("#auswahl"); pruef(await p.evaluate(() => [...document.querySelectorAll("#auswahl img")].every((i) => i.complete && i.naturalWidth)), "Offline: Auswahl samt Bildern");
   await p.tap('#auswahl [data-design="gelb"]'); await p.waitForSelector(".course"); pruef(true, "Offline: English Club");
-  await p.goto(U + "hafen/"); await p.waitForSelector(".heute"); pruef(true, "Offline: hafen/ zeigt Harbour Street");
   await p.goto(U + "gelb/"); await p.waitForSelector(".course"); pruef(true, "Offline: gelb/ zeigt nicht das bisherige Design");
   await p.goto(U + "index.html"); await p.waitForSelector("#auswahl"); pruef(true, "App-Symbol und alte Lesezeichen (index.html): Auswahl erscheint");
+  // „Harbour Street“ (Version 51 und 52, Ordner hafen/) ist entfernt: Alte Lesezeichen führen zur Auswahl, ohne und mit Internet
+  for (const ohneNetz of [true, false]) { aus = ohneNetz; await p.goto(U + "hafen/index.html"); await p.waitForSelector("#auswahl"); pruef(p.url() === U && await p.locator("#auswahl a").count() === 2, "Alte Adresse hafen/ führt zur Auswahl " + (ohneNetz ? "ohne" : "mit") + " Internet"); }
+  aus = true;
   await p.goto(U + "index.html?direkt"); await p.waitForSelector("#splash"); pruef(await p.locator("#auswahl").count() === 0, "Offline: bisheriges Design");
   aus = false;
   // neue Version bei langsamem Netz: Die App kommt aus dem Speicher, die neue Version wird im Hintergrund geladen und gemeldet
@@ -61,7 +60,7 @@ try {
 
   const t = await neu({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" });
   await t.goto(U); await t.waitForSelector("#auswahl"); if (BILDER) await t.screenshot({ path: path.join(BILDER, "auswahl_pc.png") });
-  pruef(await t.evaluate(() => { const b = [...document.querySelectorAll("#auswahl img")]; return b.length === 3 && Promise.all(b.map((i) => i.decode())).then(() => true, () => false); }) && !(await breit(t)), "Auswahl mit drei Bildern");
+  pruef(await t.evaluate(() => { const b = [...document.querySelectorAll("#auswahl img")]; return b.length === 2 && Promise.all(b.map((i) => i.decode())).then(() => true, () => false); }) && !(await breit(t)), "Auswahl mit zwei Bildern");
   // Safari springt mit Tab nur dann auf Links, wenn das im Mac so eingestellt ist
   if (ART !== "webkit") {
   await t.keyboard.press("Tab"); await t.keyboard.press("Tab"); await t.keyboard.press("Shift+Tab"); await t.keyboard.press("Enter"); await t.waitForSelector(".course");

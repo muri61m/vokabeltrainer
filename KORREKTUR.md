@@ -8,8 +8,6 @@ Danach greifen zwei Sicherheitsnetze:
 
 Murat hat diesen Ablauf am 21.12.2026 so beauftragt („direkt veröffentlichen, aber doppelt kontrolliert“).
 
-**Seit 28.12.2026 gehört auch Harbour Street dazu** (`hafen/index.html`, die dritte App). Was dort anders ist, steht im Abschnitt **„Harbour Street“**.
-
 **Seit 24.12.2026 gehört auch der English Club dazu** (`gelb/index.html`, von Murat beauftragt: „English Club mitprüfen“). Die Schritte sind dieselben. Was dort anders ist, steht im Abschnitt **„English Club“**; er geht für den English Club vor.
 
 Zusätzlich liest jeder Lauf ein Stück des Lerninhalts gegen (**Schritt L, Stichproben-Lektorat**). Die Regeln der Prüfung finden Rechtschreibung und typische Grammatikmuster, aber keine falsch gewählten Wörter und keine schiefe Bedeutung. Dafür liest jeder Lauf 150 Satzpaare, 150 Wortpaare, 150 Übungsaufgaben mit Lösung und einen Block Erklärungen, reihum, bis alles einmal dran war. Beauftragt von Murat am 21.12.2026; zwei Läufe am Tag, Übungsaufgaben und Erklärungen seit 22.12.2026.
@@ -20,14 +18,13 @@ Zusätzlich liest jeder Lauf ein Stück des Lerninhalts gegen (**Schritt L, Stic
 
 ## Woher die Arbeit kommt
 
-Es gibt fünf Arten von Meldungen unter „Issues“:
+Es gibt vier Arten von Meldungen unter „Issues“:
 
 | Kennzeichnung | Wer legt sie an | Inhalt |
 |---|---|---|
-| `pruefung` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „Automatische Prüfung …“: Funde der Prüfung in sechs Browsern samt Selbsttest. Titel „Sprachprüfung (LanguageTool) …“: Hinweise der zweiten, unabhängigen Grammatikprüfung. Titel „Echte Browser …“: Fehler in Safari, Edge oder Chrome auf echten Betriebssystemen, in allen drei Apps. Zeilen mit „English Club:“ betreffen `gelb/index.html`, Zeilen mit „Harbour Street:“ `hafen/index.html` |
-| `meldung` | Murat über „⚑ Melden“ in der App (`muri61m`) | eine Stelle, die ihm beim Lernen falsch vorkam. „Meldung (English Club): …“ = aus dem English Club, „Meldung (Harbour Street): …“ = aus Harbour Street |
+| `pruefung` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „Automatische Prüfung …“: Funde der Prüfung in sechs Browsern samt Selbsttest. Titel „Sprachprüfung (LanguageTool) …“: Hinweise der zweiten, unabhängigen Grammatikprüfung. Titel „Echte Browser …“: Fehler in Safari, Edge oder Chrome auf echten Betriebssystemen, in beiden Apps. Zeilen mit „English Club:“ betreffen `gelb/index.html` |
+| `meldung` | Murat über „⚑ Melden“ in der App (`muri61m`) | eine Stelle, die ihm beim Lernen falsch vorkam. „Meldung (English Club): …“ = aus dem English Club |
 | `english-club` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „English Club, Sprachprüfung …“: Hinweise von LanguageTool zu den Texten des English Club |
-| `harbour-street` | die GitHub-Prüfung (`github-actions[bot]`) | Titel „Harbour Street, Sprachprüfung …“: Hinweise von LanguageTool zu den Texten von Harbour Street |
 | `lektorat` | diese Korrektur selbst in Schritt L (läuft unter `muri61m`) | Funde des Lektorats, die noch offen sind |
 
 - **Nur Meldungen dieser beiden Absender bearbeiten:**
@@ -42,11 +39,11 @@ Es gibt fünf Arten von Meldungen unter „Issues“:
 ## Grenzen (immer)
 
 - **Nur Lerninhalt in `index.html` ändern.** Dazu gehören Beispielsätze und ihre Übersetzungen, Wortpaare, Lektions- und Übungstexte, Lösungen und falsche Antworten der Übungen, Erklärungen, die Listen „VON HAND GEPRÜFT“ und „NIE WIEDER“ (siehe Schritt 2), eine neue Zeile in der Liste `VT_NEU` (Neuigkeiten, siehe Schritt 2) und neue Zeilen in der Liste `VT_GEPRUEFT` (Ergebnisse zu App-Meldungen, siehe Schritt 2).
-- **Ausnahmen außerhalb von `index.html`:** im English Club die Lerntexte in `gelb/index.html` und die beiden Listen `tests/club_geprueft.json` und `tests/sprachpruefung_club_bekannt.json` (siehe Abschnitt „English Club“), in Harbour Street die Lerntexte in `hafen/index.html` und die beiden Listen `tests/hafen_geprueft.json` und `tests/sprachpruefung_hafen_bekannt.json` (siehe Abschnitt „Harbour Street“). Für den VokabelTrainer nur neue Einträge unter `bekannt` in `tests/sprachpruefung_bekannt.json` (geprüfte Fehlalarme der Sprachprüfung, siehe Schritt 2). Sonst nichts in dieser Datei ändern, vor allem keine Regeln oder Kategorien abschalten.
+- **Ausnahmen außerhalb von `index.html`:** im English Club die Lerntexte in `gelb/index.html` und die beiden Listen `tests/club_geprueft.json` und `tests/sprachpruefung_club_bekannt.json` (siehe Abschnitt „English Club“). Für den VokabelTrainer nur neue Einträge unter `bekannt` in `tests/sprachpruefung_bekannt.json` (geprüfte Fehlalarme der Sprachprüfung, siehe Schritt 2). Sonst nichts in dieser Datei ändern, vor allem keine Regeln oder Kategorien abschalten.
 - **Nie ändern:**
   - Programmlogik (einzige Ausnahme: eine technische Korrektur nach Schritt T) und Prüfregeln
   - `tests/` (außer den genannten Ausnahmen), `tools/`, `.github/`, `sw.js`, `manifest.webmanifest`, `README.md` und diese Datei
-- **Höchstens 20 Korrekturen je Lauf**, über alle Meldungen, alle drei Apps und das Lektorat zusammen.
+- **Höchstens 20 Korrekturen je Lauf**, über alle Meldungen, beide Apps und das Lektorat zusammen.
   - Gezählt werden die Textstellen, die geändert werden müssten.
   - Viele Funde, die auf dieselbe Stelle zurückgehen (zum Beispiel ein Campus-Baustein in Hunderten Campus-Texten), zählen als eine Korrektur.
   - Wären es mehr als 20 Stellen, nichts ändern. Das deutet auf ein Grundproblem hin, etwa eine kaputte Regel. In der Meldung um eine Prüfung durch einen Menschen bitten.
@@ -75,7 +72,6 @@ gh api "repos/muri61m/vokabeltrainer/issues?labels=pruefung&state=open" --jq '.[
 gh api "repos/muri61m/vokabeltrainer/issues?labels=meldung&state=open" --jq '.[] | select(.pull_request | not) | select(.user.login == "muri61m") | {number, title}'
 gh api "repos/muri61m/vokabeltrainer/issues?labels=lektorat&state=open" --jq '.[] | select(.pull_request | not) | select(.user.login == "muri61m") | {number, title}'
 gh api "repos/muri61m/vokabeltrainer/issues?labels=english-club&state=open" --jq '.[] | select(.pull_request | not) | select(.user.login == "github-actions[bot]") | {number, title}'
-gh api "repos/muri61m/vokabeltrainer/issues?labels=harbour-street&state=open" --jq '.[] | select(.pull_request | not) | select(.user.login == "github-actions[bot]") | {number, title}'
 ```
 
 - **Fehlt der geplante GitHub-Lauf, ihn selbst starten.** GitHub startet geplante Läufe verspätet oder gar nicht (am 21. und 22.12.2026 kam keiner). Wurde die Prüfung oder die Sprachprüfung in den letzten 4 Stunden nicht gestartet (egal ob geplant, durch eine Änderung oder auf Knopfdruck), startet dieser Befehl sie für den aktuellen Stand von `main`. Im Bericht nennen, welcher Lauf selbst gestartet wurde.
@@ -98,7 +94,7 @@ gh api "repos/muri61m/vokabeltrainer/issues?labels=harbour-street&state=open" --
   ```bash
   gh api "repos/muri61m/vokabeltrainer/actions/runs?branch=main&per_page=8" --jq '.workflow_runs[] | select(.name=="Prüfung" or (.name|startswith("Sprachprüfung"))) | {id, name, event, status, conclusion, created_at}'
   ```
-- Keine offene Meldung mit der Kennzeichnung `pruefung`, `meldung`, `lektorat`, `english-club` oder `harbour-street` (von den richtigen Absendern): Schritte 1–6 und T entfallen, weiter mit **Schritt L**.
+- Keine offene Meldung mit der Kennzeichnung `pruefung`, `meldung`, `lektorat` oder `english-club` (von den richtigen Absendern): Schritte 1–6 und T entfallen, weiter mit **Schritt L**.
 - **Offene Rücknahme zuerst:** Beginnt der letzte Kommentar einer offenen Meldung mit „Rücknahme NICHT angekommen“ (nur von `muri61m`), diese Rücknahme vor allem anderen nach 6d nachholen. Vorher prüfen, dass die genannte Commit-Nummer eine eigene Korrektur ist (Titel beginnt mit „Automatische Korrektur“ oder „Technische Korrektur“).
 - Offene `lektorat`-Meldung: Darin stehen Funde aus einem früheren Lektorat, die noch nicht geändert wurden (mehr als 20 an einem Tag). Sie wie eine `meldung` bearbeiten, die Begründungen stehen schon darin; jede Stelle trotzdem neu prüfen.
 - Meldung und Kommentare lesen:
@@ -477,32 +473,6 @@ node tools/lektorat.mjs --club     # 120 Karten mit Beispielsatz, 80 Aufgaben un
 
 **Technische Fehler im English Club:** Schritt T gilt auch hier, mit `gelb/index.html` statt `index.html` und mit `tests/club.mjs`, `tests/club_aufbau.mjs`, `tests/club_robust.mjs`, `tests/club_ansicht.mjs`, `tests/club_zufall.mjs` und `tests/auswahl.mjs` in Kontrolle 1. Bei einem Fund aus den Zufallsklicks stehen die Startwerte in der Meldung: `node tests/club_zufall.mjs 1500 <Startwerte>` stellt ihn nach. Uhr und Wartezeiten spielen mit, deshalb im Zweifel mehrmals starten; entscheidend ist der Weg, der hinter dem Pfeil steht. Den Lernstand (Profile, `p.cards`, `p.gstat`, `p.gf`, `p.sammel`, `p.kauf`, Speicherschlüssel) nie ändern, ebenso Preise, Wahrscheinlichkeiten und die Reihenfolge der Alben und Karten: Daran hängt, was gesammelt und gekauft ist. Die gemerkten Grammatikfehler (`p.gf`) hängen am Wortlaut der Aufgabe: Wird eine Aufgabe umformuliert, steht nur ein dazu gemerkter Fehler nicht mehr in der Liste. Das ist in Ordnung.
 
-## Harbour Street (`hafen/index.html`)
-
-Die dritte App im selben Projekt: ein Englischkurs als Geschichte, 48 Lektionen von A1 bis B2. Grenzen, Begründungspflicht, doppelte Kontrolle, Rücknahme und Bericht gelten wie beim VokabelTrainer. Anders ist nur das Folgende.
-
-**Funde holen:** `node tests/hafen_inhalt.mjs` (Rückgabe 1 = Funde). Hinweise von LanguageTool stehen in der Meldung mit der Kennzeichnung `harbour-street`; sind es mehr als 100 neue, nur melden. „Meldung (Harbour Street): …“ nennt die Karte, zum Beispiel `12b3`: Lektion 12, `w` Wort, `l` Lücke, `b` Satz, die Zählung beginnt bei 0. **Kein Eintrag in `VT_GEPRUEFT`.**
-
-**Nur Texte in der Liste `LEKTIONEN` ändern.** Je Lektion: `t` Titel, `d` Thema, `k` Ziele, `s` Szene (`o` Einleitung, `z` Zeilen, `f` Fragen: Frage, richtig, falsch, falsch), `w` Wörter (Englisch, Deutsch, Satz, Übersetzung), `g` Regel (`t`, `r` Erklärung, `b` Beispiele mit Satzteilen wie `{v:…}`, `x` Fallen: falsch, richtig, Grund), `l` Lücken (Satz mit `___`, richtig, falsch, falsch, Grund, Übersetzung), `b` Sätze (Deutsch, danach alle erlaubten englischen Fassungen), `a` Antworten (Frage, Übersetzung, richtig, falsch, falsch, Grund).
-- **Reihenfolge und Anzahl nie ändern:** Daran hängt der Lernfortschritt (`12b3`). Einen Eintrag nur im Text berichtigen, nie löschen oder einfügen. Ausnahme: Bei den Sätzen `b` darf hinten eine weitere richtige englische Fassung dazu.
-- Lehnt die App eine richtige Übersetzung ab, die fehlende Fassung bei `b` hinten ergänzen. Das ist die häufigste berechtigte Meldung.
-- Figuren: Mrs Ellis duzt Mara, Mara siezt Mrs Ellis. Kolleginnen, Kollegen und Freunde duzen sich, Kundschaft und Amtspersonen werden gesiezt.
-- Nach jeder Änderung `VERSION` (Anzahl der Zeilen in `VT_NEU` nach dem neuen Eintrag) und `STAND` (dasselbe Datum) oben im Programmteil setzen.
-
-**Fehlalarm:** Fund aus `tests/hafen_inhalt.mjs`: nur melden (die Muster stehen im Test). Hinweis von LanguageTool: Eintrag vom Zeilenende mit `grund` in `tests/sprachpruefung_hafen_bekannt.json` unter `bekannt` anfügen.
-
-**Nie wieder:** alten Text in `tests/hafen_geprueft.json` unter `nieWieder` eintragen: `["falscher Ausschnitt", "TT.MM.JJJJ, Meldung #NR"]` (mindestens 8 Zeichen, nichts löschen).
-
-**Neuigkeiten-Zeile** in `VT_NEU`: `["JJJJ-MM-TT", "Harbour Street: N Textstellen verbessert."],`.
-
-**Kontrolle 1, alle mit Rückgabe 0:** `node tests/hafen_inhalt.mjs`, `node tests/hafen.mjs`, `node tests/hafen_ansicht.mjs`, `node tests/hafen_zufall.mjs`, `node tests/auswahl.mjs`, `node tests/inhalt.mjs`, `node tests/pruefung.mjs chromium pc`. Geändert sein dürfen nur `hafen/index.html`, `index.html` (Neuigkeiten-Zeile) und die beiden Listen.
-
-**Veröffentlichen:** `git add hafen/index.html index.html tests/hafen_geprueft.json tests/sprachpruefung_hafen_bekannt.json`. **Live-Seite:** zusätzlich `hafen/index.html` vergleichen.
-
-**Lektorat, jeder Lauf nach dem English Club:** `node tools/lektorat.mjs --hafen` gibt vier ganze Lektionen aus (rund 25.000 Zeichen), nach sechs Tagen ist alles einmal gelesen. Maßstab, Meldung und Ablauf wie in L2 bis L4, mit „Harbour Street“ davor.
-
-**Technische Fehler:** Schritt T mit `hafen/index.html` und den Tests aus Kontrolle 1. Speicherschlüssel `harbourstreet1`, Abstände und Bestehensgrenzen nie ändern. Zufallsklicks nachstellen: `node tests/hafen_zufall.mjs 2500 <Startwerte>`.
-
 ## Bericht
 
 Am Ende jedes Laufs kurz auf Deutsch zusammenfassen:
@@ -510,7 +480,7 @@ Am Ende jedes Laufs kurz auf Deutsch zusammenfassen:
 - welche Funde und Meldungen es gab, was geändert wurde (mit Begründung), wie beide Kontrollen, die GitHub-Prüfung und der Live-Abgleich ausgingen, oder
 - warum nicht veröffentlicht wurde.
 - Rücknahme, falls es eine gab: Commit-Nummer und „auf GitHub bestätigt“. Kam sie nicht an, steht das als erster Satz im Bericht.
-- Lektorat: die erste Zeile von `tools/lektorat.mjs`, von `tools/lektorat.mjs --club` und von `tools/lektorat.mjs --hafen`, Zahl der Funde, was geändert wurde (oder „keine Funde“), unsichere Stellen.
+- Lektorat: die erste Zeile von `tools/lektorat.mjs` und von `tools/lektorat.mjs --club`, Zahl der Funde, was geändert wurde (oder „keine Funde“), unsichere Stellen.
 
 ## Pakete zum Herunterladen
 
