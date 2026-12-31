@@ -1,6 +1,15 @@
 {
  "hinweis": "Von Hand geprüfte Angaben für die Inhaltsprüfung des English Club (node tests/club_inhalt.mjs). „texte“: geprüfte Fehlalarme; „regel“ ist die Überschrift der Liste in der Ausgabe, „text“ steht dort hinter „Text:“. „woerter“: richtige Wörter, die beide Wortlisten nicht kennen. „nieWieder“: behobene Fehler, die nicht zurückkommen dürfen. Neue Einträge nur nach doppelter Kontrolle und mit Grund (siehe KORREKTUR.md); aus „nieWieder“ nichts löschen.",
  "nieWieder": [
+  {"text": "darauf achten, nicht einen vorherrschenden", "anlass": "31.12.2026, Meldung #25: verneint wird mit „kein“"},
+  {"text": "darauf achten, nicht eine pauschale", "anlass": "31.12.2026, Meldung #25: verneint wird mit „kein“"},
+  {"text": "darauf achten, nicht eine zweifelhafte", "anlass": "31.12.2026, Meldung #25: verneint wird mit „kein“"},
+  {"text": "darauf achten, nicht eine parteiische", "anlass": "31.12.2026, Meldung #25: verneint wird mit „kein“"},
+  {"text": "Zusammenfassend war die Reise", "anlass": "31.12.2026, Meldung #25: „zusammenfassend“ braucht „kann man sagen“"},
+  {"text": "In light of the weather, we cancelled", "anlass": "31.12.2026, Meldung #25: Übersetzung nannte Sturm und Regen"},
+  {"text": "ein Verbot für das Rauchen", "anlass": "31.12.2026, Meldung #25: üblich ist „Rauchverbot“"},
+  {"text": "The book contains personal replies", "anlass": "31.12.2026, Meldung #25: ein Buch antwortet nicht auf meine Frage"},
+  {"text": "Nach ch und sh kommt es.", "anlass": "31.12.2026, Meldung #25: Endung mit Strich: -es"},
   {"text": "exchange the teddy bear for the baby", "anlass": "30.12.2026, Meldung #24: „exchange A for B“ = A gegen B tauschen"},
   {"text": "exchange the board game for the whole family", "anlass": "30.12.2026, Meldung #24: „exchange A for B“ = A gegen B tauschen"},
   {"text": "replace the sports bag with two pockets", "anlass": "30.12.2026, Meldung #24: „replace A with B“ = A durch B ersetzen"},
@@ -33,6 +42,7 @@
   {"text": "Er zog näher an die Arbeit", "anlass": "27.12.2026, ganzer Inhalt gelesen: Zeitform und Ausdruck"}
  ],
  "woerter": [
+  {"wort": "Rauchverbot", "grund": "richtiges Wort aus „Rauchen“ und „Verbot“, Karte „a ban“ (geprüft am 31.12.2026)"},
   {"wort": "Vorleseprogramme", "grund": "richtiges Wort (Plural von Vorleseprogramm), Neuigkeit zu Version 41 (geprüft am 27.12.2026)"},
   {"wort": "HUD", "grund": "Name eines früheren Designs, Neuigkeit zu Version 38 (geprüft am 25.12.2026)"},
   {"wort": "Schwimmbecken", "grund": "richtiges Wort im „Pronunciation studio“ (geprüft am 24.12.2026)"},
