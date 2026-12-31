@@ -1,6 +1,18 @@
 {
  "hinweis": "Von Hand geprüfte Angaben für die Inhaltsprüfung des English Club (node tests/club_inhalt.mjs). „texte“: geprüfte Fehlalarme; „regel“ ist die Überschrift der Liste in der Ausgabe, „text“ steht dort hinter „Text:“. „woerter“: richtige Wörter, die beide Wortlisten nicht kennen. „nieWieder“: behobene Fehler, die nicht zurückkommen dürfen. Neue Einträge nur nach doppelter Kontrolle und mit Grund (siehe KORREKTUR.md); aus „nieWieder“ nichts löschen.",
  "nieWieder": [
+  {"text": "eine Erklärung für die Verspätung bereitzustellen.", "anlass": "31.12.2026, Meldung #27 (falsche Verbindung)"},
+  {"text": "Das Unternehmen stellt gern eine Rückerstattung für den gestrichenen Flug bereit.", "anlass": "31.12.2026, Meldung #27 (falsche Verbindung)"},
+  {"text": "Das Unternehmen stellt gern eine Garantie von zwei Jahren bereit.", "anlass": "31.12.2026, Meldung #27 (falsche Verbindung)"},
+  {"text": "einen Rabatt auf große Bestellungen bereitstellen?", "anlass": "31.12.2026, Meldung #27 (falsche Verbindung)"},
+  {"text": "eine Verlängerung der Frist bereitzustellen.", "anlass": "31.12.2026, Meldung #27 (falsche Verbindung)"},
+  {"text": "Das Unternehmen stellt gern eine Entschädigung für den Schaden bereit.", "anlass": "31.12.2026, Meldung #27 (falsche Verbindung)"},
+  {"text": "eine Erklärung für die Verspätung zu beschaffen.", "anlass": "31.12.2026, Meldung #27 (falsche Verbindung)"},
+  {"text": "eine Rückerstattung für den gestrichenen Flug zu beschaffen.", "anlass": "31.12.2026, Meldung #27 (falsche Verbindung)"},
+  {"text": "eine Garantie von zwei Jahren zu beschaffen.", "anlass": "31.12.2026, Meldung #27 (falsche Verbindung)"},
+  {"text": "Wie kann ich mir einen Rabatt auf große Bestellungen beschaffen?", "anlass": "31.12.2026, Meldung #27 (falsche Verbindung)"},
+  {"text": "eine Verlängerung der Frist zu beschaffen.", "anlass": "31.12.2026, Meldung #27 (falsche Verbindung)"},
+  {"text": "eine Entschädigung für den Schaden zu beschaffen.", "anlass": "31.12.2026, Meldung #27 (falsche Verbindung)"},
   {"text": "darauf achten, nicht einen vorherrschenden", "anlass": "31.12.2026, Meldung #25: verneint wird mit „kein“"},
   {"text": "darauf achten, nicht eine pauschale", "anlass": "31.12.2026, Meldung #25: verneint wird mit „kein“"},
   {"text": "darauf achten, nicht eine zweifelhafte", "anlass": "31.12.2026, Meldung #25: verneint wird mit „kein“"},
@@ -42,6 +54,7 @@
   {"text": "Er zog näher an die Arbeit", "anlass": "27.12.2026, ganzer Inhalt gelesen: Zeitform und Ausdruck"}
  ],
  "woerter": [
+  {"wort": "gewährt", "grund": "Form von „gewähren“: Das Unternehmen gewährt eine Rückerstattung (geprüft am 31.12.2026)"},
   {"wort": "Rauchverbot", "grund": "richtiges Wort aus „Rauchen“ und „Verbot“, Karte „a ban“ (geprüft am 31.12.2026)"},
   {"wort": "Vorleseprogramme", "grund": "richtiges Wort (Plural von Vorleseprogramm), Neuigkeit zu Version 41 (geprüft am 27.12.2026)"},
   {"wort": "HUD", "grund": "Name eines früheren Designs, Neuigkeit zu Version 38 (geprüft am 25.12.2026)"},
