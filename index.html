@@ -631,6 +631,7 @@ body.heute-offen:not(.course-open) #heute{display:grid;gap:12px;padding-top:8px}
 .sch-laut{font-size:14px;color:var(--muted)}
 #modal-body mark{background:#ffc800;color:#131f24;border-radius:4px;padding:0 3px}
 .big{font-size:1.6rem;font-weight:500;overflow-wrap:anywhere}
+#stage{overflow-wrap:break-word} /* sehr lange Wörter brechen um, statt die Seite zu verbreitern */
 .muted{color:var(--muted);font-weight:500;font-size:.8rem}
 .ok{background:rgba(88,204,2,.15);border:1px solid var(--green);color:#7ee32f;border-radius:14px;padding:10px;text-align:center;font-weight:500}
 .bad{background:rgba(255,75,75,.15);border:1px solid var(--red);color:#ff7373;border-radius:14px;padding:10px;text-align:center;font-weight:500}
@@ -5235,7 +5236,7 @@ function vtPlanStart(step) {
 function vtPlanNext() { vtPlanStart(vtPlanState().step); }
 function vtPlanDone() {
   const st = vtPlanState();
-  toast(`🏆 Tagesplan geschafft!${st.tomorrow ? ` Bis morgen werden ${st.tomorrow} weitere Wörter fällig.` : ""}`);
+  toast(`🏆 Tagesplan geschafft!${st.tomorrow ? ` ${st.tomorrow === 1 ? "Bis morgen wird 1 weiteres Wort" : `Bis morgen werden ${st.tomorrow} weitere Wörter`} fällig.` : ""}`);
   vtRefreshPlanBar();
 }
 function vtPlanFinish(a) {
@@ -5315,7 +5316,7 @@ function vtCorrection(p, then, s) {
   const eigen = vtListen.info(p), ans = eigen ? (toDe ? eigen.erste : eigen.kopf) : cleanSpeakableText(toDe ? s.a : p.en), ex = exampleFor(p);
   const box = document.createElement("div");
   box.className = "panel space-y-2 vt-fix";
-  box.innerHTML = `<div class="muted">So ist es richtig</div><div class="big text-[#49c0f8]">${esc(eigen ? p.en : cleanSpeakableText(p.en))}</div><div class="font-bold">${esc(p.de)}</div>${ex ? `<div class="muted">„${esc(ex.en)}“<br>${esc(ex.de)}</div>` : ""}<div class="flex flex-wrap justify-center gap-2" id="vt-fix-aud"></div><label class="muted block" for="vt-fix-in">Tippe ${toDe ? "die Lösung" : "das englische Wort"} einmal ab:</label><input id="vt-fix-in" class="field text-center" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="hier abtippen …"><div id="vt-fix-fb" class="muted" role="status" aria-live="polite"></div><div class="grid grid-cols-2 gap-2" id="vt-fix-acts"></div>`;
+  box.innerHTML = `<div class="muted">So ist es richtig</div><div class="big text-[#49c0f8]">${esc(eigen ? p.en : cleanSpeakableText(p.en))}</div><div class="font-bold">${esc(p.de)}</div>${ex ? `<div class="muted">„${esc(ex.en)}“<br>${esc(ex.de)}</div>` : ""}<div class="flex flex-wrap justify-center gap-2" id="vt-fix-aud"></div><label class="muted block" for="vt-fix-in">Tippe ${toDe ? "die Lösung" : "das englische Wort"} einmal ab:</label><input id="vt-fix-in" class="field text-center" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="hier abtippen …"><div id="vt-fix-fb" class="muted" role="status" aria-live="polite"></div><div class="grid gap-2" id="vt-fix-acts" style="grid-template-columns:repeat(2,minmax(min-content,1fr))"></div>`;
   stage.appendChild(box);
   $("vt-fix-aud").append(btn("🔊 Wort", () => { speech.unlock(); say(p.en, "en", true); }, "chip"), ...(ex ? [btn("🔊 Satz", () => { speech.unlock(); say(ex.en, "en", true); }, "chip")] : []), btn("⚑ Fehler?", () => openReport(p), "chip text-[#ffc800]"));
   const inp = $("vt-fix-in");
@@ -6415,7 +6416,7 @@ function restartMode() {
   $("stage").classList.toggle('office-practice',S.rubric==='frontoffice');
   $("mode-title").textContent = S.a1Test ? `${hausJetzt().n}-Test` : S.a1Satz ? (S.a1Satz.plan ? "Satz des Tages" : `${hausJetzt().n}-Sätze bauen`) : MODES[S.mode][1];
   $("rubric-current").textContent = `${rubricName(S.rubric)}${S.level !== "alle" && SMART[S.rubric] && !HAUS[S.rubric] ? " · " + (S.level === "A1A2" ? "A1 + A2" : S.level) : ""}`;
-  $("session-label").textContent = S.mode === "verbs" ? `${irrItems().length} Verben im Training` : S.mode === "pics" ? `${picAll().length} Wörter mit Bild` : S.mode === "daily" ? `16 gemischte Aufgaben${userStats.dailyDone === dayStamp() ? " · ✅ heute erledigt" : ""}` : S.mode === "book" ? `${(userStats.book || []).length} Aufgaben im Fehlerheft` : S.mode === "path" ? `${A12_PATH.length} Lektionen: ${A12_PATH.filter((l) => l.lv === "A1").length} × A1, ${A12_PATH.filter((l) => l.lv === "A2").length} × A2` : S.a1Satz ? `⭐ ${hausJetzt().name} · ${S.a1Satz.items.length} ${S.a1Satz.items.length === 1 ? "Satz" : "Sätze"}` : S.mode === "builder" ? `${A12_BUILDER.length} A1/A2 Sätze zum Bauen` : S.mode === "numbers" ? "Uhrzeit · Preise · Datum · Zahlen · Telefon" : S.mode === "firststeps" ? "Alphabet · Buchstabieren · Laute th/w/v/r · Zahlen" : S.mode === "opposites" ? `${A12_OPPOSITES.length} Gegenteile · ${A12_PLURALS.length} Plurale` : S.mode === "ministories" ? `${A12_STORIES.length} kurze Hörgeschichten (A1/A2)` : S.mode === "phrases" ? "A1/A2 Alltag · Aussprache · Service Desk" : S.mode === "dialog" ? `${A12_DIALOGS.length} Alltag · ${DIALOGS.length} Service Desk` : S.mode === "tenses" ? `${tenseItems().length} Aufgaben` : S.mode === "errors" ? `${errItems().length} Sätze mit Fehler` : S.mode === "satzbau" ? `${SB_ITEMS.length} Sätze · S-V-O · Ort vor Zeit · Fragen · 4 Zeiten` : S.mode === "pronouns" ? `${PRON_ROWS.length} Pronomen-Reihen · je 5 Formen` : S.mode === "grammar" ? "" : `${rubricName(S.rubric)} · ${S.pool.length} Wörter`;
+  $("session-label").textContent = S.mode === "verbs" ? `${irrItems().length} Verben im Training` : S.mode === "pics" ? `${picAll().length} Wörter mit Bild` : S.mode === "daily" ? `16 gemischte Aufgaben${userStats.dailyDone === dayStamp() ? " · ✅ heute erledigt" : ""}` : S.mode === "book" ? `${vtAnz((userStats.book || []).length, "Aufgabe", "Aufgaben")} im Fehlerheft` : S.mode === "path" ? `${A12_PATH.length} Lektionen: ${A12_PATH.filter((l) => l.lv === "A1").length} × A1, ${A12_PATH.filter((l) => l.lv === "A2").length} × A2` : S.a1Satz ? `⭐ ${hausJetzt().name} · ${S.a1Satz.items.length} ${S.a1Satz.items.length === 1 ? "Satz" : "Sätze"}` : S.mode === "builder" ? `${A12_BUILDER.length} A1/A2 Sätze zum Bauen` : S.mode === "numbers" ? "Uhrzeit · Preise · Datum · Zahlen · Telefon" : S.mode === "firststeps" ? "Alphabet · Buchstabieren · Laute th/w/v/r · Zahlen" : S.mode === "opposites" ? `${A12_OPPOSITES.length} Gegenteile · ${A12_PLURALS.length} Plurale` : S.mode === "ministories" ? `${A12_STORIES.length} kurze Hörgeschichten (A1/A2)` : S.mode === "phrases" ? "A1/A2 Alltag · Aussprache · Service Desk" : S.mode === "dialog" ? `${A12_DIALOGS.length} Alltag · ${DIALOGS.length} Service Desk` : S.mode === "tenses" ? `${tenseItems().length} Aufgaben` : S.mode === "errors" ? `${errItems().length} Sätze mit Fehler` : S.mode === "satzbau" ? `${SB_ITEMS.length} Sätze · S-V-O · Ort vor Zeit · Fragen · 4 Zeiten` : S.mode === "pronouns" ? `${PRON_ROWS.length} Pronomen-Reihen · je 5 Formen` : S.mode === "grammar" ? "" : `${rubricName(S.rubric)} · ${vtAnz(S.pool.length, "Wort", "Wörter")}`;
   if(S.rubric==='frontoffice' && ['cards','quiz','listen','write','match','dictate'].includes(S.mode))$('session-label').textContent='B1 · Beispiel · '+(officePart<0?'Alle Bereiche':officeGroups[officePart].title)+' · '+S.pool.length+' Lernpaare'
   RENDER[S.mode]();
 }
@@ -6794,7 +6795,7 @@ function paareZu() {
   speech.stop();
   if (document.querySelector("#stage .pw-ende")) { TimerManager.clearAll(); S.wave += 1; renderMatch(); }
   window.scrollTo(0, 0);
-  try { if (history.state && history.state.paare) { paareRueck = true; history.back(); } } catch (_) {}
+  try { if (!paareRueck && history.state && history.state.paare) { paareRueck = true; history.back(); } } catch (_) {}
 }
 window.addEventListener("popstate", () => {
   /* eigener Schritt nach dem X: Wer die Paare inzwischen neu geöffnet hat, bleibt drin */
@@ -7532,7 +7533,7 @@ function grPickerHtml() {
       <button id="gr-toggle" type="button" class="chip text-[#49c0f8]" aria-expanded="${GR.pickerOpen ? "true" : "false"}">${GR.pickerOpen ? "✕ Auswahl ausblenden" : "📂 Thema & Stufe ändern ▾"}</button>
     </div>
     <div id="gr-picker" class="gr-picker${GR.pickerOpen ? "" : " hidden"}">
-      <div class="gr-sec-lbl">1. Bildungsstufe (A1–C2)</div>
+      <div class="gr-sec-lbl">1. Niveau (A1–C2)</div>
       <div id="gr-lvl" class="flex flex-wrap justify-center gap-1.5"></div>
       <div class="gr-sec-lbl">2. Übungsart</div>
       <div id="gr-sub" class="flex flex-wrap justify-center gap-1.5"></div>
@@ -9038,7 +9039,7 @@ const SB_ROLES = {
   /* [einfache Frage, Fachwort, Farbe, Erklärung in Alltagssprache, Beispiel] */
   S: ["Wer?", "Subjekt", "#49c0f8", "Die Person oder Sache, die etwas tut.", "Frag: „<b>Wer</b> frisst?“ → die Katze → <i lang=\"en\">the cat</i>"],
   V: ["Tut was?", "Verb", "#ff7b7b", "Das Tun-Wort: Was passiert? Jeder Satz braucht eins. Auch „ist / sind / war“ (am, is, are, was) zählt dazu.", "Frag: „Was <b>tut</b> die Katze?“ → frisst → <i lang=\"en\">eats</i>"],
-  O: ["Was? / Wen?", "Objekt", "#7ee32f", "Das, womit etwas getan wird.", "Frag: „<b>Was</b> frisst die Katze?“ → Fisch → <i lang=\"en\">fish</i>"],
+  O: ["Was? / Wen?", "Objekt", "#7ee32f", "Die Person oder Sache, mit der etwas passiert.", "Frag: „<b>Was</b> frisst die Katze?“ → Fisch → <i lang=\"en\">fish</i>"],
   P: ["Wo? / Wohin?", "Ortsangabe", "#d59bff", "Der Ort.", "<i lang=\"en\">in the park</i> (im Park), <i lang=\"en\">to school</i> (zur Schule)"],
   T: ["Wann?", "Zeitangabe", "#ffc800", "Die Zeit.", "<i lang=\"en\">yesterday</i> (gestern), <i lang=\"en\">at 8 o'clock</i> (um 8 Uhr)"],
   Q: ["Wo? Was? Wann?", "Fragewort", "#ff8fd6", "Damit beginnt eine W-Frage.", "<i lang=\"en\">where</i> = wo, <i lang=\"en\">what</i> = was, <i lang=\"en\">when</i> = wann, <i lang=\"en\">who</i> = wer, <i lang=\"en\">why</i> = warum, <i lang=\"en\">how</i> = wie"],
@@ -9657,7 +9658,7 @@ function renderPanel() {
   $("smart-grid").innerHTML = "";
   const base = byLevel(ALL), all = byLevel(combined());
   const counts = { a1_wichtig: A1_WICHTIG.length, a2_wichtig: A2_WICHTIG.length, daily: Math.min(base.length, userStats.size || base.length), all_mixed: base.length, unlearned_only: base.filter((p) => !isMastered(p)).length, due: all.filter(isDue).length, mistakes_only: all.filter(isWeak).length, favorites_only: combined().filter((p) => favoriteIds.has(makePairId(p))).length, custom_only: customPairs.length, examples: base.filter(exampleFor).length };
-  Object.entries(SMART).forEach(([k, [i, t]]) => $("smart-grid").appendChild(tile(k, i, t, `${counts[k]} Wörter`, null)));
+  Object.entries(SMART).forEach(([k, [i, t]]) => $("smart-grid").appendChild(tile(k, i, t, vtAnz(counts[k], "Wort", "Wörter"), null)));
   vtListenKacheln($("eigen-grid"));
   const grid = $("rubric-grid");
   grid.innerHTML = "";
@@ -9894,7 +9895,7 @@ function openDictionary(tab = "all") {
   const showOwn = () => {
     view.innerHTML = `<div class="grid grid-cols-2 gap-2"><input id="o-de" class="field" placeholder="Deutsch"><input id="o-en" class="field" placeholder="Englisch"></div><div id="o-add"></div>
       <textarea id="o-bulk" rows="3" class="field" placeholder="Viele auf einmal, eine Zeile pro Paar:&#10;der Apfel;apple&#10;Haus = house"></textarea><div class="flex flex-wrap gap-2" id="o-acts"></div>
-      <div class="muted">${customPairs.length} eigene Paare</div><div id="o-list" class="space-y-1.5"></div>`;
+      <div class="muted">${vtAnz(customPairs.length, "eigenes Paar", "eigene Paare")}</div><div id="o-list" class="space-y-1.5"></div>`;
     const single = () => {
       const de = $("o-de").value.trim(), en = $("o-en").value.trim();
       if (!de || !en) return toast("Bitte beide Felder ausfüllen.");
@@ -9908,7 +9909,7 @@ function openDictionary(tab = "all") {
         // trennt nur bei ; = Tab oder " - ", damit "T-Shirt" oder "Wi-Fi" heil bleiben
         const items = $("o-bulk").value.split(/\r?\n/).map((l) => l.match(/^\s*(.+?)(?:\s*[;=\t]\s*|\s+[-–:]\s+)(.+?)\s*$/)).filter(Boolean).map((m) => ({ de: m[1], en: m[2] }));
         if (!items.length) return toast("Keine gültigen Zeilen gefunden.");
-        toast(`✅ ${addPairs(items)} neue Paare importiert`); showOwn();
+        toast(`✅ ${vtAnz(addPairs(items), "neues Paar", "neue Paare")} importiert`); showOwn();
       }, "btn"),
       btn("📤 Als Text anzeigen", () => { $("o-bulk").value = customPairs.map((p) => `${p.de};${p.en}`).join("\n"); $("o-bulk").select(); }, "btn"),
       btn("▶ Üben", () => { if (!customPairs.length) return toast("Noch keine eigenen Vokabeln."); closeModal(); startSession("custom_only"); }, "btn text-[#7ee32f]"),
@@ -9925,6 +9926,8 @@ function openDictionary(tab = "all") {
 }
 
 /* ---------- Eigene Listen: laden, auswählen, üben (Daten: vtListen) ---------- */
+/* Einzahl und Mehrzahl: „1 Wort“, „2 Wörter“ */
+function vtAnz(n, ein, mehr) { return n + " " + (n === 1 ? ein : mehr); }
 const vtZahlWort = (n) => `${n.toLocaleString("de-DE")} ${n === 1 ? "Wort" : "Wörter"}`;
 let vtListeModus = "", vtListeNeu = [];
 const vtBegonnen = (P) => P.filter(isMastered).length;
@@ -10065,8 +10068,8 @@ function openStats() {
   }).filter(Boolean);
   const badges = [["🌱", "Erstes Wort", done >= 1], ["📗", "50 Wörter", done >= 50], ["📘", "250 Wörter", done >= 250], ["📙", "1000 Wörter", done >= 1000], ["👑", "Alle Wörter", done >= ALL.length], ["🔥", "3 Tage in Folge", currentStreak() >= 3], ["🌋", "7 Tage in Folge", currentStreak() >= 7], ["☄️", "30 Tage in Folge", currentStreak() >= 30], ["⚡", "Sprint: 300 Punkte", userStats.sprintHighscore >= 300], ["🎓", "Test: Note 1", userStats.examBest >= 92], ["🧠", "Memory gespielt", userStats.memoryDone >= 1], ["💎", "1000 XP", xp >= 1000]];
   openModal("📊 Deine Statistik & Wochenrückblick", `<button type="button" class="btn text-[#7ee32f]" data-course="stats">📈 Kursbilanz und Lernnachweis</button><div class="grid grid-cols-3 gap-2"><div class="row justify-center">Level ${Math.floor(xp / 150) + 1}</div><div class="row justify-center">${xp} XP</div><div class="row justify-center">🔥 ${currentStreak()} · 🛡️ ${userStats.jokers || 0}</div></div>
-    <div class="panel space-y-1 text-left"><div class="muted">📅 Wochenrückblick (letzte 7 Tage vs. Vorwoche)</div><div class="flex items-center justify-between"><span class="text-base font-bold">${thisWeek} Antworten</span><span class="text-xs font-bold">${trendHtml} (Ø ${Math.round(thisWeek / 7)}/Tag)</span></div></div>
-    <div class="grid grid-cols-2 gap-2"><div class="row justify-center">⏰ ${c.filter(isDue).length} fällig</div><div class="row justify-center">🔥 ${c.filter(isWeak).length} schwach</div><div class="row justify-center">⭐ ${favoriteIds.size} Favoriten</div><div class="row justify-center">📝 ${noteCount} Merkhilfen</div></div>
+    <div class="panel space-y-1 text-left"><div class="muted">📅 Wochenrückblick (letzte 7 Tage vs. Vorwoche)</div><div class="flex items-center justify-between"><span class="text-base font-bold">${vtAnz(thisWeek, "Antwort", "Antworten")}</span><span class="text-xs font-bold">${trendHtml} (Ø ${Math.round(thisWeek / 7)}/Tag)</span></div></div>
+    <div class="grid grid-cols-2 gap-2"><div class="row justify-center">⏰ ${c.filter(isDue).length} fällig</div><div class="row justify-center">🔥 ${c.filter(isWeak).length} schwach</div><div class="row justify-center">⭐ ${vtAnz(favoriteIds.size, "Favorit", "Favoriten")}</div><div class="row justify-center">📝 ${vtAnz(noteCount, "Merkhilfe", "Merkhilfen")}</div></div>
     ${topConf.length ? `<div class="space-y-1"><div class="muted">🔀 Häufige Verwechslungen (werden im Quiz gezielt trainiert)</div>${topConf.join("")}</div>` : ""}
     ${(() => { const g = userStats.gr || {}, rows = GRAMMAR_TOPICS.filter((t) => g[t.id] && g[t.id][1] >= 3).map((t) => [t.title, Math.round((g[t.id][0] / g[t.id][1]) * 100), g[t.id][1]]).sort((a, b) => a[1] - b[1]).slice(0, 6); return `<div class="space-y-1"><div class="muted">📐 Grammatik: schwächste Themen · 📒 ${(userStats.book || []).length} im Fehlerheft</div>${rows.length ? rows.map((r) => `<div class="row"><span>${esc(r[0])}</span><span style="color:${r[1] < 70 ? "#ff7373" : "#7ee32f"}">${r[1]}% (${r[2]}×)</span></div>`).join("") : '<div class="muted">Übe Grammatik, dann erscheinen hier deine Themen.</div>'}</div>`; })()}
     <div class="muted">Richtige Antworten, letzte 14 Tage</div>
@@ -11590,6 +11593,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2026-12-31", "Behoben: „Auf GitHub melden“ klappt auch mit Emojis, lange Wörter brechen um, „1 Wort“ statt „1 Wörter“."],
   ["2026-12-31", "Beide Designs ganz gelesen. VokabelTrainer: 10, English Club: 10 Textstellen verbessert."],
   ["2026-12-30", "English Club: 3 Beispielsätze verbessert, zum Beispiel bei der Karte „einen Teddybären tauschen“."],
   ["2026-12-30", "Das Design „Harbour Street“ ist entfernt. Dein Lernstand in den beiden anderen Designs ist unverändert."],
@@ -11716,7 +11720,9 @@ function vtIssueUrl(r) {
     line("Übung", r.mode) + line("Thema", r.topic) + (r.id ? line("Karte", r.de + " – " + r.en) + line("Beispiel", r.ex) : line("Aufgabe", r.text)) +
     line("Problem", kinds.join("; ")) + line("Meine Eingabe", r.typed ? "„" + r.typed + "“" : "") + line("Notiz", r.note) +
     "\n_Vor dem Absenden bitte prüfen: Die Meldung ist öffentlich sichtbar._\n";
-  return VT_ISSUE_URL + "?title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body) + "&labels=meldung";
+  /* Beim Kürzen kann ein Emoji halbiert werden; mit einem halben Zeichen bricht encodeURIComponent ab, also weg damit */
+  const enc = (s) => encodeURIComponent(s.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g, (z) => (z.length > 1 ? z : "")));
+  return VT_ISSUE_URL + "?title=" + enc(title) + "&body=" + enc(body) + "&labels=meldung";
 }
 function vtOpenExternal(url) { const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; document.body.appendChild(a); a.click(); a.remove(); }
 function vtOpenIssue(r) { if (VT_ISSUE_URL) vtOpenExternal(vtIssueUrl(r)); }
@@ -13018,7 +13024,7 @@ function read(t,k=0,i=0){
 }
 function stats(){
 let n=all().filter(p=>rec(p)).length,w=all().filter(isWeak)
-return '<h1>Dein Fortschritt</h1>'+row(cta('Kursbilanz und Lernnachweis',()=>window.vtCourse.open('stats')))+grid(tile('Aa',n+' Wörter geübt',all().filter(isDue).length+' fällig',()=>run('quiz',all().filter(isDue)))+tile('↻',w.length+' mit Fehlern','Fehlerheft öffnen',()=>run('book'))+tile('✓',Object.keys(D.done).length+' Texte','Zur Bibliothek',()=>go(2)))+box('<h3>Treffer nach Übung</h3>'+(Object.entries(D.log).map(([m,[a,b]])=>'<p>'+esc(m)+' · '+Number(a)+' / '+Number(b)+'</p><progress max="'+Number(b)+'" value="'+Number(a)+'"></progress>').join('')||'Nach der ersten Aufgabe erscheint hier deine Auswertung.'))+B('Bisherige Statistik ansehen',()=>{run('cards');openStats()})+'<h2>Deine bearbeiteten Texte</h2>'+grid(book().filter(t=>D.done[t[3]]).slice(-15).map(t=>tile(t[0],t[2],D.done[t[3]],()=>read(t))).join(''))}
+return '<h1>Dein Fortschritt</h1>'+row(cta('Kursbilanz und Lernnachweis',()=>window.vtCourse.open('stats')))+grid(tile('Aa',vtAnz(n,'Wort','Wörter')+' geübt',all().filter(isDue).length+' fällig',()=>run('quiz',all().filter(isDue)))+tile('↻',w.length+' mit Fehlern','Fehlerheft öffnen',()=>run('book'))+tile('✓',vtAnz(Object.keys(D.done).length,'Text','Texte'),'Zur Bibliothek',()=>go(2)))+box('<h3>Treffer nach Übung</h3>'+(Object.entries(D.log).map(([m,[a,b]])=>'<p>'+esc(m)+' · '+Number(a)+' / '+Number(b)+'</p><progress max="'+Number(b)+'" value="'+Number(a)+'"></progress>').join('')||'Nach der ersten Aufgabe erscheint hier deine Auswertung.'))+B('Bisherige Statistik ansehen',()=>{run('cards');openStats()})+'<h2>Deine bearbeiteten Texte</h2>'+grid(book().filter(t=>D.done[t[3]]).slice(-15).map(t=>tile(t[0],t[2],D.done[t[3]],()=>read(t))).join(''))}
 async function docfile(f){
 if(!f)return
 try{
@@ -13078,7 +13084,7 @@ tx.oncomplete=()=>{resolve(r.result);db.close()};tx.onabort=()=>reject(tx.error)
 async function restoreLocal(){try{let snap=await snapshot(false);if(!snap)return alert('Noch keine lokale Kopie vorhanden.');if(confirm('Lernstand auf den Stand vom '+new Date(snap.time).toLocaleString('de-DE')+' zurücksetzen?')){restoreBackup(snap.data);localStorage.setItem(key,snap.studio);location.reload()}}catch{alert('Die lokale Kopie ist nicht verfügbar.')}}
 
 function imports(){
-return '<h1>Eigene Inhalte</h1>'+box('<h3>Englischen Text einfügen</h3><p>Aus einem Dokument kopieren oder eine TXT- bzw. DOCX-Datei öffnen. Persönliche Daten vorher entfernen.</p><input class="select" id="titleOwn" placeholder="Titel"><input class="select" type="file" accept=".txt,.csv,.tsv,.docx" id="fileOwn" onchange="studioDoc(this.files[0])"><textarea class="field" id="bodyOwn" placeholder="Englischer Text"></textarea><textarea class="field" id="deOwn" placeholder="Deutsche Übersetzung (optional)"></textarea>'+cta('Speichern und üben',()=>{let s=$('bodyOwn').value.trim();if(!s||s.length>30000||!/[a-z]/i.test(s))return alert('Bitte 1 bis 30.000 Zeichen einfügen.');let t=[D.level,'Eigene Texte',$('titleOwn').value.trim()||s.slice(0,32),s,$('deOwn').value];D.own.push(t);persist();read(t)})+'<h2>Oder als Wortliste übernehmen</h2><p>Eine Zeile pro Paar, z. B. <b>der Regenschirm;umbrella</b>. Tabulatoren gehen auch.</p>'+B('Wortliste importieren',()=>{let seen=new Set(all().map(makePairId)),n=0;for(let l of $('bodyOwn').value.split(/\r?\n/)){let [de,en,...more]=l.split(/[;\t]/).map(x=>x.trim());if(!de||!en||more.length||en.length>200||de.length>200)continue;let p={en,de,category:'Eigene Vokabeln'};if(seen.has(makePairId(p)))continue;seen.add(makePairId(p));customPairs.push(p);dictionary.set(norm(en),p);n++}save.custom();alert(n+' neue Paare übernommen. Doppelte oder ungültige Zeilen wurden übersprungen.');if(n)go(1)}))+box('<h3>Deine Texte</h3>'+row(D.own.map(t=>B(esc(t[2]),()=>read(t))).join('')))}
+return '<h1>Eigene Inhalte</h1>'+box('<h3>Englischen Text einfügen</h3><p>Aus einem Dokument kopieren oder eine TXT- bzw. DOCX-Datei öffnen. Persönliche Daten vorher entfernen.</p><input class="select" id="titleOwn" placeholder="Titel"><input class="select" type="file" accept=".txt,.csv,.tsv,.docx" id="fileOwn" onchange="studioDoc(this.files[0])"><textarea class="field" id="bodyOwn" placeholder="Englischer Text"></textarea><textarea class="field" id="deOwn" placeholder="Deutsche Übersetzung (optional)"></textarea>'+cta('Speichern und üben',()=>{let s=$('bodyOwn').value.trim();if(!s||s.length>30000||!/[a-z]/i.test(s))return alert('Bitte 1 bis 30.000 Zeichen einfügen.');let t=[D.level,'Eigene Texte',$('titleOwn').value.trim()||s.slice(0,32),s,$('deOwn').value];D.own.push(t);persist();read(t)})+'<h2>Oder als Wortliste übernehmen</h2><p>Eine Zeile pro Paar, z. B. <b>der Regenschirm;umbrella</b>. Tabulatoren gehen auch.</p>'+B('Wortliste importieren',()=>{let seen=new Set(all().map(makePairId)),n=0;for(let l of $('bodyOwn').value.split(/\r?\n/)){let [de,en,...more]=l.split(/[;\t]/).map(x=>x.trim());if(!de||!en||more.length||en.length>200||de.length>200)continue;let p={en,de,category:'Eigene Vokabeln'};if(seen.has(makePairId(p)))continue;seen.add(makePairId(p));customPairs.push(p);dictionary.set(norm(en),p);n++}save.custom();alert(vtAnz(n,'neues Paar','neue Paare')+' übernommen. Doppelte oder ungültige Zeilen wurden übersprungen.');if(n)go(1)}))+box('<h3>Deine Texte</h3>'+row(D.own.map(t=>B(esc(t[2]),()=>read(t))).join('')))}
 function settings(){
  D.goal=userStats.dailyGoal||D.goal;
 const stored=readJson('english.people')
@@ -13343,7 +13349,7 @@ window.contextHtml = (c) => {
   window.openWeekGoal=function(){
     openModal("Wochenziel", '<div id="wk" style="display:grid;gap:10px"></div>');
     const box=document.getElementById("wk");
-    const p=document.createElement("p"); p.style.margin="0"; p.textContent="Wie viele Antworten möchtest du in den letzten 7 Tagen schaffen?"; box.appendChild(p);
+    const p=document.createElement("p"); p.style.margin="0"; p.textContent="Wie viele Antworten möchtest du in 7 Tagen schaffen?"; box.appendChild(p);
     OPTS.forEach(o=>{
       const b=document.createElement("button"); b.type="button"; b.className=(o===goal()?"duo-btn-primary":"tile"); b.style.minHeight="44px"; b.textContent=`${o} Antworten`;
       b.setAttribute("aria-pressed", String(o===goal()));
@@ -13367,16 +13373,16 @@ window.contextHtml = (c) => {
     const cells=days.map(d=>{
       const lvl=d.n===0?0:Math.min(4,Math.ceil(d.n/max*4));
       const bg=["var(--bg-card-deep)","#1e4d2b","#2c7a3e","#3fa754","#5fd27a"][lvl];
-      return `<div role="img" aria-label="${esc2(d.key)}: ${d.n} Antworten" style="background:${bg};border-radius:6px;min-height:36px;display:flex;align-items:center;justify-content:center;font-size:12px;color:${lvl>=3?'#0b1d10':'var(--text)'}">${d.lbl}</div>`;
+      return `<div role="img" aria-label="${esc2(d.key)}: ${vtAnz(d.n,"Antwort","Antworten")}" style="background:${bg};border-radius:6px;min-height:36px;display:flex;align-items:center;justify-content:center;font-size:12px;color:${lvl>=3?'#0b1d10':'var(--text)'}">${d.lbl}</div>`;
     }).join("");
-    openModal("Lernkalender", `<p style="margin:0">Letzte 35 Tage: ${active} aktive Tage, ${total} Antworten.</p><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px">${cells}</div><p class="muted" style="margin:8px 0 0">Farbe zeigt die Menge der Antworten pro Tag. Die Zahl ist der Tag im Monat.</p>`);
+    openModal("Lernkalender", `<p style="margin:0">Letzte 35 Tage: ${vtAnz(active,"aktiver Tag","aktive Tage")}, ${vtAnz(total,"Antwort","Antworten")}.</p><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px">${cells}</div><p class="muted" style="margin:8px 0 0">Farbe zeigt die Menge der Antworten pro Tag. Die Zahl ist der Tag im Monat.</p>`);
   };
   const ALBUM_STEP=50, ALBUM_COUNT=10;
   window.openAlbum=function(){
     const learned=ALL.filter(p=>rec(p)).length;
     const cards=[]; for(let i=1;i<=ALBUM_COUNT;i++){ const need=i*ALBUM_STEP; cards.push({i, need, open: learned>=need}); }
     const grid=cards.map(c=>`<div style="border:2px solid ${c.open?'var(--green)':'var(--border-default)'};border-radius:12px;padding:10px;text-align:center;opacity:${c.open?1:.5}"><div style="font-size:24px" aria-hidden="true">${c.open?'🃏':'🔒'}</div><div style="font-weight:700">Karte ${c.i}</div><div class="muted" style="font-size:12px">${c.open?'freigeschaltet':`ab ${c.need} gelernte Wörter`}</div></div>`).join("");
-    openModal("Sammelalbum", `<p style="margin:0">${learned} Wörter gelernt · ${cards.filter(c=>c.open).length} von ${ALBUM_COUNT} Karten</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px">${grid}</div>`);
+    openModal("Sammelalbum", `<p style="margin:0">${vtAnz(learned,"Wort","Wörter")} gelernt · ${cards.filter(c=>c.open).length} von ${ALBUM_COUNT} Karten</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px">${grid}</div>`);
   };
   function parseCsv(text){
     const out=[];
@@ -13405,7 +13411,7 @@ window.contextHtml = (c) => {
     document.getElementById("csvfile").addEventListener("change",(e)=>{
       const f=e.target.files&&e.target.files[0]; if(!f) return;
       const r=new FileReader();
-      r.onload=()=>{ if(String(r.result).includes("\t")){ openListen(); vtListeLesen(f); return; } const res=window.importCsvText(String(r.result)); setTimeout(() => window.__diagBadge && window.__diagBadge(), 0); document.getElementById("csvres").textContent=`${res.added} neue Paare hinzugefügt, ${res.skipped} übersprungen (Dubletten oder leer).`; toast("Import fertig"); };
+      r.onload=()=>{ if(String(r.result).includes("\t")){ openListen(); vtListeLesen(f); return; } const res=window.importCsvText(String(r.result)); setTimeout(() => window.__diagBadge && window.__diagBadge(), 0); document.getElementById("csvres").textContent=`${vtAnz(res.added,"neues Paar","neue Paare")} hinzugefügt, ${res.skipped} übersprungen (Dubletten oder leer).`; toast("Import fertig"); };
       r.readAsText(f,"utf-8");
     });
   };
@@ -16877,7 +16883,7 @@ SOFTWARE.
       nt(
         S(
           A('Deine \xDCbungsbilanz') +
-            v(Math.floor(n / 60) + ' Min. im Lernpfad \xB7 ' + t.length + ' Aktivit\xE4ten') +
+            v(Math.floor(n / 60) + ' Min. im Lernpfad \xB7 ' + vtAnz(t.length, 'Aktivit\xE4t', 'Aktivit\xE4ten')) +
             Fe.map((h, w) => {
               let m = Ge(w, t),
                 f = t.filter((x) => x.k === w)
@@ -17577,8 +17583,8 @@ Learner: ` +
       ((i = u),
       !confirm(
         (t
-          ? 'Wortschatz \xB7 ' + e.custom.length + ' eigene W\xF6rter'
-          : n.l + ' \xB7 ' + Object.keys(n.done).length + ' Lektionen') +
+          ? 'Wortschatz \xB7 ' + vtAnz(e.custom.length, 'eigenes Wort', 'eigene W\xF6rter')
+          : n.l + ' \xB7 ' + vtAnz(Object.keys(n.done).length, 'Lektion', 'Lektionen')) +
           `
 Gespeicherte Eintr\xE4ge ersetzen? Nur eigene, vertrauensw\xFCrdige Sicherungen laden. Vorher am besten exportieren.`,
       ))
@@ -17988,7 +17994,7 @@ const uni = (()=>{
        }
        topic.hidden=n===0;count+=n
      }
-     I('#ud-hits').textContent=count?count+' Sätze':'Kein Treffer. Probiere einen kürzeren Suchbegriff.'
+     I('#ud-hits').textContent=count?vtAnz(count,'Satz','Sätze'):'Kein Treffer. Probiere einen kürzeren Suchbegriff.'
    })
  }
  function alphabet(){
