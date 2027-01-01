@@ -4927,7 +4927,7 @@ let customPairs = [], srsMap = {}, favoriteIds = new Set(), userNotes = {};
 const fallbackOn = () => userStats.onlineFallback === true && SafeStorage.getItem('vt_fb_set')==='1';
 const defaultStats = () => ({ xpTotal: 0, dailyGoal: 30, dailyCount: 0, streakDays: 0, lastActiveDay: "", countDay: "", sprintHighscore: 0, history: {}, size: 20, dir: "de-en", examBest: 0, memoryDone: 0, jokers: 1, jokerDays: 0, confusions: {}, lastBackup: 0, voiceEn: "", voiceDe: "", onlineFallback: false, beginnerMode: false, pathDone: {}, onboarded: false });
 let userStats = defaultStats();
-const S = { rubric: "cat_01_start", mode: "match", level: "alle", pool: [], queue: [], idx: 0, wave: 0, waves: [], combo: 0, xp: 0, ok: 0, tries: 0, wrong: new Map(), start: Date.now(), locked: false };
+const S = { rubric: "cat_01_start", mode: "match", level: "alle", pool: [], queue: [], idx: 0, wave: 0, waves: [], pwFehler: false, pwStand: 0, pwPartner: new Map(), combo: 0, xp: 0, ok: 0, tries: 0, wrong: new Map(), start: Date.now(), locked: false };
 let keyHandler = null;
 
 const dayStamp = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -5429,7 +5429,7 @@ function success(p, xp = 5, step = 1, customHours = null) { window.skillTrack?.(
 }
 // Falsch beantwortetes Wort kommt in derselben Runde nach zwei weiteren Aufgaben noch einmal (einmal pro Runde).
 function requeueWrong(p) {
-  if (S.mode === "cards") return; // the flashcard button already queues this card
+  if (S.mode === "cards" || (S.waves && S.waves.length)) return; // Lernkarten reihen selbst ein, Paare und Memory haben feste Runden
   try {
     const q = S.queue;
     if (!Array.isArray(q) || !p || typeof p.en !== "string" || !S.rq) return;
@@ -6404,7 +6404,7 @@ function restartMode() {
   stopEverything();
   if (document.activeElement && document.activeElement.tagName === "BUTTON") document.activeElement.blur();
   S.pool = S.pool.filter((p) => !vtPaused(p));
-  Object.assign(S, { queue: S.pool.map((p) => ({ ...p })), idx: 0, wave: 0, waves: [], combo: 0, xp: 0, ok: 0, tries: 0, wrong: new Map(), rq: new Set(), start: Date.now(), locked: false });
+  Object.assign(S, { queue: S.pool.map((p) => ({ ...p })), idx: 0, wave: 0, waves: [], pwFehler: false, pwStand: 0, pwPartner: new Map(), combo: 0, xp: 0, ok: 0, tries: 0, wrong: new Map(), rq: new Set(), start: Date.now(), locked: false });
   S.a1Test = S.a1TestNeu ? { ok: {}, n: {} } : null; S.a1TestNeu = false; if (S.a1Test) S.rq = null; /* im A1-Test kommt jede Frage nur einmal */
   syncModeGroupFor(S.mode);
   document.body.classList.remove("sb-focus");
@@ -6793,7 +6793,7 @@ function paareZu() {
   paareVoll = false; document.body.classList.remove("paare-voll");
   if (vtEinfach()) return vtHeute();
   speech.stop();
-  if (document.querySelector("#stage .pw-ende")) { TimerManager.clearAll(); S.wave += 1; renderMatch(); }
+  if (document.querySelector("#stage .pw-ende")) { TimerManager.clearAll(); S.wave += 1; if (S.wave >= S.waves.length) S.pwFehler = true; /* beendet: gleich das Ergebnis, keine Fehler-Runde */ renderMatch(); }
   window.scrollTo(0, 0);
   try { if (!paareRueck && history.state && history.state.paare) { paareRueck = true; history.back(); } } catch (_) {}
 }
@@ -6812,6 +6812,19 @@ function paareRunden(liste) {
   }
   return w;
 }
+/* Fehler-Runde: Nach der letzten Runde kommen falsch getippte Paare von allein noch einmal, höchstens zwei Runden und nur einmal je Durchgang. Aufgefüllt
+   wird auf vier Karten: erst mit weiteren Fehlern, dann mit dem verwechselten Paar, dann mit gelösten Paaren. Mit weniger als drei Paaren wäre die Lösung klar, dann fällt die Runde weg */
+const PAARE_FEHLER = 2;
+function paareFehlerRunden() {
+  const frei = S.queue.filter((p) => !vtPaused(p)), falsch = (p) => S.wrong.has(makePairId(p)), c = (p) => cleanSpeakableText(paareText(p, "de")).toLowerCase();
+  const runden = paareRunden(frei.filter(falsch)).slice(0, PAARE_FEHLER), drin = new Set(runden.flat().map(makePairId)), rest = shuffle(frei), richtig = (p) => !falsch(p);
+  return runden.map((w, i) => {
+    const partner = w.map((p) => S.pwPartner.get(makePairId(p))).filter((p) => p && !vtPaused(p) && richtig(p)), uebrig = rest.filter((p) => falsch(p) && !drin.has(makePairId(p)));
+    for (const p of [...uebrig, ...partner, ...rest.filter(richtig), ...rest]) if (w.length < 4 && !w.some((x) => c(x) === c(p) || paareKlang(x.en) === paareKlang(p.en) || vtListen.gleich(x, p))) { w.push({ ...p }); drin.add(makePairId(p)); }
+    w.forEach((p, k) => { p.uid = `f${i}-${k}`; });
+    return Object.assign(w, { fehler: true, neu: new Set() });
+  }).filter((w) => w.length > 2);
+}
 const paareKlang = (en) => { const e = cleanSpeakableText(en).toLowerCase(); return KLANG[e] || e; };
 /* Bild der gelösten Runde stehen lassen und hinausschieben, während die nächste schon hereinkommt */
 function paareWechsel() {
@@ -6828,11 +6841,12 @@ function paareWechsel() {
 }
 function renderMatch() {
   if (!S.waves.length) S.waves = paareRunden(S.queue);
+  if (S.wave >= S.waves.length && !S.pwFehler) { S.pwFehler = true; S.waves.push(...paareFehlerRunden()); }
   if (S.wave >= S.waves.length) return finish();
   const wave = S.waves[S.wave];
   let open = wave.length, left = null, right = null;
   document.body.classList.toggle("paare-voll", paareVoll);
-  el(`${paareKopf()}<div class="pw-zeile"><h2 class="pw-titel">Tippe die Paare an</h2></div><div id="match-voice" class="match-voice" role="group" aria-label="Seiten und Ton bei Paaren"></div><div class="match-grid${userStats.matchTausch ? " tausch" : ""} grid grid-cols-2 gap-2.5"><div id="col-l" class="space-y-2.5"></div><div id="col-r" class="space-y-2.5"></div></div>`);
+  el(`${paareKopf()}<div class="pw-zeile"><h2 class="pw-titel">${wave.fehler ? "Deine Fehler" : "Tippe die Paare an"}</h2></div><div id="match-voice" class="match-voice" role="group" aria-label="Seiten und Ton bei Paaren"></div><div class="match-grid${userStats.matchTausch ? " tausch" : ""} grid grid-cols-2 gap-2.5"><div id="col-l" class="space-y-2.5"></div><div id="col-r" class="space-y-2.5"></div></div>`);
   const nicht = btn("", () => {
     if (document.querySelector(".match-grid").classList.contains("hoeren")) userStats.matchText = true;
     else { paareStillBis = 0; userStats.matchText = false; userStats.matchEn = true; if (window.vtMuted) setMuted(false); ton(); }
@@ -6885,10 +6899,11 @@ function renderMatch() {
   });
   ton();
   const label = () => {
-    const fertig = S.waves.slice(0, S.wave).flat().length + wave.length - open;
-    progress(fertig, S.queue.length, `Runde ${S.wave + 1} / ${S.waves.length}`);
-    $("pw-fill").style.width = Math.round((fertig / Math.max(1, S.queue.length)) * 100) + "%";
-    $("pw-runde").textContent = `${S.wave + 1}/${S.waves.length}`;
+    const fertig = S.waves.slice(0, S.wave).flat().length + wave.length - open, noch = S.pwFehler || !S.wrong.size ? [] : paareFehlerRunden(), runden = S.waves.length + noch.length;
+    S.pwStand = Math.max(S.pwStand || 0, fertig / Math.max(1, S.waves.flat().length + noch.flat().length)); /* kommt eine Fehler-Runde dazu, geht der Balken nicht zurück */
+    progress(S.pwStand * 100, 100, `Runde ${S.wave + 1} / ${runden}`);
+    $("pw-fill").style.width = Math.round(S.pwStand * 100) + "%";
+    $("pw-runde").textContent = `${S.wave + 1}/${runden}`;
   };
   const tap = (b, p, side) => {
     if (/state-(matched|correct|wrong)/.test(b.className)) return;
@@ -6905,9 +6920,11 @@ function renderMatch() {
     const l = left, r = right; left = right = null;
     const ok = l.p.uid === r.p.uid;
     [l.b, r.b].forEach((x) => { x.classList.remove("state-selected"); x.classList.add(ok ? "state-correct" : "state-wrong"); });
-    if (!ok) recordConfusion(l.p, r.p);
-    judge(l.p, ok, 5);
-    if (ok) open -= 1;
+    const id = makePairId(l.p);
+    if (!ok) { recordConfusion(l.p, r.p); S.pwPartner.set(id, r.p); if (wave.fehler) wave.neu.add(id); }
+    /* Fehler-Runde: Das Paar ist schon gewertet und kommt morgen wieder. Ein richtiger Tipp ist nur Übung, außer es war hier noch einmal falsch */
+    if (ok && wave.fehler && !wave.neu.has(id)) { window.__vtLastJudged = l.p; sfx.playCorrect(); } else judge(l.p, ok, 5);
+    if (ok) { open -= 1; wave.neu?.delete(id); }
     label(); zeigen();
     if (ok && open === 0) ende(p);
     TimerManager.set(() => {
@@ -11593,6 +11610,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2027-01-01", "Übung „Paare“: Falsch getippte Paare kommen nach der letzten Runde jetzt von allein noch einmal. So bleiben sie besser im Kopf."],
   ["2026-12-31", "Lektorat: 13 Textstellen verbessert, 1 bei „Gegenteile“ und 12 Beispielsätze im English Club."],
   ["2026-12-31", "Behoben: „Auf GitHub melden“ klappt auch mit Emojis, lange Wörter brechen um, „1 Wort“ statt „1 Wörter“."],
   ["2026-12-31", "Beide Designs ganz gelesen. VokabelTrainer: 10, English Club: 10 Textstellen verbessert."],

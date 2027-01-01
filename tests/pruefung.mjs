@@ -652,6 +652,25 @@ await step("Heute", async () => {
     speech.speak = sprich; userStats = JSON.parse(alt); save.stats(); S.mode = modus; startSession(RUBRICS[0].id); vtHeute(); return o;
   });
   check(["voll", "ton", "still", "tausch", "gemerkt", "enAus", "wieder", "runden", "ende", "weiter", "wechsel", "zu", "stumm", "melden", "xEnde", "zurueck", "bereich", "escape"].every((k) => paare[k]), "Paare: ganzer Bildschirm, Hörkarten, Text mit Ton, Seiten tauschen, Weiter und Beenden", JSON.stringify(paare));
+  // Fehler-Runde: Falsch getippte Paare kommen nach der letzten Runde von allein noch einmal, genau einmal und ohne doppelt zu zählen
+  const fehlerRunde = await page.evaluate(async () => {
+    const w = (ms) => new Promise((r) => setTimeout(r, ms)), o = {}, alt = JSON.stringify(userStats), srs = JSON.stringify(srsMap), modus = S.mode, rubrik = S.rubric, sprich = speech.speak; speech.speak = () => {};
+    const karte = (p, s) => [...document.querySelectorAll((s === "de" ? "#col-l" : "#col-r") + " .duo-card:not(.state-matched)")].find((b) => (b.querySelector(".pw-text") || b).textContent === paareText(p, s)), tippe = (a, b) => { karte(a, "de").click(); karte(b, "en").click(); };
+    const balken = [], weiter = async () => { balken.push(parseInt(document.getElementById("pw-fill").style.width)); document.querySelector(".pw-weiter").dispatchEvent(new MouseEvent("click")); await w(20); };
+    const runde = async (fehler) => { const r = S.waves[S.wave]; for (let i = 0; i < fehler && i < r.length; i++) { tippe(r[i], r[(i + 1) % r.length]); await w(480); } for (const p of r) tippe(p, p); await weiter(); };
+    const start = (n, liste) => { userStats.size = n; userStats.matchText = true; S.mode = "match"; balken.length = 0; if (liste) startSession(RUBRICS[0].id, liste); else startSession("a1_wichtig"); }, ende = () => !document.querySelector("#stage .match-grid") && /geschafft/i.test(document.getElementById("stage").textContent);
+    start(10); while (S.wave < 3 && !ende()) await runde(0); o.ohne = ende() && S.waves.length === 3;
+    start(10); o.null = document.getElementById("pw-fill").style.width === "0%"; await runde(0); await runde(0); { const l = S.waves[2], b = () => parseInt(document.getElementById("pw-fill").style.width), v = b(); tippe(l[0], l[1]); await w(480); o.spaeterFehler = b() >= v && v > 0 && paareFehlerRunden()[0].some((p) => makePairId(p) === makePairId(l[1])); for (const p of l) tippe(p, p); document.querySelector(".pw-kopf button").click(); await w(200); o.beendet = vtEinfach() || (ende() && S.waves.length === 3); }
+    start(10); const falsch = S.waves[0].slice(0, 2).map(makePairId); await runde(2); o.angekuendigt = document.getElementById("pw-runde").textContent === "2/4"; await runde(0); await runde(0);
+    const r = S.waves[S.wave]; o.kommt = S.waves.length === 4 && r.fehler === true && r.length === 4 && new Set(r.map(makePairId)).size === 4 && falsch.every((x) => r.some((p) => makePairId(p) === x)) && document.querySelector(".pw-titel").textContent === "Deine Fehler";
+    const vor = [S.ok, S.tries, userStats.dailyCount].join(), rec0 = JSON.stringify(srsMap); tippe(r[2], r[2]); tippe(r[0], r[0]); o.nichtDoppelt = [S.ok, S.tries, userStats.dailyCount].join() === vor && JSON.stringify(srsMap) === rec0;
+    tippe(r[1], r[3]); await w(480); o.nochmalFalsch = srsMap[makePairId(r[1])].level === 0; tippe(r[1], r[1]); tippe(r[3], r[3]); o.morgen = srsMap[makePairId(r[1])].nextDue > Date.now() + 20 * 3600000; await weiter(); o.einmal = ende() && S.waves.length === 4;
+    o.balken = balken.every((x, i) => !i || x >= balken[i - 1]) && balken.at(-1) === 100;
+    start(20); while (!ende() && S.wave < 9) await runde(S.wave < 3 ? 3 : 0); /* genau neun Fehler */ o.hoechstens = S.waves.filter((x) => x.fehler).length === 2 && S.wrong.size > 8 && S.waves.filter((x) => x.fehler).flat().every((p) => S.wrong.has(makePairId(p)));
+    start(10, ALL.slice(0, 2)); await runde(1); o.klein = ende() && S.waves.length === 1;
+    paareZu(); for (const k of Object.keys(srsMap)) delete srsMap[k]; Object.assign(srsMap, JSON.parse(srs)); save.srs(); userStats = JSON.parse(alt); save.stats(); speech.speak = sprich; S.mode = modus; startSession(rubrik); vtHeute(); return o;
+  });
+  check(Object.values(fehlerRunde).every(Boolean), "Paare: Fehler kommen nach der letzten Runde von allein noch einmal, ohne doppelt zu zählen", JSON.stringify(fehlerRunde));
   // Wichtigste A1-Wörter: Liste vollständig, das Wichtigste zuerst, einfaches Deutsch, Lernstand an der vorhandenen Karte
   const a1 = await page.evaluate(async () => {
     const w = (ms) => new Promise((r) => setTimeout(r, ms)), o = {}, alt = JSON.stringify(userStats), srs = JSON.stringify(srsMap), modus = S.mode, rubrik = S.rubric, sprich = speech.speak; speech.speak = () => {};
