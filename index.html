@@ -6804,13 +6804,18 @@ window.addEventListener("popstate", () => {
 /* Klingen zwei Wörter gleich („two“ und „too“), stehen sie nicht in derselben Runde: Beim Hören wären sie nicht zu unterscheiden */
 const KLANG = Object.fromEntries("two too to|their there they're|see sea|meet meat|by buy bye|know no|week weak|for four|one won|new knew|hear here|wear where|son sun|eight ate|mail male|wait weight|piece peace|whole hole|flour flower|hour our|write right|your you're|its it's|break brake|pair pear|plane plain|sale sail|steal steel|tale tail|would wood|road rode|board bored|fair fare|cell sell|scent cent sent|principal principle|check cheque|threw through|allowed aloud|blue blew|red read|which witch|weather whether".split("|").flatMap((g) => g.split(" ").map((w) => [w, g])));
 function paareRunden(liste) {
-  const w = buildWaves(liste, 4), letzte = w[w.length - 1], c = (p) => cleanSpeakableText(paareText(p, "de")).toLowerCase();
-  /* nicht mit ein oder zwei Karten enden, wenn frühere Runden etwas abgeben können */
-  for (let i = w.length - 2; i >= 0 && letzte.length < 3; i--) {
-    const k = w[i].length > 3 ? w[i].findIndex((p) => !letzte.some((x) => c(x) === c(p) || paareKlang(x.en) === paareKlang(p.en) || vtListen.gleich(x, p))) : -1;
-    if (k >= 0) letzte.push(...w[i].splice(k, 1));
+  const w = buildWaves(liste, 4), c = (p) => cleanSpeakableText(paareText(p, "de")).toLowerCase(), passt = (r, p) => !r.some((x) => c(x) === c(p) || paareKlang(x.en) === paareKlang(p.en) || vtListen.gleich(x, p));
+  /* keine Runde mit nur ein oder zwei Karten: erst geben volle Runden eine ab, sonst kommen die Karten in andere Runden, wenn dort für alle Platz ist */
+  for (const kurz of w.filter((r) => r.length < 3).reverse()) {
+    for (let i = w.length - 1; i >= 0 && kurz.length < 3; i--) {
+      const k = w[i].length > 3 ? w[i].findIndex((p) => passt(kurz, p)) : -1;
+      if (k >= 0) kurz.push(...w[i].splice(k, 1));
+    }
+    if (kurz.length > 2) continue;
+    const neu = new Map(), ziel = (p) => w.find((r) => r !== kurz && r.length > 2 && passt(neu.get(r) || r, p) && (neu.get(r) || r).length < 4);
+    if (kurz.every((p) => { const r = ziel(p); if (r) neu.set(r, [...(neu.get(r) || r), p]); return r; })) { neu.forEach((alle, r) => r.push(...alle.slice(r.length))); kurz.length = 0; }
   }
-  return w;
+  return w.filter((r) => r.length);
 }
 /* Fehler-Runde: Nach der letzten Runde kommen falsch getippte Paare von allein noch einmal, höchstens zwei Runden und nur einmal je Durchgang. Aufgefüllt
    wird auf vier Karten: erst mit weiteren Fehlern, dann mit dem verwechselten Paar, dann mit gelösten Paaren. Mit weniger als drei Paaren wäre die Lösung klar, dann fällt die Runde weg */
@@ -11611,6 +11616,7 @@ function openReport(pref) {
    Bei jeder Änderung am Lerninhalt kommt oben eine Zeile dazu. Nach einem Update zeigt die App einmal
    „App aktualisiert“ mit dem neuesten Eintrag; im Menü steht „🆕 Neuigkeiten · Stand …“. */
 const VT_NEU = [
+  ["2027-01-02", "Behoben: In „Paare“ kam selten eine Runde mit nur einem Paar. Die Wörter werden jetzt besser verteilt."],
   ["2027-01-02", "Lektorat: 2 Textstellen verbessert, 1 bei „this / that“ und 1 Grammatikthema im English Club."],
   ["2027-01-01", "Übung „Paare“: Falsch getippte Paare kommen nach der letzten Runde jetzt von allein noch einmal. So bleiben sie besser im Kopf."],
   ["2026-12-31", "Lektorat: 13 Textstellen verbessert, 1 bei „Gegenteile“ und 12 Beispielsätze im English Club."],
