@@ -6387,7 +6387,7 @@ names.forEach((s,i)=>jobs.forEach((job,j)=>{
  ax[22]('_ '+x+' '+[pp+o+' sooner, the error would have come to light.', 'to '+job+', the error would come to light.',job+', please let me know.'][k],['Had','Were','Should'][k],['Partizip nach vorangestelltem had.','Were mit to-Infinitiv.','Should mit Grundform.'][k],'Had|Were|Should')
  ax[23](['_ I admire '+r+', I disagree with '+t+'.','_ carefully '+r+' drafted '+t+', there was still room for doubt.','_ reservations '+r+' may have had, '+t+' was published.'][k],['Much as','However','Whatever'][k],['Es folgt ein vollständiger Satz.','Das Adverb carefully braucht however.','Reservations ist ein Nomen.'][k],'Much as|However|Whatever')
  ax[24](['No sooner','Hardly','Scarcely'][k]+' had '+x+' '+pp+o+' _ the instructions changed.',k?'when':'than',k?'Hardly und scarcely stehen hier mit when.':'No sooner und than bilden ein Paar.','than|when|as|until')
- ax[25]('_ '+r+'’s intervention, '+t+(z%2?' would have been withdrawn last week.':' would be in doubt even now. (Gegenwärtige Bedingung)'),z%2?'Had it not been for':'Were it not for','Gesucht ist eine '+(z%2?'vergangene':'gegenwärtige')+' Bedingung.','Had it not been for|Were it not for|Were it not of|Had it not for')
+ ax[25]('_ '+r+'’s intervention, '+t+(z%2?' would have been withdrawn last week. (Vergangene Bedingung)':' would be in doubt even now. (Gegenwärtige Bedingung)'),z%2?'Had it not been for':'Were it not for','Gesucht ist eine '+(z%2?'vergangene':'gegenwärtige')+' Bedingung.','Had it not been for|Were it not for|Were it not of|Had it not for')
  ax[26]([s+' has agreed to '+job+', and so _ we.',s+' declined to '+job+', as _ the other volunteers.',s+' will not '+job+', nor _ the others.'][k],['have','did','will'][k],'Ergänze das Hilfsverb passend zu Zeitform und Subjekt.','have|has|did|will')
  ax[27](R+' described '+t+' as _ '+adj+'. '+(z%2?'It lacked that quality entirely.':'It came very close, falling just short.'),z%2?'anything but':'all but',z%2?'Die Eigenschaft fehlt völlig.':'Die Eigenschaft ist beinahe erreicht.','anything but|all but|nothing if not|undeniably')
  if(z==0)ax[28]('_ as '+x+' might, '+sub+' could not '+job+' in time.','Try','Die Grundform steht am Anfang.','Tried|Trying|To try');else if(z==2)ax[28]('Persuasive _ '+t+' may seem to '+r+', the evidence is thin.','though','Though signalisiert hier ein Zugeständnis.','however|despite|while');else ax[28](k?'Try _ '+x+' might, '+sub+' could not '+job+' in time.':upper(adj)+' _ '+t+' was, it failed to win over the panel.', 'as','As drückt hier trotz der vorangestellten Eigenschaft oder Anstrengung einen Gegensatz aus.','while|however|despite')
@@ -6759,6 +6759,7 @@ function gfSeite(){
 
 /* --- Version und Neuigkeiten: [Version, Datum, Text], Neues nach oben. Die Nummer ist dieselbe wie im VokabelTrainer (Anzahl der Zeilen in VT_NEU). --- */
 const NEU=[
+ [59,'2027-01-02','Grammatik, Thema 42: Geht es um die Vergangenheit, steht das jetzt in Klammern dabei.'],
  [57,'2026-12-31','12 Beispielsätze klingen jetzt besser, zum Beispiel „einen Rabatt gewähren“.'],
  [56,'2026-12-31','Fehler melden klappt jetzt auch, wenn kleine Bilder im Text stehen. Und es heißt „1 Minute“, nicht „1 Minuten“.'],
  [55,'2026-12-31','Alle Karten, Texte und Grammatikthemen noch einmal gelesen und 10 Textstellen verbessert.'],
